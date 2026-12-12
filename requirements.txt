@@ -20,4 +20,4 @@ PyJWT>=2.8      # verify Cloudflare Access JWTs at the origin (cf_access.py)
 # This is also the first build that applies any of it: the running image had
 # NO foxxe-mcp installed, on mcp 1.29.1 with fastmcp 3.4.7 — the dependency
 # commits were never redeployed, exactly as fleet.toml warned.
-foxxe-mcp==0.5.0
+foxxe-mcp==0.6.2

@@ -156,7 +156,12 @@ class CanonicalHostMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         # MCP + OAuth endpoints — self-authenticating via OAuth 2.1
-        if path.startswith("/mcp") or path.startswith("/.well-known") or path in ("/authorize", "/token", "/register", "/revoke"):
+        if (
+            path.startswith("/mcp")
+            or path.startswith("/.well-known")
+            or path.startswith("/oauth/")
+            or path in ("/authorize", "/token", "/register", "/revoke")
+        ):
             return await call_next(request)
 
         # Everything else must come through rialu.ie (Cloudflare Access)

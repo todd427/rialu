@@ -4,7 +4,9 @@ primary_region = "lhr"
 [build]
 
 [env]
-  PORT = "8080"
+  PORT                  = "8080"
+  FOXXE_MCP_OWNER_ID    = "todd"
+  FOXXE_MCP_OAUTH_STORE = "/data/oauth.db"
 
 [http_service]
   internal_port = 8080

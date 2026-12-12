@@ -10,10 +10,15 @@ Provides:
 
 import os
 import pytest
+from foxxe_mcp import generate_totp_secret
+
+# Ensure test-only owner auth is present before any test imports main / mcp_server
+os.environ.setdefault("FOXXE_MCP_OWNER_TOTP_SECRET", generate_totp_secret())
 
 
 def pytest_configure(config):
     os.environ.setdefault("RIALU_TEST", "1")
+    os.environ.setdefault("FOXXE_MCP_OWNER_TOTP_SECRET", generate_totp_secret())
 
 
 @pytest.fixture(autouse=True)
