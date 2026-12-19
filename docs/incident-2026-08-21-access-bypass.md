@@ -188,14 +188,26 @@ Two corrections to the advice above, both verified on 2026-12-16:
 
       CNAME _acme-challenge.rialu.ie -> rialu.ie.539wreq.flydns.net.
 
+  It must be **DNS only** (grey cloud). A proxied CNAME is flattened: the
+  CNAME disappears from the public answer and the name resolves to
+  Cloudflare edge IPs instead, so a validator chasing the delegation never
+  reaches the TXT record. Measured in `foxxelabs.ie` on 2026-12-19 by
+  creating both forms of the same record and reading them back: DNS-only
+  returned the CNAME intact, proxied returned no CNAME and two edge
+  addresses. The three `_acme-challenge` records already in that zone
+  (`lorg`, `sruth`, `suim`) are all proxied, so those delegations are not
+  doing what they look like they do.
+
 The options that actually defuse it, both needing a Cloudflare-side change:
 
-1. **Bypass Access for `/.well-known/acme-challenge/*`** on the `rialu.ie`
+1. **Delegate `_acme-challenge.rialu.ie` to Fly** for DNS-01 validation,
+   DNS only. Independent of Access and of the HTTP path entirely — this is
+   the one taken on 2026-12-19.
+2. **Bypass Access for `/.well-known/acme-challenge/*`** on the `rialu.ie`
    Access application. One rule; Fly's edge answers the challenge and the
-   record can stay proxied forever.
-2. **Delegate `_acme-challenge.rialu.ie` to Fly** for DNS-01 validation, the
-   pattern already used by `lorg`, `sruth` and `suim` in `foxxelabs.ie`.
-   Independent of Access entirely.
+   record can stay proxied forever. On `rialu.ie` this is already in effect
+   in practice — its Access application lets `/.well-known/*` through — so it
+   is the fallback for anyone who would rather not add the DNS record.
 
 Until then, note the date: `fly certs check rialu.ie` says the certificate
 expires **in one month** (2027-02-09) and renews around mid-January 2027.
