@@ -168,12 +168,25 @@ Two corrections to the advice above, both verified on 2026-12-16:
   holds no certificate for: "no peer certificate available"). The origin
   certificate has to stay, and it has to keep renewing. Keep the record
   proxied and make renewal work through it.
-- **Renewal through Access is the real obstacle.** Cloudflare Access
-  intercepts `/.well-known/acme-challenge/*` and answers 302 to the Access
-  login, so HTTP-01 validation never reaches Fly (confirmed against
-  `rian.foxxelabs.ie`). Where Access is not in front, the same path goes
-  straight through to Fly's edge, which answers the challenge — which is how
-  `mnemos.foxxelabs.ie` keeps a certificate while proxied.
+- **Whether Access blocks the renewal depends on the Access app, and the
+  first answer I gave here was wrong.** Access does intercept
+  `/.well-known/acme-challenge/*` and answer 302 to the login — but that was
+  observed on `rian.foxxelabs.ie`, not on `rialu.ie`. On `rialu.ie` the Access
+  application already lets `/.well-known/*` (and the OAuth endpoints) through
+  unauthenticated: the challenge path reaches Fly's edge and is answered
+  there by fly-proxy, which is not the app — the reply is a 9-byte
+  `Not Found` with `via: 1.1 fly.io`, where the app's own 404 is JSON. Every
+  other path is still challenged (`/api/health` and `/mcp` answer 401).
+  So the January renewal should succeed through the proxy, and the
+  un-proxying on 2026-11-11 was not needed in the first place.
+
+  The risk that remains is second-order: someone later narrows the
+  `/.well-known/*` bypass (it is there for the MCP OAuth discovery metadata),
+  the challenge gets challenged, and the renewal breaks again. The belt and
+  braces is to give Fly DNS-01 so the renewal stops depending on the HTTP
+  path at all — `fly certs setup rialu.ie` prints the delegation:
+
+      CNAME _acme-challenge.rialu.ie -> rialu.ie.539wreq.flydns.net.
 
 The options that actually defuse it, both needing a Cloudflare-side change:
 
@@ -184,9 +197,10 @@ The options that actually defuse it, both needing a Cloudflare-side change:
    pattern already used by `lorg`, `sruth` and `suim` in `foxxelabs.ie`.
    Independent of Access entirely.
 
-Until one of those is in place, the renewal around **January 2027** will fail
-the same way, and the fix that will look obvious — un-proxy the record — is the
-one that caused this.
+Until then, note the date: `fly certs check rialu.ie` says the certificate
+expires **in one month** (2027-02-09) and renews around mid-January 2027.
+If that renewal ever does fail, the fix that will look obvious — un-proxy the
+record — is the one that caused this.
 
 Meanwhile the origin-side defence was strengthened (2026-12-16): HTTP routes
 now require a **verified Cloudflare Access token**, not merely a Cloudflare edge
