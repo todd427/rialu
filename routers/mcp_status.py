@@ -82,12 +82,15 @@ async def _check_server(server: dict) -> dict:
     is_self = server.get("name") == "Rialú"
     check_base = "http://localhost:8080" if is_self else base
     headers = {"Host": "rialu.ie"} if is_self else {}
+    # Rialú exposes its health at /api/health (and /health is behind the
+    # origin guard, so the probe would read as a 403 rather than a 404).
+    health_path = "/api/health" if is_self else "/health"
 
     async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
         # 1. Health check
         try:
             t0 = time.monotonic()
-            r = await client.get(f"{check_base}/health", headers=headers)
+            r = await client.get(f"{check_base}{health_path}", headers=headers)
             result["latency_ms"] = round((time.monotonic() - t0) * 1000)
             result["health"] = "ok" if r.status_code == 200 else f"http {r.status_code}"
         except Exception as e:

@@ -143,6 +143,59 @@ be an inconvenience rather than an incident.
 
 ---
 
+## What actually happened (2026-12-16)
+
+It recurred, and the prediction above is the reason.
+
+`rialu.ie` served **403 `{"detail":"Direct origin access is not permitted;
+use rialu.ie"}`** for every browser request. The cause was the DNS record, not
+the code: `dig rialu.ie` returned `66.241.125.46` (a Fly address) and the
+responses carried `server: Fly` with no `cf-ray`, so Cloudflare Access was not
+in the request path at all. The origin guard was doing its job — it was the
+only thing standing between the public internet and the app.
+
+The timeline: the `rialu.ie` certificate was issued **2026-11-11** and expires
+2027-02-09, so the record had to be un-proxied around 11 November for HTTP-01
+validation to reach Fly. It was never re-proxied, and rialu.ie stayed dark for
+five weeks.
+
+Two corrections to the advice above, both verified on 2026-12-16:
+
+- **Option 1 is wrong as written.** `fly certs remove rialu.ie` would break the
+  site, not save it. Cloudflare connects to the origin with SNI `rialu.ie`, and
+  Fly's edge serves *nothing* for a hostname it holds no certificate for — the
+  TLS handshake fails outright (checked against `rian.foxxelabs.ie`, which Fly
+  holds no certificate for: "no peer certificate available"). The origin
+  certificate has to stay, and it has to keep renewing. Keep the record
+  proxied and make renewal work through it.
+- **Renewal through Access is the real obstacle.** Cloudflare Access
+  intercepts `/.well-known/acme-challenge/*` and answers 302 to the Access
+  login, so HTTP-01 validation never reaches Fly (confirmed against
+  `rian.foxxelabs.ie`). Where Access is not in front, the same path goes
+  straight through to Fly's edge, which answers the challenge — which is how
+  `mnemos.foxxelabs.ie` keeps a certificate while proxied.
+
+The options that actually defuse it, both needing a Cloudflare-side change:
+
+1. **Bypass Access for `/.well-known/acme-challenge/*`** on the `rialu.ie`
+   Access application. One rule; Fly's edge answers the challenge and the
+   record can stay proxied forever.
+2. **Delegate `_acme-challenge.rialu.ie` to Fly** for DNS-01 validation, the
+   pattern already used by `lorg`, `sruth` and `suim` in `foxxelabs.ie`.
+   Independent of Access entirely.
+
+Until one of those is in place, the renewal around **January 2027** will fail
+the same way, and the fix that will look obvious — un-proxy the record — is the
+one that caused this.
+
+Meanwhile the origin-side defence was strengthened (2026-12-16): HTTP routes
+now require a **verified Cloudflare Access token**, not merely a Cloudflare edge
+peer address. A proxied record with no Access policy in front of it satisfies a
+peer check and would serve the app to the internet; the signed token does not.
+See `tests/test_origin_guard.py`.
+
+---
+
 ## Outstanding
 
 - [x] **`FLY_API_TOKEN` rotated** (22 Aug). Replaced with a **read-only** org

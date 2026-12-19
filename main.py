@@ -13,6 +13,7 @@ Auth: Cloudflare Access injects Cf-Access-Authenticated-User-Email.
 MCP: FastMCP mounted at /mcp — Bearer token via RIALU_MCP_KEY env var.
 """
 
+import logging
 import os
 from contextlib import asynccontextmanager
 from typing import Optional
@@ -23,6 +24,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.routing import Mount
 
+import cf_access
 from db import init_db
 from poller import setup_scheduler
 from routers import projects, worklog, deployments, budget, machines, mcp_status, usage, sentinel, milestone_review, mnemos, github, export, decisions, agents, commits, divergence, spend, briefs, lifecycle
@@ -31,6 +33,7 @@ from faire_hub import faire_hub
 import mcp_server as _mcp
 
 TEST_MODE = os.environ.get("RIALU_TEST") == "1"
+log = logging.getLogger("rialu")
 
 
 @asynccontextmanager
@@ -105,6 +108,11 @@ def _via_cloudflare(request) -> bool:
     which is exactly how Access got bypassed on 2026-08-21: a request carrying
     `Host: rialu.ie` sent directly to the Fly IP satisfied the old hostname
     check and was served in full. Fly sets Fly-Client-IP to the real peer.
+
+    This says WHERE a request came from, not WHO sent it. A proxied DNS
+    record with no Access policy in front of it satisfies this check and
+    serves the app to the whole internet. Authentication is the Access
+    token; this only says the token arrived the way it should have.
     """
     raw = request.headers.get("fly-client-ip") or (
         request.client.host if request.client else "")
@@ -129,6 +137,25 @@ def _has_valid_bearer(request) -> bool:
     if not header.startswith("Bearer "):
         return False
     return secrets.compare_digest(header[7:], expected)
+
+
+def _has_valid_access_session(request) -> bool:
+    """True if the request carries a verified Cloudflare Access JWT.
+
+    The token is signed by Cloudflare for one Access application, so it
+    proves both that the request came through Cloudflare and that Access
+    authenticated the caller. cf_access.verify checks the issuer, the
+    audience (so a token minted for another app in the team cannot be
+    replayed here) and the signature, selecting the key by kid.
+    """
+    token = request.headers.get(cf_access.JWT_HEADER, "")
+    if not token:
+        return False
+    try:
+        return cf_access.verify(token) is not None
+    except Exception:                 # never raise on the request path
+        log.exception("Cloudflare Access token verification failed")
+        return False
 
 
 class CanonicalHostMiddleware(BaseHTTPMiddleware):
@@ -169,24 +196,54 @@ class CanonicalHostMiddleware(BaseHTTPMiddleware):
         if host and "rialu.ie" not in host:
             return JSONResponse({"detail": "Use rialu.ie"}, status_code=421)
 
-        # ...and must genuinely have passed through Cloudflare. The hostname
-        # check above proves nothing on its own: Host is set by the caller, so
-        # a direct request to the Fly origin carrying `Host: rialu.ie` cleared
-        # it and got the full app, bypassing Access entirely. Verify the peer.
+        # ...and must be authenticated. The hostname check above proves
+        # nothing on its own: Host is set by the caller, so a direct request
+        # to the Fly origin carrying `Host: rialu.ie` cleared it and got the
+        # full app, bypassing Access entirely.
         #
-        # A valid Bearer token is authentication in its own right, so it is
-        # allowed to reach the origin directly — the guard exists to stop
-        # UNauthenticated access, not to force everything through Cloudflare.
-        # scripts/divergence_selfcall.py depends on this: the weekly scheduled
-        # machine POSTs to the public Fly edge (it cannot run in-process — the
-        # data volume is single-attach) and never traverses Cloudflare.
-        if not _via_cloudflare(request) and not _has_valid_bearer(request):
-            return JSONResponse(
-                {"detail": "Direct origin access is not permitted; use rialu.ie"},
-                status_code=403,
-            )
+        # There are exactly two doors, and each needs its own proof:
+        #
+        #   1. A Bearer token — Faire, the MCP client, and the weekly
+        #      divergence self-call. It is authentication in its own right,
+        #      so it may reach the origin directly: scripts/divergence_
+        #      selfcall.py POSTs to the public Fly edge (it cannot run
+        #      in-process — the data volume is single-attach) and never
+        #      traverses Cloudflare.
+        #
+        #   2. A signed Cloudflare Access JWT presented from a Cloudflare
+        #      edge address — a browser that has been through the Access
+        #      login. The signature proves Cloudflare authenticated the
+        #      caller; the peer address proves the request came through
+        #      Cloudflare now. Either half alone is forgeable, so both are
+        #      required.
+        #
+        # Door 2 is why the peer check is not sufficient by itself. A
+        # proxied record with no Access policy in front of it satisfies the
+        # peer check and serves the app to the whole internet: the
+        # 2026-08-21 incident with one layer missing. The signature is the
+        # gate; the peer check only says where the request came from.
+        if _has_valid_bearer(request):
+            return await call_next(request)
 
-        return await call_next(request)
+        if _has_valid_access_session(request):
+            if _via_cloudflare(request):
+                return await call_next(request)
+            # A genuine token, replayed straight at the origin: the
+            # signature is good but it did not come through Cloudflare.
+            log.warning(
+                "Access token presented from a non-Cloudflare peer (%s)",
+                request.headers.get("fly-client-ip")
+                or (request.client.host if request.client else "?"),
+            )
+            return JSONResponse({"detail": "Not authorised"}, status_code=403)
+
+        return JSONResponse(
+            {
+                "detail": "Not authorised: this request did not arrive "
+                          "through Cloudflare Access. Use rialu.ie."
+            },
+            status_code=403,
+        )
 
 
 app.add_middleware(CanonicalHostMiddleware)

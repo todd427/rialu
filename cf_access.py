@@ -108,7 +108,26 @@ def verify(token: str):
             token, key=key, algorithms=["RS256"], audience=AUD, issuer=ISSUER
         )
     except Exception as e:
-        log.warning("Access JWT rejected: %s", type(e).__name__)
+        # Say WHICH claim failed. A stale CF_ACCESS_AUD — after the Access
+        # app was recreated — looks exactly like "the site is down" from a
+        # browser, and the audience is the claim that drifts silently.
+        try:
+            unverified = jwt.decode(
+                token,
+                options={
+                    "verify_signature": False, "verify_exp": False,
+                    "verify_nbf": False, "verify_iat": False,
+                    "verify_aud": False, "verify_iss": False,
+                },
+            )
+        except Exception:
+            unverified = {}
+        log.warning(
+            "Access JWT rejected: %s (iss=%s aud=%s | expected iss=%s aud=%s)",
+            type(e).__name__,
+            unverified.get("iss"), unverified.get("aud"),
+            ISSUER, AUD,
+        )
         return None
 
 
