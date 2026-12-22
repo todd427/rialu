@@ -1,0 +1,24 @@
+# RIALU-006 — Accessible workspace and selectable palettes
+**Status:** not-started
+
+Registered 22 December 2026 on `dev/v2.0`. Prerequisites — 002, 003, 004, 005.
+
+Read the [Rialú v2.0 PRD](../docs/rialu-prd-v2.md) and follow its common execution contract, evidence rules and review gates. Execute only when assigned against recorded prerequisite revisions.
+
+## Objective
+
+Deliver one coherent browser-first operator experience and an accessible private control view. Make the first interaction useful on a laptop as well as a large display.
+
+## Work
+
+1. Build a single navigation hierarchy for all PRD views. Start at Overview with decisions and changes since review. Provide New, search, filters, stable detail links and return navigation. Show a short task description alongside reference codes. Enable the complete idea-to-project journey, machine selection, run inspection and read-only queue and history. Add accessible empty, offline, unavailable, stale, permission and partial-data states.
+2. Use shared design tokens and scalable text. Provide Dark, Light, Paper, Contrast and System, with persisted preferences and system changes. Keep status words, icon shape and colour redundant. Any landscape artwork is decorative, quiet and removable. Provide density, spacing and text preferences. Include an accessible table or text alternative for every graph.
+3. Private actions require an independently trusted interface and unambiguous scope confirmation. Hosted clients show only authorised activity and proposals. Integrate safe infrastructure summaries showing cost periods, dependencies and copy versus tested recovery status. Make the public showcase a separate review destination with no bundled private data.
+4. Cover browser notifications, decision focus, keyboard shortcuts with disable/remap options, native integration parity and multi-window session continuity. Preserve drafts and focus on live updates. No focus theft, unexpected dispatch or automatic review acknowledgement.
+
+## Acceptance
+
+- G1. Walk through capture, investigation, import, filtered concurrent runs, negative-result review, lost connectivity and accessible emergency status with only a keyboard. Restore focus after every dialog. Test deep links.
+- G2. Target WCAG 2.2 AAA across entire pages and complete processes. Use at least 7 to 1 normal text contrast, 4.5 to 1 large text, 3 to 1 meaningful non-text contrast and 44 by 44 CSS pixel targets with documented applicable exceptions. Verify focus visibility and non-obscuration, forced colours, 200% text resizing, 320 CSS pixel reflow, text spacing, reduced motion and readable terminology.
+- G3. Test all palettes including both System outcomes, relevant interaction states and responsive sizes. Include automated checks, browser screenshots of synthetic data, human keyboard review, screen-reader results, cognitive and reading review, and a per-criterion matrix including justified inapplicability.
+- G4. Record outstanding manual checks as unverified. No AAA claim or full acceptance with missing applicable evidence. Supply a fixture-only review launcher and compare workflows to the v1/Faire capability matrix.
