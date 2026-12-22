@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rialu.example/schemas/policy-v2.schema.json",
+  "title": "Rialu v2.0 Authority Policy Contract",
+  "description": "Machine-readable schema for the Rialu v2.0 role-action authority matrix, freshness limits, grant bindings, emergency precedence, and receipt requirements.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "policy_id",
+    "status",
+    "default_decision",
+    "deny_unspecified_actions",
+    "deny_cross_project",
+    "roles",
+    "actions",
+    "trust_surfaces",
+    "non_authority_signals",
+    "freshness_and_revocation",
+    "required_grant_bindings",
+    "resource_ceilings",
+    "emergency_actions",
+    "emergency_precedence",
+    "publication_controls",
+    "conflict_rules",
+    "receipt_requirements",
+    "matrix"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "policy_id": { "type": "string", "minLength": 1 },
+    "status": { "type": "string", "enum": ["proposed-for-owner-review", "accepted", "superseded"] },
+    "default_decision": { "type": "string", "const": "deny" },
+    "deny_unspecified_actions": { "type": "boolean", "const": true },
+    "deny_cross_project": { "type": "boolean", "const": true },
+    "roles": {
+      "type": "array",
+      "minItems": 8,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "actions": {
+      "type": "array",
+      "minItems": 13,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "trust_surfaces": {
+      "type": "object",
+      "minProperties": 4,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "trusted_for_owner_approval",
+          "trusted_for_execution_authority",
+          "trusted_for_terminal",
+          "trusted_for_admin"
+        ],
+        "properties": {
+          "trusted_for_owner_approval": { "type": "boolean" },
+          "trusted_for_execution_authority": { "type": "boolean" },
+          "trusted_for_terminal": { "type": "boolean" },
+          "trusted_for_admin": { "type": "boolean" }
+        }
+      }
+    },
+    "non_authority_signals": {
+      "type": "array",
+      "minItems": 6,
+      "uniqueItems": true,
+      "items": { "type": "string" }
+    },
+    "freshness_and_revocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_auth_staleness_seconds",
+        "revocation_lag_sla_seconds",
+        "max_grant_ttl_seconds",
+        "max_interact_ttl_seconds",
+        "telemetry_stale_after_seconds",
+        "fail_closed_on_stale_auth",
+        "preserve_running_jobs_on_accidental_disconnect",
+        "quarantine_reconnecting_worker_under_lockdown"
+      ],
+      "properties": {
+        "max_auth_staleness_seconds": { "type": "integer", "minimum": 1 },
+        "revocation_lag_sla_seconds": { "type": "integer", "minimum": 1 },
+        "max_grant_ttl_seconds": { "type": "integer", "minimum": 1 },
+        "max_interact_ttl_seconds": { "type": "integer", "minimum": 1 },
+        "telemetry_stale_after_seconds": { "type": "integer", "minimum": 1 },
+        "fail_closed_on_stale_auth": { "type": "boolean", "const": true },
+        "preserve_running_jobs_on_accidental_disconnect": { "type": "boolean", "const": true },
+        "quarantine_reconnecting_worker_under_lockdown": { "type": "boolean", "const": true }
+      }
+    },
+    "required_grant_bindings": {
+      "type": "array",
+      "minItems": 10,
+      "uniqueItems": true,
+      "items": { "type": "string" }
+    },
+    "resource_ceilings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_runtime_seconds",
+        "max_cost_eur",
+        "max_gpus",
+        "max_cpu_cores",
+        "max_memory_gb",
+        "allow_arbitrary_shell"
+      ],
+      "properties": {
+        "max_runtime_seconds": { "type": "integer", "minimum": 1 },
+        "max_cost_eur": { "type": "number", "exclusiveMinimum": 0 },
+        "max_gpus": { "type": "integer", "minimum": 0 },
+        "max_cpu_cores": { "type": "integer", "minimum": 1 },
+        "max_memory_gb": { "type": "integer", "minimum": 1 },
+        "allow_arbitrary_shell": { "type": "boolean", "const": false }
+      }
+    },
+    "emergency_actions": {
+      "type": "array",
+      "minItems": 4,
+      "uniqueItems": true,
+      "items": { "type": "string" }
+    },
+    "emergency_precedence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "preempts_ordinary_dispatch",
+        "bypass_hosted_service",
+        "bypass_scheduler",
+        "requires_per_worker_ack",
+        "unreachable_reported_as_unconfirmed",
+        "durable_across_restart",
+        "requires_separate_authorised_resume"
+      ],
+      "properties": {
+        "preempts_ordinary_dispatch": { "type": "boolean", "const": true },
+        "bypass_hosted_service": { "type": "boolean", "const": true },
+        "bypass_scheduler": { "type": "boolean", "const": true },
+        "requires_per_worker_ack": { "type": "boolean", "const": true },
+        "unreachable_reported_as_unconfirmed": { "type": "boolean", "const": true },
+        "durable_across_restart": { "type": "boolean", "const": true },
+        "requires_separate_authorised_resume": { "type": "boolean", "const": true }
+      }
+    },
+    "publication_controls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requires_immutable_extract",
+        "requires_owner_extract_approval",
+        "requires_publication_reviewer_role",
+        "must_check_publication_freeze",
+        "automatic_public_feed_allowed"
+      ],
+      "properties": {
+        "requires_immutable_extract": { "type": "boolean", "const": true },
+        "requires_owner_extract_approval": { "type": "boolean", "const": true },
+        "requires_publication_reviewer_role": { "type": "boolean", "const": true },
+        "must_check_publication_freeze": { "type": "boolean", "const": true },
+        "automatic_public_feed_allowed": { "type": "boolean", "const": false }
+      }
+    },
+    "conflict_rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authoritative_source_for_decisions",
+        "authoritative_source_for_permissions",
+        "hosted_imports_treated_as_untrusted",
+        "last_writer_wins_for_decisions",
+        "last_writer_wins_for_permissions",
+        "late_start_reopens_finished_run"
+      ],
+      "properties": {
+        "authoritative_source_for_decisions": { "type": "string", "const": "private_verifier" },
+        "authoritative_source_for_permissions": { "type": "string", "const": "private_verifier" },
+        "hosted_imports_treated_as_untrusted": { "type": "boolean", "const": true },
+        "last_writer_wins_for_decisions": { "type": "boolean", "const": false },
+        "last_writer_wins_for_permissions": { "type": "boolean", "const": false },
+        "late_start_reopens_finished_run": { "type": "boolean", "const": false }
+      }
+    },
+    "receipt_requirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_fields",
+        "forbidden_content_keys",
+        "survive_hosted_loss",
+        "deduplicate_by_receipt_id",
+        "preserve_out_of_order_history"
+      ],
+      "properties": {
+        "required_fields": {
+          "type": "array",
+          "minItems": 10,
+          "uniqueItems": true,
+          "items": { "type": "string" }
+        },
+        "forbidden_content_keys": {
+          "type": "array",
+          "minItems": 5,
+          "uniqueItems": true,
+          "items": { "type": "string" }
+        },
+        "survive_hosted_loss": { "type": "boolean", "const": true },
+        "deduplicate_by_receipt_id": { "type": "boolean", "const": true },
+        "preserve_out_of_order_history": { "type": "boolean", "const": true }
+      }
+    },
+    "matrix": {
+      "type": "object",
+      "minProperties": 8,
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 13,
+        "additionalProperties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["allow"],
+          "properties": {
+            "allow": { "type": "boolean" },
+            "surfaces": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "requires_separate_device_auth": { "type": "boolean" },
+            "requires_project_scope": { "type": "boolean" },
+            "requires_grant": { "type": "boolean" },
+            "requires_fresh_auth_state": { "type": "boolean" },
+            "notes": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

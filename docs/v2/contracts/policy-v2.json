@@ -1,0 +1,595 @@
+{
+  "schema_version": "2.0.0",
+  "policy_id": "rialu-v2-authority-policy",
+  "status": "proposed-for-owner-review",
+  "default_decision": "deny",
+  "deny_unspecified_actions": true,
+  "deny_cross_project": true,
+  "roles": [
+    "owner",
+    "research_assistant",
+    "coding_agent",
+    "hosted_service",
+    "private_verifier",
+    "scheduler",
+    "worker",
+    "publication_reviewer"
+  ],
+  "actions": [
+    "read",
+    "propose",
+    "authorise",
+    "consume",
+    "execute",
+    "observe",
+    "interact",
+    "stop",
+    "quarantine",
+    "revoke",
+    "resume",
+    "export",
+    "publish"
+  ],
+  "trust_surfaces": {
+    "hosted_public": {
+      "trusted_for_owner_approval": false,
+      "trusted_for_execution_authority": false,
+      "trusted_for_terminal": false,
+      "trusted_for_admin": false
+    },
+    "private_control": {
+      "trusted_for_owner_approval": true,
+      "trusted_for_execution_authority": true,
+      "trusted_for_terminal": true,
+      "trusted_for_admin": true
+    },
+    "worker_direct_emergency": {
+      "trusted_for_owner_approval": true,
+      "trusted_for_execution_authority": false,
+      "trusted_for_terminal": false,
+      "trusted_for_admin": true
+    },
+    "publisher_isolated": {
+      "trusted_for_owner_approval": false,
+      "trusted_for_execution_authority": false,
+      "trusted_for_terminal": false,
+      "trusted_for_admin": false
+    }
+  },
+  "non_authority_signals": [
+    "hosted_credential",
+    "hosted_session",
+    "provider_account",
+    "network_membership",
+    "repository_write",
+    "queue_entry",
+    "machine_heartbeat"
+  ],
+  "freshness_and_revocation": {
+    "max_auth_staleness_seconds": 300,
+    "revocation_lag_sla_seconds": 60,
+    "max_grant_ttl_seconds": 1800,
+    "max_interact_ttl_seconds": 900,
+    "telemetry_stale_after_seconds": 120,
+    "fail_closed_on_stale_auth": true,
+    "preserve_running_jobs_on_accidental_disconnect": true,
+    "quarantine_reconnecting_worker_under_lockdown": true
+  },
+  "required_grant_bindings": [
+    "request_id",
+    "action",
+    "project_id",
+    "subject_id",
+    "brief_revision",
+    "repository",
+    "commit",
+    "target",
+    "tool",
+    "limits",
+    "allowed_resources",
+    "expires_at"
+  ],
+  "resource_ceilings": {
+    "max_runtime_seconds": 14400,
+    "max_cost_eur": 25.0,
+    "max_gpus": 2,
+    "max_cpu_cores": 32,
+    "max_memory_gb": 128,
+    "allow_arbitrary_shell": false
+  },
+  "emergency_actions": [
+    "stop",
+    "quarantine",
+    "revoke",
+    "resume"
+  ],
+  "emergency_precedence": {
+    "preempts_ordinary_dispatch": true,
+    "bypass_hosted_service": true,
+    "bypass_scheduler": true,
+    "requires_per_worker_ack": true,
+    "unreachable_reported_as_unconfirmed": true,
+    "durable_across_restart": true,
+    "requires_separate_authorised_resume": true
+  },
+  "publication_controls": {
+    "requires_immutable_extract": true,
+    "requires_owner_extract_approval": true,
+    "requires_publication_reviewer_role": true,
+    "must_check_publication_freeze": true,
+    "automatic_public_feed_allowed": false
+  },
+  "conflict_rules": {
+    "authoritative_source_for_decisions": "private_verifier",
+    "authoritative_source_for_permissions": "private_verifier",
+    "hosted_imports_treated_as_untrusted": true,
+    "last_writer_wins_for_decisions": false,
+    "last_writer_wins_for_permissions": false,
+    "late_start_reopens_finished_run": false
+  },
+  "receipt_requirements": {
+    "required_fields": [
+      "receipt_id",
+      "actor_id",
+      "actor_role",
+      "target_alias",
+      "request_id",
+      "action",
+      "decision",
+      "reason_code",
+      "utc_timestamp",
+      "disposition"
+    ],
+    "forbidden_content_keys": [
+      "secret",
+      "token",
+      "password",
+      "api_key",
+      "private_key",
+      "raw_prompt",
+      "raw_transcript",
+      "env_dump",
+      "cookie"
+    ],
+    "survive_hosted_loss": true,
+    "deduplicate_by_receipt_id": true,
+    "preserve_out_of_order_history": true
+  },
+  "matrix": {
+    "owner": {
+      "read": {
+        "allow": true,
+        "surfaces": ["hosted_public", "private_control", "worker_direct_emergency"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Scoped reads allowed on hosted or private surfaces."
+      },
+      "propose": {
+        "allow": true,
+        "surfaces": ["hosted_public", "private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Proposals arrive held; never execute implicitly."
+      },
+      "authorise": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": true,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "requires_fresh_auth_state": true,
+        "notes": "Must be displayed and confirmed on an independently trusted private surface with enrolled non-revoked device."
+      },
+      "consume": {
+        "allow": false,
+        "notes": "Owner authorises grants; scheduler consumes them."
+      },
+      "execute": {
+        "allow": false,
+        "notes": "Owner authorises execution; worker executes bounded jobs."
+      },
+      "observe": {
+        "allow": true,
+        "surfaces": ["hosted_public", "private_control", "worker_direct_emergency"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Read-only telemetry and status observation."
+      },
+      "interact": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": true,
+        "requires_project_scope": true,
+        "requires_grant": true,
+        "requires_fresh_auth_state": true,
+        "notes": "Private terminal interaction only; separately authorised, time-bounded, attributable; never through hosted surface."
+      },
+      "stop": {
+        "allow": true,
+        "surfaces": ["private_control", "worker_direct_emergency"],
+        "requires_separate_device_auth": true,
+        "requires_project_scope": false,
+        "requires_grant": false,
+        "requires_fresh_auth_state": false,
+        "notes": "Emergency stop permitted directly against reachable workers from any enrolled non-revoked owner device."
+      },
+      "quarantine": {
+        "allow": true,
+        "surfaces": ["private_control", "worker_direct_emergency"],
+        "requires_separate_device_auth": true,
+        "requires_project_scope": false,
+        "requires_grant": false,
+        "requires_fresh_auth_state": false,
+        "notes": "Emergency worker hold, isolate, lockdown, or publication freeze."
+      },
+      "revoke": {
+        "allow": true,
+        "surfaces": ["private_control", "worker_direct_emergency"],
+        "requires_separate_device_auth": true,
+        "requires_project_scope": false,
+        "requires_grant": false,
+        "requires_fresh_auth_state": false,
+        "notes": "Revoke lost device, assistant session, coding agent, or worker credential."
+      },
+      "resume": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": true,
+        "requires_project_scope": false,
+        "requires_grant": true,
+        "requires_fresh_auth_state": true,
+        "notes": "Explicit separately authorised recovery out of quarantine, lockdown, or publication freeze."
+      },
+      "export": {
+        "allow": true,
+        "surfaces": ["hosted_public", "private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Scoped export with visible scope preview and secret redaction."
+      },
+      "publish": {
+        "allow": false,
+        "notes": "Owner approves an immutable extract; separate publication_reviewer executes publish after checking freeze state."
+      }
+    },
+    "research_assistant": {
+      "read": {
+        "allow": true,
+        "surfaces": ["hosted_public", "private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Assigned project records only; restricted fields excluded."
+      },
+      "propose": {
+        "allow": true,
+        "surfaces": ["hosted_public", "private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "May append contributions and propose briefs, projects, or held jobs; cannot approve or dispatch."
+      },
+      "authorise": { "allow": false },
+      "consume": { "allow": false },
+      "execute": { "allow": false },
+      "observe": {
+        "allow": true,
+        "surfaces": ["hosted_public", "private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "May observe sanitised status of assigned project only."
+      },
+      "interact": { "allow": false },
+      "stop": { "allow": false },
+      "quarantine": { "allow": false },
+      "revoke": { "allow": false },
+      "resume": { "allow": false },
+      "export": {
+        "allow": true,
+        "surfaces": ["hosted_public", "private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Sanitised handover export within assigned project scope only; restricted notes excluded."
+      },
+      "publish": { "allow": false }
+    },
+    "coding_agent": {
+      "read": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Assigned project/worktree context only."
+      },
+      "propose": {
+        "allow": true,
+        "surfaces": ["hosted_public", "private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "May propose follow-up briefs, commits, or held job proposals."
+      },
+      "authorise": { "allow": false },
+      "consume": { "allow": false },
+      "execute": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": true,
+        "requires_fresh_auth_state": true,
+        "notes": "Bounded execution inside an approved run attempt and worktree under a verified grant."
+      },
+      "observe": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Observe own run and assigned project context."
+      },
+      "interact": { "allow": false },
+      "stop": { "allow": false },
+      "quarantine": { "allow": false },
+      "revoke": { "allow": false },
+      "resume": { "allow": false },
+      "export": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Sanitised session handover within assigned project scope."
+      },
+      "publish": { "allow": false }
+    },
+    "hosted_service": {
+      "read": {
+        "allow": true,
+        "surfaces": ["hosted_public"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Serves scoped read projections authorised for hosted display."
+      },
+      "propose": {
+        "allow": true,
+        "surfaces": ["hosted_public"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Forwards untrusted user/assistant drafts and held proposals to private boundary."
+      },
+      "authorise": { "allow": false },
+      "consume": { "allow": false },
+      "execute": { "allow": false },
+      "observe": {
+        "allow": true,
+        "surfaces": ["hosted_public"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Displays sanitised telemetry and status projections."
+      },
+      "interact": { "allow": false },
+      "stop": { "allow": false },
+      "quarantine": { "allow": false },
+      "revoke": { "allow": false },
+      "resume": { "allow": false },
+      "export": {
+        "allow": true,
+        "surfaces": ["hosted_public"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Exports only scoped hosted-permitted views."
+      },
+      "publish": { "allow": false }
+    },
+    "private_verifier": {
+      "read": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Reads authoritative records and imports untrusted hosted proposals for verification."
+      },
+      "propose": { "allow": false },
+      "authorise": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "requires_fresh_auth_state": true,
+        "notes": "Mints bound grants strictly in response to verified owner+device confirmation."
+      },
+      "consume": { "allow": false },
+      "execute": { "allow": false },
+      "observe": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Ingests worker-attested receipts and telemetry."
+      },
+      "interact": { "allow": false },
+      "stop": { "allow": false },
+      "quarantine": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": false,
+        "requires_grant": false,
+        "notes": "Applies policy-mandated fail-closed quarantine (e.g., reconnecting worker under lockdown)."
+      },
+      "revoke": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": false,
+        "requires_grant": false,
+        "notes": "Records and propagates owner-initiated revocations."
+      },
+      "resume": { "allow": false },
+      "export": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Produces scoped, sanitised projections for hosted surface and approved summaries."
+      },
+      "publish": { "allow": false }
+    },
+    "scheduler": {
+      "read": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Reads queue state, dependencies, capacity, and grant metadata."
+      },
+      "propose": { "allow": false },
+      "authorise": { "allow": false },
+      "consume": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": true,
+        "requires_fresh_auth_state": true,
+        "notes": "Atomically claims and consumes a single-use bound grant for dispatch."
+      },
+      "execute": { "allow": false },
+      "observe": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Observes worker capacity, reservations, and run state."
+      },
+      "interact": { "allow": false },
+      "stop": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": true,
+        "requires_fresh_auth_state": true,
+        "notes": "May issue bounded cancellation for an owned dispatched run when authorised by policy/grant."
+      },
+      "quarantine": { "allow": false },
+      "revoke": { "allow": false },
+      "resume": { "allow": false },
+      "export": { "allow": false },
+      "publish": { "allow": false }
+    },
+    "worker": {
+      "read": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Reads assigned job specification and local revocation state."
+      },
+      "propose": { "allow": false },
+      "authorise": { "allow": false },
+      "consume": { "allow": false },
+      "execute": {
+        "allow": true,
+        "surfaces": ["private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": true,
+        "requires_fresh_auth_state": true,
+        "notes": "Pre-launch rechecks grant, revocation freshness, capacity, and non-quarantined status before executing."
+      },
+      "observe": {
+        "allow": true,
+        "surfaces": ["private_control", "worker_direct_emergency"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Attests local process, telemetry, and execution observations."
+      },
+      "interact": { "allow": false },
+      "stop": {
+        "allow": true,
+        "surfaces": ["private_control", "worker_direct_emergency"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": false,
+        "requires_grant": false,
+        "notes": "Executes local stop of owned processes in response to verified owner emergency command or safety interlock."
+      },
+      "quarantine": {
+        "allow": true,
+        "surfaces": ["private_control", "worker_direct_emergency"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": false,
+        "requires_grant": false,
+        "notes": "Self-quarantines on reconnect under lockdown or verified emergency hold."
+      },
+      "revoke": { "allow": false },
+      "resume": { "allow": false },
+      "export": { "allow": false },
+      "publish": { "allow": false }
+    },
+    "publication_reviewer": {
+      "read": {
+        "allow": true,
+        "surfaces": ["publisher_isolated", "private_control"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Reads explicitly approved immutable publication extracts only."
+      },
+      "propose": { "allow": false },
+      "authorise": { "allow": false },
+      "consume": { "allow": false },
+      "execute": { "allow": false },
+      "observe": {
+        "allow": true,
+        "surfaces": ["publisher_isolated"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": false,
+        "notes": "Checks publication freeze flag and extract integrity."
+      },
+      "interact": { "allow": false },
+      "stop": { "allow": false },
+      "quarantine": { "allow": false },
+      "revoke": { "allow": false },
+      "resume": { "allow": false },
+      "export": {
+        "allow": true,
+        "surfaces": ["publisher_isolated"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": true,
+        "notes": "Packages verified immutable extract for separate public destination."
+      },
+      "publish": {
+        "allow": true,
+        "surfaces": ["publisher_isolated"],
+        "requires_separate_device_auth": false,
+        "requires_project_scope": true,
+        "requires_grant": true,
+        "requires_fresh_auth_state": true,
+        "notes": "Allowed ONLY with owner-approved immutable extract grant AND publication freeze inactive."
+      }
+    }
+  }
+}
