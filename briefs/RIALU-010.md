@@ -20,6 +20,7 @@ Give the owner evidence to decide whether to adopt Rialú 2.0 and whether any st
 ## Acceptance and decision
 
 - G1. Map P01–P12 to immutable evidence and run all applicable regression, integration and failure suites. No critical unexplained discrepancy.
+- G1a. Include P04a in the mixed-fleet walkthrough. Replay a suspected abandoned container with child processes, a separate abandoned host process, a progressing experiment and an unreachable machine. At the same watermark and scope, browser, private and read-only MCP reports must agree on two findings and the coverage gap. Verify deduplication, redaction, review history, recovery and zero workload changes.
 - G2. Review complete WCAG 2.2 AAA matrix, production authority separation, device independence, recovery evidence and operator walkthrough. Unverified obligations remain open.
 - G3. Demonstrate rollback against a disposable candidate without losing decisions or duplicating work. Provide a staged upgrade and fallback checklist.
 - G4. Issue separate recommendations for adoption, deployment readiness and Faire retirement. List blockers, owners and remediation. A simulation-only pass cannot justify a production claim. Require recorded owner decisions for each consequential step. Do not merge, tag, deploy, publish, revoke credentials or remove Faire.

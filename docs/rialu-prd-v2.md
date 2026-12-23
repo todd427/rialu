@@ -23,6 +23,7 @@ Choose **New** from any main view. Capture a thought with one sentence, open an 
 | P02 | Ideas, investigation notebooks and cross-provider handovers | A second assistant can resume from a scoped handover and disagree without overwriting earlier work. |
 | P03 | New project, import or extend | A retry after partial provisioning leaves one linked project and one intended repository. No run starts implicitly. |
 | P04 | Operations, agents and machines | Concurrent worktrees, multiple hosts per project, manually opened sessions, detached jobs and stale telemetry are represented accurately. |
+| P04a | Detect and report potentially abandoned containers and host processes across the fleet | One explainable finding per affected workload across Overview, Operations, Machines and scoped MCP. Distinguish abandoned-work candidates from legitimate long runs and gaps in coverage. No automatic intervention. |
 | P05 | Decisions and evidence | A negative result can be accepted without becoming a pass. A missing report never becomes success. |
 | P06 | Timire queue and resource planning | Proposals arrive held. One valid independent approval permits at most one matching dispatch. |
 | P07 | Independent private controls | An authenticated owner on any enrolled Féith device, including a travelling laptop, can reach eligible workers without hosted Rialú or the normal scheduler host. |
