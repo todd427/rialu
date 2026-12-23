@@ -26,6 +26,7 @@ Choose **New** from any main view. Capture a thought with one sentence, open an 
 | P04a | Detect and report potentially abandoned containers and host processes across the fleet | One explainable finding per affected workload across Overview, Operations, Machines and scoped MCP. Distinguish abandoned-work candidates from legitimate long runs and gaps in coverage. No automatic intervention. |
 | P05 | Decisions and evidence | A negative result can be accepted without becoming a pass. A missing report never becomes success. |
 | P06 | Timire queue and resource planning | Proposals arrive held. One valid independent approval permits at most one matching dispatch. |
+| P06a | Intelligent workload placement across the fleet | For each proposed job, explain Timire's recommended machine and devices or why the job must wait. Enforce available resources, thermal headroom and research commitments together. A recommendation leaves the job held. |
 | P07 | Independent private controls | An authenticated owner on any enrolled Féith device, including a travelling laptop, can reach eligible workers without hosted Rialú or the normal scheduler host. |
 | P08 | Security and privacy | A simulated fully compromised hosted service alone cannot start, change, stop or publish work or obtain privileged credentials. |
 | P09 | Accessible UI | Dark, Light, Paper, Contrast and System across whole workflows. WCAG 2.2 AAA assessment includes manual evaluation. |
