@@ -1,0 +1,239 @@
+{
+  "brief": "RIALU-C001",
+  "title": "Product readiness and IP audit",
+  "audit_date_utc": "2026-12-24",
+  "registration_commit": "1b316f6637ba1a4113b7f5ce7df99ec5da5f94bb",
+  "execution_branch": "commercial/c001",
+  "base_main_commit": "8ca353fc3fbabf50e3c4757283767caea7bfabb8",
+  "brief_engineering_verdict": "PASS_ENGINEERING",
+  "owner_review_status": "PENDING",
+  "execution_constraints": {
+    "cpu_only": true,
+    "live_endpoints_contacted": false,
+    "production_changes": false,
+    "sensitive_findings_excluded_from_git": true
+  },
+  "gates": {
+    "G0": {
+      "name": "Pinned inventory",
+      "verdict": "PASS",
+      "notes": "All 6 primary and 7 supporting repositories pinned at exact origin HEAD SHAs; offline baselines and tool versions recorded; execution host deviation and unavailable checks documented honestly."
+    },
+    "G1": {
+      "name": "Capability evidence matrix",
+      "verdict": "PASS",
+      "notes": "All 14 v2 requirements (P01-P12, P04a, P06a) mapped to code and test evidence (0/14 full, 6/14 partial, 2/14 offline-model-only, 6/14 missing)."
+    },
+    "G2": {
+      "name": "License/IP inventory and unresolved rights",
+      "verdict": "PASS",
+      "notes": "First-party licenses, git authorship, 47 Python transitive packages via pip-licenses, container GPL tools, AGPL flag, Cargo/LGPL desktop deps, trademarks, and data rights audited; legal review flagged throughout. Transitive Rust cargo-deny scan recorded as pending on Rust-provisioned host."
+    },
+    "G3": {
+      "name": "Security gap assessment with private findings",
+      "verdict": "PASS",
+      "notes": "Safe architectural gaps published in report.md; 12 detailed security findings (SEC-PRIV-01..12) and 6 private IP findings (IP-PRIV-01..06) stored outside Git in owner-controlled storage."
+    },
+    "G4": {
+      "name": "Cost and effort ranges",
+      "verdict": "PASS",
+      "notes": "Manifest-derived baseline costs, 3 multi-tenant hosting models (10/100/1000 tenants), non-infra commercial costs, 8-workstream effort breakdown, and 8-12 week hypothesis test completed."
+    },
+    "G5": {
+      "name": "Owner decision on viable scope",
+      "verdict": "NOT_RUN",
+      "notes": "Owner decision gate. Structured decision options (Options A/B/C) and decisions D1-D5 delivered; awaiting owner review and acceptance before unholding C003."
+    }
+  },
+  "tooling": {
+    "git": "2.43.0",
+    "python": "3.12.3",
+    "pytest": "9.2.0",
+    "pytest_asyncio": "1.5.0",
+    "fastapi": "0.168.4",
+    "uvicorn": "0.58.0",
+    "foxxe_mcp": "0.6.2",
+    "mcp": "1.30.0",
+    "httpx": "0.29.0",
+    "pyjwt": "2.15.1",
+    "cryptography": "51.0.1",
+    "psutil": "7.2.2",
+    "websockets": "17.4",
+    "apscheduler": "3.11.4",
+    "cargo_available": false
+  },
+  "pinned_repositories": {
+    "primary": [
+      {
+        "name": "rialu",
+        "branch": "commercial/c001",
+        "sha": "1b316f6637ba1a4113b7f5ce7df99ec5da5f94bb",
+        "default_branch": "main",
+        "default_branch_sha": "8ca353fc3fbabf50e3c4757283767caea7bfabb8",
+        "visibility": "public",
+        "license_file": null,
+        "commits": 153,
+        "prod_loc": 11026,
+        "test_loc": 5634,
+        "ai_attributed_commits": 39,
+        "offline_tests": {
+          "status": "PARTIAL_PREEXISTING_FAILURES",
+          "unfiltered_collection_errors": 1,
+          "collection_error_file": "tests/test_cc_wrapper.py",
+          "filtered_passed": 402,
+          "filtered_failed": 6,
+          "failed_reason": "Pre-existing hardcoded 2026-03-22 date fixtures outside 30-day rolling window in test_usage.py and test_export.py"
+        }
+      },
+      {
+        "name": "rialu-agent",
+        "location": "rialu/agent/rialu-agent.py",
+        "branch": "commercial/c001",
+        "sha": "1b316f6637ba1a4113b7f5ce7df99ec5da5f94bb",
+        "visibility": "public",
+        "license_file": null,
+        "prod_loc": 1240,
+        "offline_tests": {
+          "status": "PASS_WITHIN_RIALU_SUITE",
+          "covered_by": ["tests/test_agent.py", "tests/test_teas_telemetry.py", "tests/test_pty_terminal.py"]
+        }
+      },
+      {
+        "name": "faire",
+        "branch": "main",
+        "sha": "2aefa83fb66853562435bccf430a5443f96bf8fd",
+        "visibility": "private",
+        "license_file": null,
+        "commits": 64,
+        "prod_loc": 3317,
+        "test_loc": 236,
+        "ai_attributed_commits": 3,
+        "cargo_lock_crates": 460,
+        "offline_tests": {
+          "status": "NOT_RUN",
+          "reason": "Playwright suite targets live Rialu API (prohibited by offline contract) and includes stale removed-feature test; no Rust toolchain on audit host."
+        }
+      },
+      {
+        "name": "timire",
+        "branch": "main",
+        "sha": "2cee19fcaa45b3bfb99b5e7002542e90b86163cd",
+        "visibility": "private",
+        "license_file": null,
+        "commits": 12,
+        "prod_loc": 1234,
+        "test_loc": 647,
+        "ai_attributed_commits": 6,
+        "offline_tests": {
+          "status": "PASS",
+          "passed": 42,
+          "failed": 0
+        }
+      },
+      {
+        "name": "mnemos",
+        "branch": "master",
+        "sha": "11449808fc2d2d844185df93c60d83c21d5b03e5",
+        "visibility": "private",
+        "license_file": null,
+        "commits": 381,
+        "prod_loc": 20200,
+        "test_loc": 8311,
+        "ai_attributed_commits": 134,
+        "offline_tests": {
+          "status": "PARTIAL_DEPS_OMITTED",
+          "lightweight_subset_passed": 38,
+          "reason": "Full suite requires qdrant-client, sentence-transformers, torch, and respx omitted from lightweight CPU audit venv."
+        }
+      },
+      {
+        "name": "git-mcp",
+        "branch": "master",
+        "sha": "c9c9d553acdb599a788fb9ac5d0752348ad871a3",
+        "visibility": "private",
+        "license_file": null,
+        "commits": 66,
+        "prod_loc": 1264,
+        "test_loc": 3311,
+        "ai_attributed_commits": 31,
+        "offline_tests": {
+          "status": "PASS",
+          "passed": 281,
+          "failed": 0
+        }
+      },
+      {
+        "name": "foxxe-mcp",
+        "branch": "main",
+        "sha": "3e6912074d9519ff23e57801714e8de8b5129e34",
+        "visibility": "private_repo_public_pypi",
+        "license_file": "LICENSE (MIT)",
+        "commits": 52,
+        "prod_loc": 6120,
+        "test_loc": 2283,
+        "ai_attributed_commits": 2,
+        "offline_tests": {
+          "status": "PASS",
+          "passed": 136,
+          "failed": 0
+        }
+      }
+    ],
+    "unmerged_v2_reference_branches": [
+      {
+        "repo": "rialu",
+        "branch": "origin/dev/v2.0-rialu-000",
+        "sha": "3439ae5c9df40600882784b0dfee4cf7d9f72713",
+        "notes": "RIALU-000 architecture docs, policy contract JSON, stdlib offline evaluator, and 37 offline tests (unmerged)."
+      },
+      {
+        "repo": "rialu",
+        "branch": "origin/dev/v2.0-rialu-000-r1-spec",
+        "sha": "41656eb7551982f2c670ab9eac8bd67f6fd98980",
+        "notes": "RIALU-000-R1 acceptance specification (unmerged)."
+      }
+    ],
+    "supporting_ecosystem": [
+      {"name": "taisce", "branch": "main", "sha": "d819a38194ac4229706ce76a585796b4dce80365", "visibility": "private", "license_file": null},
+      {"name": "teas", "branch": "main", "sha": "bb4bc4c81d55218bfc01a7feaa1e356beb90efdb", "visibility": "private", "license_file": null, "cargo_lock_crates": 524, "test_files": 0},
+      {"name": "feith", "branch": "main", "sha": "ab6e7501d0ce6c6a3899943a8a619dc339bb67a1", "visibility": "private", "license_file": null, "notes": "Documentation-only; undeployed."},
+      {"name": "rian", "branch": "main", "sha": "3ef5373ad220a6e587a4fd50883f03d5837ed951", "visibility": "private", "license_file": null, "test_files": 0},
+      {"name": "suim", "branch": "main", "sha": "f7f22479bf5ba3092263f8353beeb0ddfd4bd7ab", "visibility": "private", "license_file": null, "test_files": 17},
+      {"name": "sentinel", "branch": "main", "sha": "e0d113de226e16ccc03ded8c4237218cce99bcd1", "visibility": "private", "license_file": "client/LICENSE (Proprietary)"}
+    ]
+  },
+  "capability_summary": {
+    "implemented_and_tested": [],
+    "partial": ["P01", "P03", "P04", "P05", "P06", "P10"],
+    "planned_or_offline_model_only": ["P07", "P12"],
+    "missing_or_fails_today": ["P02", "P04a", "P06a", "P08", "P09", "P11"]
+  },
+  "python_dependency_license_summary": {
+    "total_verified_packages": 47,
+    "permissive_count": 46,
+    "weak_copyleft_count": 1,
+    "weak_copyleft_packages": ["certifi (MPL-2.0)"],
+    "strong_copyleft_flags_elsewhere": [
+      "mnemos: ebooklib>=0.18 (AGPL-3.0) declared in root requirements.txt and imported under ingest/ which is copied into server image",
+      "git-mcp: git (GPL-2.0) and cloc (GPL-2.0) installed via apt in container image (subprocess invocation)"
+    ],
+    "desktop_lgpl_runtime_deps": ["libwebkit2gtk-4.1-0 (LGPL-2.1+)", "libgtk-3-0 (LGPL-2.1+)"]
+  },
+  "private_findings_references": {
+    "storage": "Owner-controlled local storage outside public Git repository",
+    "security_ids": [
+      "SEC-PRIV-01", "SEC-PRIV-02", "SEC-PRIV-03", "SEC-PRIV-04",
+      "SEC-PRIV-05", "SEC-PRIV-06", "SEC-PRIV-07", "SEC-PRIV-08",
+      "SEC-PRIV-09", "SEC-PRIV-10", "SEC-PRIV-11", "SEC-PRIV-12"
+    ],
+    "ip_ids": [
+      "IP-PRIV-01", "IP-PRIV-02", "IP-PRIV-03",
+      "IP-PRIV-04", "IP-PRIV-05", "IP-PRIV-06"
+    ]
+  },
+  "effort_summary_engineer_weeks": {
+    "full_v2_plus_hosted_mnemos_plus_desktop": {"min": 30, "max": 49, "beta_8_12_wk_hypothesis": "REFUTED"},
+    "option_a_local_first_self_hosted_mvp": {"min": 9, "max": 14, "beta_8_12_wk_hypothesis": "CONDITIONALLY_VIABLE_NARROW_SCOPE"},
+    "option_b_hosted_control_plane_no_mnemos": {"min": 14, "max": 21, "beta_8_12_wk_hypothesis": "EXCEEDS_BY_1.5X_TO_2X"}
+  }
+}

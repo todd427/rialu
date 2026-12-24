@@ -1,5 +1,5 @@
 # RIALU-C001: Product readiness and IP audit
-Status: ready
+**Status:** done
 Dependencies: None
 
 ## Work
