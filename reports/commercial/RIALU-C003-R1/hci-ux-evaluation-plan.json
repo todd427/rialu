@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.0.0",
+  "artifact": "RIALU-C003-R1-hci-ux-evaluation-plan",
+  "brief": "RIALU-C003-R1",
+  "date_utc": "2026-12-24",
+  "registration_commit": "1a901f67f512625c82a7d532461d68f95406f9c4",
+  "prod_001_alignment": {
+    "reference_brief": "briefs/RIALU-PROD-001.md",
+    "reference_commit": "fd6522ad2e159dde22369f55580bbd8d0f72e3fe",
+    "boundary_rule": "Do NOT duplicate RIALU-PROD-001's 4-arm comparative productivity experiment (D vs C accepted deliverables per active human hour). Reuse PROD-001 monotonic event timing, non-overlapping active-time accounting, blinded quality discipline, and optional consented cognitive-load rules strictly for HCI/UX usability, accessibility, and failure-recovery evaluation.",
+    "unvalidated_productivity_hypotheses": {
+      "orchestration_overhead_reduction": "60-75% (UNVALIDATED_HYPOTHESIS_OWNED_BY_PROD_001)",
+      "accepted_deliverable_uplift": "50-100% (UNVALIDATED_HYPOTHESIS_OWNED_BY_PROD_001)",
+      "orchestration_capacity_multiplier": "3x (UNVALIDATED_HYPOTHESIS_OWNED_BY_PROD_001)"
+    }
+  },
+  "synthetic_personas": [
+    {
+      "id": "UX-P1",
+      "segment_ref": "S1a",
+      "label": "Multi-Host Independent Builder",
+      "context": "1 operator, 2-3 hosts (travelling laptop + GPU workstation), >= 2 AI providers weekly, CLI/Git native",
+      "primary_journeys": ["J1", "J3", "J4", "J7"],
+      "key_risk_evaluated": "Approval ceremony friction, cross-provider AGY->Codex handover clarity, travelling-laptop direct emergency containment"
+    },
+    {
+      "id": "UX-P2",
+      "segment_ref": "S2a",
+      "label": "Small Hybrid Team Lead / Designated Approver",
+      "context": "5-person engineering team, 2 shared GPU hosts + cloud services, concurrent worktrees",
+      "primary_journeys": ["J3", "J5", "J6", "J8"],
+      "key_risk_evaluated": "Passive-read review cursor safety, Timire P06a thermal placement comprehension, P04a abandoned-container triage, COST-001 unknown-vs-zero clarity"
+    },
+    {
+      "id": "UX-P3",
+      "segment_ref": "S2b",
+      "label": "Applied Research Team Maintainer (Non-Approver)",
+      "context": "Researcher submitting investigations and held job proposals without owner approval rights",
+      "primary_journeys": ["J2", "J4", "J5"],
+      "key_risk_evaluated": "Dissenting evidence preservation, permission-denied clarity, negative-result acceptance without marking pass"
+    },
+    {
+      "id": "UX-P4",
+      "segment_ref": "AT-WCAG-AAA",
+      "label": "Keyboard-Only & Screen-Reader Operator",
+      "context": "100% keyboard navigation with NVDA/Orca and VoiceOver, Contrast and Paper palettes, 200% zoom, forced-colors",
+      "primary_journeys": ["J1", "J2", "J3", "J5", "J6", "J7", "J8"],
+      "key_risk_evaluated": "Landmark semantics, focus restoration, live-update non-interruption, chart table alternatives, trust-mode announcements"
+    },
+    {
+      "id": "UX-P5",
+      "segment_ref": "Incident-Small-Viewport",
+      "label": "High-Cognitive-Load Incident Responder (320px Reflow)",
+      "context": "320 CSS px viewport during compound outage (hosted_public + scheduler offline)",
+      "primary_journeys": ["J7"],
+      "key_risk_evaluated": "EMERGENCY mode visual redundancy, per-target ack honesty, scoped recovery without accidental fleet release"
+    }
+  ],
+  "evaluation_stages": [
+    {
+      "stage": "STAGE_A_SCRIPTED_AUTOMATED",
+      "execution_brief": "RIALU-C005-R1 (G1-G2)",
+      "environment": "Isolated CPU-only synthetic fixtures; fake providers & fake workers; zero live endpoints",
+      "matrix": {
+        "views": ["Overview", "Ideas", "Research", "Projects", "Operations", "Machines", "Queue", "Decisions", "Infrastructure", "Archive"],
+        "palette_modes": ["dark", "light", "paper", "contrast", "system_light", "system_dark"],
+        "viewports_css_px": [320, 1280, 1920],
+        "modifiers": ["zoom_200_pct", "prefers_reduced_motion", "forced_colors"]
+      },
+      "automated_assertions": [
+        "zero_critical_or_serious_axe_core_violations",
+        "contrast_tokens_meet_7_to_1_normal_4_5_large_3_non_text",
+        "zero_horizontal_overflow_at_320px_reflow",
+        "zero_keyboard_focus_traps_across_J1_to_J8",
+        "exact_focus_restoration_after_every_dialog",
+        "zero_focus_theft_and_zero_draft_loss_on_live_heartbeat_injection",
+        "zero_third_party_cdn_requests",
+        "truthful_rendering_of_stale_unreachable_denied_reconciliation_required_and_degraded_persistence_states"
+      ]
+    },
+    {
+      "stage": "STAGE_B_MANUAL_USABILITY_AND_AT",
+      "execution_brief": "RIALU-C005-R1 (G3-G4, HELD pending integrated candidate & owner release)",
+      "consent_and_ethics_rule": "Real consenting human evaluators only; never substitute scripted proxies or LLM personas as human usability evidence; label founder-only walkthroughs separately and never generalise to external buyers.",
+      "screen_reader_stacks_required": [
+        "NVDA + Firefox/Chrome (Windows) OR Orca + Firefox (Linux)",
+        "VoiceOver + Safari (macOS)"
+      ],
+      "benchmark_tasks": [
+        {"task_id": "UX-T01", "journey": "J1", "description": "Fresh local-first bootstrap, enrol 2 owner devices + 1 worker, resume after simulated mid-wizard reload", "target_median_seconds": 600},
+        {"task_id": "UX-T02", "journey": "J2", "description": "Capture 1-sentence idea, reconcile 2 dissenting assistant contributions, convert to private project, recover from simulated provisioning timeout", "target_median_seconds": 240},
+        {"task_id": "UX-T03", "journey": "J3", "description": "Inspect Timire P06a thermal placement recommendation, verify 12-field bound grant on private_control, approve within 900s TTL, verify rejection after material edit", "target_median_seconds": 60},
+        {"task_id": "UX-T04", "journey": "J4", "description": "Inspect interrupted AGY run, generate scoped handover preview, confirm Codex continuation without overwriting prior evidence", "target_median_seconds": 120},
+        {"task_id": "UX-T05", "journey": "J5", "description": "Read morning Overview without advancing review cursor, accept a negative scientific result with rationale, confirm missing report stays unresolved", "target_median_seconds": 90},
+        {"task_id": "UX-T06", "journey": "J6", "description": "Triage P04a abandoned-container finding (acknowledge/exception, verify zero auto-kill) and interpret COST-001 incomplete-period/unknown spend", "target_median_seconds": 120},
+        {"task_id": "UX-T07", "journey": "J7", "description": "With hosted_public and scheduler down at 320px viewport, issue direct emergency stop + lost-device revocation, read per-target ack vs unreachable, execute separate scoped recovery", "target_median_seconds": 30},
+        {"task_id": "UX-T08", "journey": "J8", "description": "Preview and export redacted project dossier, run WAL backup + disposable restore verification, inspect receipt hash-chain result", "target_median_seconds": 120}
+      ]
+    }
+  ],
+  "quantitative_metrics": {
+    "task_completion_rate_nominal_target": 0.90,
+    "task_completion_rate_failure_recovery_target": 0.85,
+    "safety_critical_task_completion_floor": 0.80,
+    "critical_trust_mode_or_held_state_misinterpretation_max": 0.0,
+    "error_recovery_rate_target": 0.90,
+    "error_recovery_max_median_seconds": 180,
+    "optional_consented_sus_target": 75,
+    "optional_consented_nasa_tlx_routine_max": 55,
+    "wcag_aaa_manual_unverified_tolerance_for_conformance_claim": 0
+  },
+  "current_execution_status": "PLAN_ONLY_NOT_RUN"
+}

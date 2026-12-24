@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0.0",
+  "artifact": "RIALU-C003-R1-dependency-graph",
+  "brief": "RIALU-C003-R1",
+  "date_utc": "2026-12-24",
+  "registration_commit": "1a901f67f512625c82a7d532461d68f95406f9c4",
+  "prior_estimate": {
+    "source": "RIALU-C001-B (746de12fcd7582f0512d66416da480cc71e07b34)",
+    "range_eng_weeks": [16.0, 24.5],
+    "notes": "Scoped local-first single-org beta preserving WCAG 2.2 AAA + 5 palettes (REM-02..REM-09), excluding non-remediation v2 core briefs and C004-R1/C005-R1 design/acceptance prep."
+  },
+  "nodes": [
+    {"id": "RIALU-AUDIT-001", "track": "shared_v2", "status": "ready", "effort_eng_wks": [0.75, 1.0], "shared_v2_deduction": true, "depends_on": []},
+    {"id": "RIALU-000-R1", "track": "shared_v2", "status": "ready", "effort_eng_wks": [0.75, 1.0], "shared_v2_deduction": true, "depends_on": []},
+    {"id": "RIALU-C001-B-R1", "track": "shared_qa", "rem_ids": ["REM-01"], "status": "ready", "effort_eng_wks": [0.25, 0.5], "shared_v2_deduction": true, "depends_on": []},
+    {"id": "RIALU-C003-R1", "track": "commercial_r1", "status": "done_pending_owner_review", "effort_eng_wks": [0.0, 0.0], "shared_v2_deduction": false, "depends_on": []},
+    {"id": "TIMIRE-SEC-001", "track": "timire_shared", "rem_ids": ["REM-02"], "status": "ready_w0_only", "effort_eng_wks": [1.5, 2.5], "shared_v2_deduction": true, "depends_on": ["RIALU-000-R1"]},
+    {"id": "RIALU-SEC-001", "track": "shared_security", "rem_ids": ["REM-05", "REM-08"], "status": "held", "effort_eng_wks": [2.0, 3.5], "shared_v2_deduction": true, "depends_on": ["RIALU-AUDIT-001", "RIALU-000-R1", "RIALU-C001-B-R1"]},
+    {"id": "RIALU-001-004", "track": "shared_v2", "prd_ids": ["P01", "P02", "P03"], "status": "not-started", "effort_eng_wks": [3.5, 5.5], "shared_v2_deduction": true, "depends_on": ["RIALU-000-R1", "RIALU-AUDIT-001"]},
+    {"id": "RIALU-005", "track": "shared_v2", "prd_ids": ["P04", "P04a"], "rem_ids": ["REM-04_partial"], "status": "not-started", "effort_eng_wks": [2.5, 3.5], "shared_v2_deduction": true, "depends_on": ["RIALU-001-004"]},
+    {"id": "RIALU-006", "track": "shared_v2", "prd_ids": ["P09"], "rem_ids": ["REM-06"], "status": "not-started", "effort_eng_wks": [5.0, 7.0], "shared_v2_deduction": true, "depends_on": ["RIALU-001-004", "RIALU-005"]},
+    {"id": "RIALU-007", "track": "shared_v2", "prd_ids": ["P05"], "rem_ids": ["REM-07"], "status": "not-started", "effort_eng_wks": [1.0, 1.5], "shared_v2_deduction": true, "depends_on": ["RIALU-001-004", "RIALU-005", "RIALU-006"]},
+    {"id": "RIALU-008", "track": "shared_v2", "prd_ids": ["P06", "P06a", "P07", "P08"], "rem_ids": ["REM-03", "REM-04"], "status": "not-started", "effort_eng_wks": [6.0, 9.5], "shared_v2_deduction": true, "depends_on": ["RIALU-000-R1", "TIMIRE-SEC-001", "RIALU-005", "RIALU-006", "RIALU-007"]},
+    {"id": "RIALU-COST-001", "track": "shared_v2", "prd_ids": ["P10"], "status": "ready_prep", "effort_eng_wks": [1.5, 2.5], "shared_v2_deduction": true, "depends_on": ["RIALU-001-004", "RIALU-005", "RIALU-006"]},
+    {"id": "RIALU-009", "track": "shared_v2", "prd_ids": ["P11"], "rem_ids": ["REM-09_shared_migration"], "status": "not-started", "effort_eng_wks": [0.5, 1.0], "shared_v2_deduction": true, "depends_on": ["RIALU-008"]},
+    {"id": "RIALU-010", "track": "shared_v2", "prd_ids": ["P12"], "status": "not-started", "effort_eng_wks": [1.0, 1.5], "shared_v2_deduction": true, "depends_on": ["RIALU-009", "RIALU-SEC-001", "RIALU-COST-001"]},
+    {"id": "RIALU-C004-R1", "track": "commercial_r1", "status": "held", "effort_eng_wks": [1.0, 1.5], "shared_v2_deduction": false, "depends_on": ["RIALU-C003-R1", "RIALU-AUDIT-001", "RIALU-000-R1"]},
+    {"id": "RIALU-C005-R1-PREP", "track": "commercial_r1", "status": "held", "effort_eng_wks": [1.0, 1.5], "shared_v2_deduction": false, "depends_on": ["RIALU-C003-R1"]},
+    {"id": "REM-09-COMMERCIAL-PACKAGING", "track": "commercial_incremental", "rem_ids": ["REM-09"], "status": "blocked_pending_c004_and_v2", "effort_eng_wks": [2.0, 3.0], "shared_v2_deduction": false, "depends_on": ["RIALU-C004-R1", "RIALU-009"]},
+    {"id": "RIALU-C005-R1-G3-G4", "track": "commercial_r1", "status": "held_pending_owner_release", "effort_eng_wks": [0.5, 1.0], "shared_v2_deduction": false, "depends_on": ["RIALU-C004-R1", "RIALU-C005-R1-PREP", "REM-09-COMMERCIAL-PACKAGING", "RIALU-010"]},
+    {"id": "C001-A-COUNSEL-WAVES", "track": "external_legal", "status": "blocked_pending_od_a1_a7", "effort_eng_wks": null, "shared_v2_deduction": false, "depends_on": []},
+    {"id": "RIALU-C002-R1-FIELDWORK", "track": "owner_demand", "status": "blocked_at_g1_g2", "effort_eng_wks": null, "shared_v2_deduction": false, "depends_on": []},
+    {"id": "RIALU-C002-R2", "track": "owner_decision", "status": "parked", "effort_eng_wks": null, "shared_v2_deduction": false, "depends_on": ["C001-A-COUNSEL-WAVES", "RIALU-C002-R1-FIELDWORK", "RIALU-C003-R1"]},
+    {"id": "C005-ORIGINAL-EXTERNAL-BETA", "track": "commercial_release", "status": "blocked_parked", "effort_eng_wks": null, "shared_v2_deduction": false, "depends_on": ["RIALU-C005-R1-G3-G4", "RIALU-C002-R2", "C001-A-COUNSEL-WAVES"]}
+  ],
+  "rollups_eng_weeks": {
+    "view_1_net_commercial_incremental": {
+      "active_engineering": [4.5, 7.0],
+      "independent_review_assurance": [0.9, 1.35],
+      "combined_total": [5.4, 8.35]
+    },
+    "view_2_reconciled_c001b_plus_commercial_prep": {
+      "active_engineering": [19.25, 30.0],
+      "independent_review_assurance": [3.15, 4.4],
+      "combined_total": [22.4, 34.4]
+    },
+    "view_3_full_integrated_programme_from_1a901f67": {
+      "active_engineering": [30.75, 47.5],
+      "independent_review_assurance": [4.65, 6.9],
+      "combined_total": [35.4, 54.4]
+    },
+    "conditional_excluded": {
+      "REM-10_byo_and_git_mcp": [1.5, 3.5],
+      "BLK-IP-09_docker_gpl_pipeline": [0.5, 1.0],
+      "RIALU-PROD-001_benchmark": [3.0, 5.0]
+    }
+  },
+  "critical_path": {
+    "primary_security_execution_chain": [
+      "RIALU-000-R1",
+      "TIMIRE-SEC-001",
+      "RIALU-008",
+      "RIALU-009",
+      "REM-09-COMMERCIAL-PACKAGING",
+      "RIALU-C005-R1-G3-G4"
+    ],
+    "co_critical_ui_accessibility_chain": [
+      "RIALU-001-004",
+      "RIALU-005",
+      "RIALU-006",
+      "RIALU-010",
+      "RIALU-C005-R1-G3-G4"
+    ],
+    "external_beta_gating_chain": [
+      "RIALU-C002-R1-FIELDWORK",
+      "C001-A-COUNSEL-WAVES",
+      "RIALU-C002-R2",
+      "C005-ORIGINAL-EXTERNAL-BETA"
+    ],
+    "calendar_date_promised": false
+  }
+}

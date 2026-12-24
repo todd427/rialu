@@ -1,5 +1,5 @@
 # RIALU-C003-R1 — Provisional commercial product requirements (engineering only)
-**Status:** ready
+**Status:** done
 **Depends on:** C001/C002 accepted reports (5ead813d, aac61503), C001-A 7441c796, C001-B 746de12fcd7582f0512d66416da480cc71e07b34, C002-R1 0e4aa30d (preparation only). Execution branch commercial/c003-r1 from this registration. No C002-R2 GO required for draft; it remains mandatory for commercial scope/release approval.
 
 ## Work and gates

@@ -1,0 +1,241 @@
+{
+  "schema_version": "1.0.0",
+  "artifact": "RIALU-C003-R1-acceptance-criteria",
+  "brief": "RIALU-C003-R1",
+  "date_utc": "2026-12-24",
+  "registration_commit": "1a901f67f512625c82a7d532461d68f95406f9c4",
+  "authoritative_contract_ref": {
+    "branch": "origin/dev/v2.0-rialu-000-r1-spec",
+    "commit": "41656eb7551982f2c670ab9eac8bd67f6fd98980",
+    "parameters": {
+      "max_authority_age_seconds": 60,
+      "revocation_propagation_target_seconds": 30,
+      "max_approval_to_launch_grant_seconds": 900,
+      "max_interactive_authorisation_seconds": 900,
+      "max_authorised_job_runtime_seconds": 259200,
+      "default_external_spend_eur": 0,
+      "max_gpus_per_machine": 2,
+      "allow_arbitrary_shell": false,
+      "deny_at_grant_expiry": true,
+      "fail_closed_on_stale_auth": true
+    },
+    "superseded_non_authoritative_examples": [
+      "C001-B planning text 300s stale-authority example",
+      "pre-R1 3439ae5c policy-v2.json defaults (300s staleness, 60s revocation SLA, 1800s grant TTL, 14400s max runtime, 25 EUR ceiling)"
+    ]
+  },
+  "scope_invariants": {
+    "deployment_model": "local_first_single_organisation",
+    "ui_surface": "one_rialu_browser_ui",
+    "desktop_shell_in_mvp": false,
+    "faire_commercial_product": false,
+    "hosted_mnemos_in_mvp": false,
+    "hosted_multi_tenancy_in_mvp": false,
+    "byo_memory_interface_status": "CONDITIONAL_COMMERCIAL_HYPOTHESIS_CLEAN_ROOM_ONLY",
+    "private_authority_mandatory_in_all_tiers": true,
+    "implied_provider_parity": false,
+    "wcag_target": "WCAG_2_2_AAA_WITH_MANUAL_AT_REVIEW",
+    "allow_silent_aa_downgrade": false,
+    "selectable_palettes": [
+      {"id": "dark", "label": "Dark", "rendered_modes": ["dark"]},
+      {"id": "light", "label": "Light", "rendered_modes": ["light"]},
+      {"id": "paper", "label": "Paper", "rendered_modes": ["paper"]},
+      {"id": "contrast", "label": "Contrast", "rendered_modes": ["contrast"]},
+      {"id": "system", "label": "System", "rendered_modes": ["system_light", "system_dark"]}
+    ]
+  },
+  "actor_permission_criteria": [
+    {
+      "id": "AC-PERM-01",
+      "actor": "org_owner_approver",
+      "normative_role": "owner",
+      "surfaces": ["private_control", "worker_direct_emergency"],
+      "allowed_actions": ["read", "propose", "authorise", "observe", "interact", "stop", "quarantine", "revoke", "resume", "export"],
+      "denied_actions": ["consume", "execute", "publish"],
+      "verifiable_criterion": "Enrolled non-revoked owner device authorises held job on private_control (12-field bound grant, TTL <= 900s, spend 0 EUR default) and executes direct emergency stop/quarantine/revoke/resume when hosted_public and scheduler are offline. Hosted session alone grants zero execution or terminal authority.",
+      "owner_track": "RIALU-000-R1 / RIALU-008",
+      "evidence_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-PERM-02",
+      "actor": "team_maintainer_researcher",
+      "normative_role": "research_assistant_or_scoped_proposer",
+      "surfaces": ["hosted_public", "private_control_scoped_read_propose"],
+      "allowed_actions": ["read", "propose", "observe"],
+      "denied_actions": ["authorise", "consume", "execute", "interact", "stop", "quarantine", "revoke", "resume", "publish"],
+      "verifiable_criterion": "Maintainer assigned to Project A submits held proposals and investigation evidence in Project A, is denied unassigned Project B (CROSS_PROJECT_ACCESS_DENIED), and is denied authorise/execute/interact/revoke (ROLE_ACTION_DENIED).",
+      "owner_track": "RIALU-000-R1 / RIALU-004 / C004-R1",
+      "evidence_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-PERM-03",
+      "actor": "org_observer_auditor",
+      "normative_role": "scoped_read_only",
+      "surfaces": ["hosted_public", "private_control_read_only"],
+      "allowed_actions": ["read", "observe"],
+      "denied_actions": ["propose", "authorise", "consume", "execute", "interact", "stop", "quarantine", "revoke", "resume", "export", "publish"],
+      "verifiable_criterion": "Observer reads assigned overview, decisions, P04a findings, and cost summaries without advancing another user's review cursor; every mutating/proposal request returns 403 / ROLE_ACTION_DENIED.",
+      "owner_track": "RIALU-007 / C004-R1",
+      "evidence_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-PERM-04",
+      "actor": "ai_research_assistant_mcp",
+      "normative_role": "research_assistant",
+      "surfaces": ["hosted_public"],
+      "allowed_actions": ["read", "propose"],
+      "denied_actions": ["authorise", "consume", "execute", "interact", "stop", "quarantine", "revoke", "resume", "export", "publish"],
+      "verifiable_criterion": "RFC 8707 audience-validated MCP client appends server-attributed contributions and held proposals only; wrong-audience token, forged author, cross-project query, release_job, and prompt-injection escalation all fail closed.",
+      "owner_track": "RIALU-004 / RIALU-SEC-001 / TIMIRE-SEC-001",
+      "evidence_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-PERM-05",
+      "actor": "coding_agent_adapter",
+      "normative_role": "coding_agent",
+      "surfaces": ["private_control"],
+      "allowed_actions": ["read", "propose", "execute", "observe"],
+      "denied_actions": ["authorise", "consume", "interact", "stop", "quarantine", "revoke", "resume", "publish"],
+      "verifiable_criterion": "Adapter executes solely within worker-verified bound grant; cannot self-authorise, mutate commit/limits/resources, run arbitrary shell, or close parent project upon turn exit.",
+      "owner_track": "RIALU-005 / RIALU-008",
+      "evidence_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-PERM-06",
+      "actor": "viewing_proposal_service",
+      "normative_role": "hosted_service",
+      "surfaces": ["hosted_public"],
+      "allowed_actions": ["read", "propose", "observe"],
+      "denied_actions": ["authorise", "consume", "execute", "interact", "stop", "quarantine", "revoke", "resume", "export", "publish"],
+      "verifiable_criterion": "Simulated full compromise of viewing/proposal service yields zero authorised dispatches, zero interactive terminals, zero stops/revocations, and zero privileged credential disclosure.",
+      "owner_track": "RIALU-000-R1 / RIALU-008 / RIALU-SEC-001",
+      "evidence_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-PERM-07",
+      "actor": "private_policy_verifier",
+      "normative_role": "private_verifier",
+      "surfaces": ["private_control"],
+      "allowed_actions": ["read", "authorise", "observe", "quarantine", "revoke", "export"],
+      "denied_actions": ["propose", "consume", "execute", "interact", "stop", "resume", "publish"],
+      "verifiable_criterion": "Denies grant minting when authority age > 60s, device revoked, TTL > 900s, spend > 0 EUR without explicit budget grant, or any 12-field binding invalid; durable audit write precedes allow.",
+      "owner_track": "RIALU-000-R1 / RIALU-008",
+      "evidence_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-PERM-08",
+      "actor": "timire_scheduler",
+      "normative_role": "scheduler",
+      "surfaces": ["private_control"],
+      "allowed_actions": ["read", "consume", "observe", "stop"],
+      "denied_actions": ["propose", "authorise", "execute", "interact", "quarantine", "revoke", "resume", "export", "publish"],
+      "verifiable_criterion": "100+ barrier-synchronised claim races yield exactly 1 winner and complete receipts; mutated/expired/revoked grants rejected; P06a placement recommendation leaves proposal HELD.",
+      "owner_track": "TIMIRE-SEC-001 / RIALU-008",
+      "evidence_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-PERM-09",
+      "actor": "enrolled_worker_agent",
+      "normative_role": "worker",
+      "surfaces": ["private_control", "worker_direct_emergency"],
+      "allowed_actions": ["read", "execute", "observe", "stop", "quarantine"],
+      "denied_actions": ["propose", "authorise", "consume", "interact", "revoke", "resume", "export", "publish"],
+      "verifiable_criterion": "Rejects dispatch without matching persisted Timire claim, wrong target, stale authority (> 60s), active quarantine/lockdown, or insufficient local capacity/thermal headroom; enforces workspace path allowlist; preserves active run on ordinary disconnect and self-quarantines on reconnect under lockdown.",
+      "owner_track": "RIALU-005 / RIALU-008 / RIALU-SEC-001",
+      "evidence_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-PERM-10",
+      "actor": "isolated_publication_reviewer",
+      "normative_role": "publication_reviewer",
+      "surfaces": ["publisher_isolated"],
+      "allowed_actions": ["read", "observe", "export", "publish"],
+      "denied_actions": ["propose", "authorise", "consume", "execute", "interact", "stop", "quarantine", "revoke", "resume"],
+      "verifiable_criterion": "Publishes solely with owner-approved immutable extract grant digest AND publication_frozen == false; fails closed otherwise.",
+      "owner_track": "RIALU-010",
+      "evidence_status": "NOT_RUN"
+    },
+    {
+      "id": "AC-PERM-11",
+      "actor": "synthetic_wrong_org_or_project_principal",
+      "normative_role": "mismatched_scope_control",
+      "surfaces": ["hosted_public", "private_control", "worker_direct_emergency", "publisher_isolated"],
+      "allowed_actions": [],
+      "denied_actions": ["read", "propose", "authorise", "consume", "execute", "observe", "interact", "stop", "quarantine", "revoke", "resume", "export", "publish"],
+      "verifiable_criterion": "Every API/WS/MCP/CLI route rejects mismatched org_id or unassigned project_id before business logic with zero metadata or count leakage. Security control only; not a multi-tenant feature commitment.",
+      "owner_track": "C004-R1 / RIALU-SEC-001",
+      "evidence_status": "NOT_RUN"
+    }
+  ],
+  "provider_adapter_criteria": [
+    {
+      "id": "AC-ADAPT-01",
+      "provider": "Google Antigravity (AGY)",
+      "declared_operations": ["discovery", "observation", "attach_private_if_supported", "bounded_launch", "resume_or_handover", "owned_stop", "result_receipt", "handover"],
+      "parity_required": false,
+      "degradation_rule": "Unknown version degrades to OBSERVATION_ONLY or UNSUPPORTED; fixture verification labelled separately from installed-client qualification.",
+      "owner_track": "RIALU-005"
+    },
+    {
+      "id": "AC-ADAPT-02",
+      "provider": "OpenAI Codex",
+      "declared_operations": ["discovery", "observation", "attach_private_if_supported", "bounded_launch", "resume_or_handover", "owned_stop", "result_receipt", "handover"],
+      "parity_required": false,
+      "degradation_rule": "Unknown version degrades to OBSERVATION_ONLY or UNSUPPORTED; AGY->Codex handover maintains one brief, one continuing run, and distinct sessions.",
+      "owner_track": "RIALU-005"
+    },
+    {
+      "id": "AC-ADAPT-03",
+      "provider": "Claude Code",
+      "declared_operations": ["discovery", "observation", "attach_private_900s", "bounded_launch", "resume_or_handover", "owned_stop", "result_receipt", "handover"],
+      "parity_required": false,
+      "degradation_rule": "Legacy hosted PTY migrated off hosted_public per REM-03; dedicated /api/agents/events signature/replay tests per REM-08.",
+      "owner_track": "RIALU-005 / RIALU-SEC-001"
+    },
+    {
+      "id": "AC-ADAPT-04",
+      "provider": "MiniMax MCode",
+      "declared_operations": ["discovery", "observation", "attach_private_if_supported", "bounded_launch", "portable_handover", "owned_stop", "result_receipt"],
+      "parity_required": false,
+      "degradation_rule": "Explicitly declares unsupported hooks without faking parity; portable Markdown/JSON handover round-trips cleanly.",
+      "owner_track": "RIALU-005 / RIALU-004"
+    },
+    {
+      "id": "AC-ADAPT-05",
+      "provider": "Reference 5th Adapter (Extensible Public Contract)",
+      "declared_operations": ["discovery", "observation", "bounded_launch", "owned_stop", "result_receipt", "handover"],
+      "parity_required": false,
+      "degradation_rule": "Integrates through RIALU-005 public registry with zero core runtime modifications.",
+      "owner_track": "RIALU-005"
+    }
+  ],
+  "wcag_2_2_aaa_assessment_criteria": {
+    "policy": "No WCAG 2.2 AAA conformance claim is permitted while any applicable manual criterion remains UNVERIFIED.",
+    "automated_tools": ["axe-core", "playwright_keyboard_reflow_contrast_harness"],
+    "mandatory_manual_checks": [
+      "full_keyboard_walkthrough_J1_to_J8",
+      "screen_reader_nvda_or_orca_plus_voiceover",
+      "os_forced_colors_and_200pct_zoom_and_320px_reflow",
+      "cognitive_plain_language_and_error_prevention_review"
+    ],
+    "criteria": [
+      {"id": "AC-A11Y-01", "wcag_sc": ["1.1.1"], "level": "A", "requirement": "Accessible data table or text alternative for every chart/graph; decorative artwork quiet and removable", "verification_mode": ["automated", "manual_at"], "status": "UNVERIFIED"},
+      {"id": "AC-A11Y-02", "wcag_sc": ["1.4.1", "1.4.6", "1.4.11"], "level": "AAA", "requirement": "Contrast >= 7:1 normal text, >= 4.5:1 large text, >= 3:1 non-text UI/focus across all 6 palette modes (Dark, Light, Paper, Contrast, System->Light, System->Dark); status uses icon + word + colour", "verification_mode": ["automated", "manual_visual"], "status": "UNVERIFIED"},
+      {"id": "AC-A11Y-03", "wcag_sc": ["1.4.4", "1.4.10", "1.4.12"], "level": "AA/AAA", "requirement": "320 CSS px reflow without horizontal scrolling, 200% text resize without clipping, WCAG text spacing override tolerance", "verification_mode": ["automated", "manual_visual"], "status": "UNVERIFIED"},
+      {"id": "AC-A11Y-04", "wcag_sc": ["2.1.1", "2.1.2", "2.1.3", "2.1.4"], "level": "AAA", "requirement": "100% keyboard operable (no exceptions) across J1-J8, zero keyboard traps, disableable/remappable single-key shortcuts", "verification_mode": ["automated", "manual_keyboard"], "status": "UNVERIFIED"},
+      {"id": "AC-A11Y-05", "wcag_sc": ["2.4.3", "2.4.7", "2.4.11", "2.4.12", "2.4.13"], "level": "AAA", "requirement": "Logical focus order, focus indicator >= 2px & >= 3:1 contrast, never obscured (Enhanced), exact focus restoration after dialogs, zero focus theft on live updates", "verification_mode": ["automated", "manual_keyboard"], "status": "UNVERIFIED"},
+      {"id": "AC-A11Y-06", "wcag_sc": ["2.5.5", "2.5.7", "2.5.8"], "level": "AAA", "requirement": "44x44 CSS px target size (documented exceptions only), no drag-only interactions", "verification_mode": ["automated", "manual_pointer"], "status": "UNVERIFIED"},
+      {"id": "AC-A11Y-07", "wcag_sc": ["2.2.1", "2.2.4", "2.3.3"], "level": "AAA", "requirement": "Respects prefers-reduced-motion, quiet non-interruptive notifications, safe warning & draft preservation on 900s private grant timeout", "verification_mode": ["automated", "manual_at"], "status": "UNVERIFIED"},
+      {"id": "AC-A11Y-08", "wcag_sc": ["3.1.5", "3.2.5", "3.3.5", "3.3.6", "3.3.7", "3.3.9"], "level": "AAA", "requirement": "Plain-language task labels alongside reference codes, context-sensitive help, verified/confirmed consequential actions, no redundant entry, no cognitive-test auth barriers", "verification_mode": ["manual_cognitive", "manual_at"], "status": "UNVERIFIED"},
+      {"id": "AC-A11Y-09", "wcag_sc": ["4.1.2", "4.1.3"], "level": "A/AA", "requirement": "Semantic landmarks, ARIA roles/states/live regions across all 10 views + Viewing/Controlling/Emergency trust banners verified with >= 2 screen-reader stacks", "verification_mode": ["automated", "manual_at"], "status": "UNVERIFIED"},
+      {"id": "AC-A11Y-10", "wcag_sc": ["1.2.1", "1.2.2", "1.2.4", "1.2.6", "1.2.9"], "level": "AAA", "requirement": "Audio/video media criteria marked NOT_APPLICABLE_JUSTIFIED only if verified zero audio/video content exists in shipping UI", "verification_mode": ["manual_audit"], "status": "UNVERIFIED"}
+    ]
+  },
+  "commercial_release_gates": {
+    "c002_r1_frozen_quotas": {"min_eligible": 16, "min_s2": 10, "min_s1a": 6, "max_warm_network_ratio": 0.40, "observed_interviews": 0},
+    "c002_r1_kill_switches": ["KS-1", "KS-2", "KS-3", "KS-4"],
+    "rights_blockers_open": ["BLK-IP-01", "BLK-IP-02", "BLK-IP-03", "BLK-IP-04", "BLK-IP-05", "BLK-IP-06", "BLK-IP-07", "BLK-IP-08"],
+    "external_distribution_status": "BLOCKED",
+    "external_beta_authorised": false
+  }
+}
