@@ -26,3 +26,6 @@ Use the accepted RIALU-000-R1 versioned contract and final evidence, not a separ
 
 ## Artifact handling
 Reports under reports/commercial/<brief>/ (or reports/v2/ for shared security). Cite remote refs by full SHA; import safe spec/test paths explicitly when executing on a different base, do not merge unrelated branch histories. All new briefs follow the v2 common execution contract. Disposition is independent of test verdict. The previous charter's parking restriction remains in force for original C003–C005 and C002-R2; only the R1 engineering preparations listed above are now authorised for scoped execution.
+
+## Owner acceptance and Wave 2 registration — 2026-12-24
+[Owner acceptance of C003-R1](owner-acceptance-c003-r1.md) supersedes the earlier *initial status* of C005-R1 only (G0–G2 ready). C003-R2 ready for schedule correction; C001-B-R2 parked pending separate QA approval. C004-R1 remains held pending accepted audit, with final privileged contract gated on accepted 000-R1; original commercial release gates unchanged. Use owner receipt and pinned report refs, no branch merge. No new execution has started.

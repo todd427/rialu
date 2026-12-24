@@ -21,3 +21,6 @@ Parallel work is C001-A (rights/counsel), C001-B (security/QA), C002-R1 (demand 
 
 ## Amendment — 2026-12-24: parallel engineering
 [Parallel engineering and commercial decision boundary](parallel-engineering.md) registers R1 successors and revises only the engineering preparation dependencies. Original C002-R2/C003–C005 release gates remain intact; follow the amendment for independently authorised reversible preparation and shared v2 integration candidates. No launch or commercial rights/security clearance is granted.
+
+## Provisional scope accepted — 2026-12-24
+[Owner acceptance and Wave 2](owner-acceptance-c003-r1.md): C003-R1 provisional scope accepted; schedule reconciliation C003-R2 and C005-R1 G0–G2 preparation ready; C001-B-R2 parked pending explicit QA approval. Existing 000-R1/AUDIT-001 prioritised; C004-R1/TIMIRE-SEC-001 implementation/SEC-001 remain subject to their own prerequisites. No original C002-R2/C003–C005 release gates waived.
