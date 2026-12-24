@@ -1,0 +1,48 @@
+{
+  "description": "Synthetic intentionally inconsistent DAG fixtures for RIALU-C003-R2 G4 negative verification tests.",
+  "fixtures": {
+    "cycle_graph": {
+      "nodes": [
+        {"id": "N-A", "node_type": "work_package", "source_brief": "synthetic", "baseline_effort_eng_wks": [1.0, 2.0], "remaining_effort_eng_wks": [1.0, 2.0], "depends_on": ["N-C"]},
+        {"id": "N-B", "node_type": "work_package", "source_brief": "synthetic", "baseline_effort_eng_wks": [1.0, 2.0], "remaining_effort_eng_wks": [1.0, 2.0], "depends_on": ["N-A"]},
+        {"id": "N-C", "node_type": "work_package", "source_brief": "synthetic", "baseline_effort_eng_wks": [1.0, 2.0], "remaining_effort_eng_wks": [1.0, 2.0], "depends_on": ["N-B"]}
+      ]
+    },
+    "missing_dependency": {
+      "nodes": [
+        {"id": "N-A", "node_type": "work_package", "source_brief": "synthetic", "baseline_effort_eng_wks": [1.0, 2.0], "remaining_effort_eng_wks": [1.0, 2.0], "depends_on": ["N-DOES-NOT-EXIST"]}
+      ]
+    },
+    "negative_effort": {
+      "nodes": [
+        {"id": "N-NEG", "node_type": "work_package", "source_brief": "synthetic", "baseline_effort_eng_wks": [-0.5, 1.0], "remaining_effort_eng_wks": [-0.5, 1.0], "depends_on": []}
+      ]
+    },
+    "inverted_bounds": {
+      "nodes": [
+        {"id": "N-INV", "node_type": "work_package", "source_brief": "synthetic", "baseline_effort_eng_wks": [2.5, 1.0], "remaining_effort_eng_wks": [2.5, 1.0], "depends_on": []}
+      ]
+    },
+    "duplicate_node_id": {
+      "nodes": [
+        {"id": "N-DUP", "node_type": "work_package", "source_brief": "synthetic", "baseline_effort_eng_wks": [1.0, 2.0], "remaining_effort_eng_wks": [1.0, 2.0], "depends_on": []},
+        {"id": "N-DUP", "node_type": "work_package", "source_brief": "synthetic", "baseline_effort_eng_wks": [0.5, 1.0], "remaining_effort_eng_wks": [0.5, 1.0], "depends_on": []}
+      ]
+    },
+    "missing_source_attribution": {
+      "nodes": [
+        {"id": "N-NOSRC", "node_type": "work_package", "baseline_effort_eng_wks": [1.0, 2.0], "remaining_effort_eng_wks": [1.0, 2.0], "depends_on": []}
+      ]
+    },
+    "external_zero_duration_promise": {
+      "nodes": [
+        {"id": "EXT-FAKE-ZERO", "node_type": "external_dependency", "source_brief": "synthetic", "baseline_effort_eng_wks": [0.0, 0.0], "remaining_effort_eng_wks": [0.0, 0.0], "depends_on": []}
+      ]
+    },
+    "self_dependency": {
+      "nodes": [
+        {"id": "N-SELF", "node_type": "work_package", "source_brief": "synthetic", "baseline_effort_eng_wks": [1.0, 1.5], "remaining_effort_eng_wks": [1.0, 1.5], "depends_on": ["N-SELF"]}
+      ]
+    }
+  }
+}

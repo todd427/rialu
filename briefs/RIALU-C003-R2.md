@@ -1,5 +1,5 @@
 # RIALU-C003-R2 — Reconcile schedule model, stage dependencies and critical path
-**Status:** ready
+**Status:** done *(bounded schedule reconciliation deliverable only; owner review pending; commercial clearance blocked)*
 **Depends on:** accepted provisional scope at `3ef2490fb47108a83b21e9e5e74d7e45ba2c3d26` and owner receipt docs/commercial/owner-acceptance-c003-r1.md. Execute commercial/c003-r2 from exact C003-R1 result SHA, importing only this brief and owner receipt from the new registration SHA; no merge or rewrite of prior result. 
 
 ## Objective
