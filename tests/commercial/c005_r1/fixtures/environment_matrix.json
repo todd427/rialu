@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "artifact": "RIALU-C005-R1-supported-environment-matrix",
+  "brief": "RIALU-C005-R1",
+  "epistemic_label": "PROVISIONAL_TARGET_MATRIX_G3_UNQUALIFIED",
+  "deployment_scope": "local_first_single_organisation_browser_only",
+  "host_environments": [
+    {
+      "role": "private_control_and_hub_host",
+      "supported_os": ["Ubuntu 22.04 LTS / 24.04 LTS (x86_64, arm64)", "Debian 12 (x86_64, arm64)"],
+      "python_versions": ["3.11", "3.12"],
+      "database": "SQLite >= 3.40 with WAL mode and foreign_keys=ON",
+      "g0_g2_observed": "Python 3.12.3, SQLite 3.45.1 (CPU-only isolated worktree)",
+      "g3_qualification_status": "NOT_RUN"
+    },
+    {
+      "role": "enrolled_worker_host",
+      "supported_os": ["Ubuntu 22.04 LTS / 24.04 LTS (x86_64, arm64)", "Debian 12", "macOS 14+ (Apple Silicon, local CPU/observability)"],
+      "python_versions": ["3.11", "3.12"],
+      "optional_telemetry_sources": ["psutil", "nvidia-smi (read-only)", "rocm-smi (read-only)", "docker/podman read-only inspect (local worker only; never exposed to hosted_public)"],
+      "g3_qualification_status": "NOT_RUN"
+    }
+  ],
+  "browser_and_at_matrix": [
+    {"browser": "Chromium / Chrome (latest stable)", "os": "Linux / Windows / macOS", "automated_stage_a": "Playwright + axe-core", "manual_stage_b": "Keyboard + NVDA (Win)", "status": "NOT_RUN"},
+    {"browser": "Firefox (latest ESR / stable)", "os": "Linux / Windows", "automated_stage_a": "Playwright", "manual_stage_b": "Orca (Linux) / NVDA (Win)", "status": "NOT_RUN"},
+    {"browser": "Safari (latest stable)", "os": "macOS", "automated_stage_a": "WebKit Playwright proxy (not Safari AT substitute)", "manual_stage_b": "VoiceOver (macOS)", "status": "NOT_RUN"}
+  ],
+  "provider_adapter_contracts": [
+    {"provider": "Google Antigravity (AGY)", "contract_id": "AC-ADAPT-01", "g1_g2_mode": "FAKE_ADAPTER_CONTRACT_FIXTURE", "g3_installed_client_status": "NOT_RUN"},
+    {"provider": "OpenAI Codex", "contract_id": "AC-ADAPT-02", "g1_g2_mode": "FAKE_ADAPTER_CONTRACT_FIXTURE", "g3_installed_client_status": "NOT_RUN"},
+    {"provider": "Claude Code", "contract_id": "AC-ADAPT-03", "g1_g2_mode": "FAKE_ADAPTER_CONTRACT_FIXTURE", "g3_installed_client_status": "NOT_RUN"},
+    {"provider": "MiniMax MCode", "contract_id": "AC-ADAPT-04", "g1_g2_mode": "FAKE_ADAPTER_CONTRACT_FIXTURE", "g3_installed_client_status": "NOT_RUN"},
+    {"provider": "Reference 5th Adapter (Extensible Public Contract)", "contract_id": "AC-ADAPT-05", "g1_g2_mode": "FAKE_ADAPTER_CONTRACT_FIXTURE", "g3_installed_client_status": "NOT_RUN"}
+  ],
+  "dependency_baseline_pins": {
+    "rialu_requirements_ref": "e4b68e626d193bd706aa24e31e85b49cf8d66087:requirements.txt",
+    "foxxe_mcp_pin": "0.6.2 (REM-05 RFC 8707 validate_token_resource remediation pending)",
+    "agent_requirements_ref": "e4b68e626d193bd706aa24e31e85b49cf8d66087:agent/requirements.txt (psutil==7.2.2, websockets==16.0)",
+    "external_cdn_assets_allowed_in_beta": false,
+    "sbom_formats_required": ["CycloneDX JSON 1.5+", "SPDX 2.3 JSON"],
+    "third_party_notices_required": true
+  }
+}

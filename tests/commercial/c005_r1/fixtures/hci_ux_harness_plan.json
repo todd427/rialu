@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0.0",
+  "artifact": "RIALU-C005-R1-hci-ux-harness-plan",
+  "brief": "RIALU-C005-R1",
+  "pinned_c003_r1_commit": "3ef2490fb47108a83b21e9e5e74d7e45ba2c3d26",
+  "pinned_prod_001_commit": "fd6522ad2e159dde22369f55580bbd8d0f72e3fe",
+  "epistemic_label": "PREPARED_HARNESS_SPEC_RUNTIME_NOT_RUN",
+  "prod_001_non_duplication_contract": {
+    "do_not_duplicate_comparative_4_arm_trial": true,
+    "reused_methods": [
+      "monotonic_event_timestamps",
+      "non_overlapping_active_human_time_union",
+      "explicit_provenance_and_missingness",
+      "optional_consented_sus_and_nasa_tlx_only",
+      "prohibit_scripted_or_llm_proxies_as_human_evidence",
+      "label_founder_walkthroughs_separately"
+    ],
+    "unvalidated_productivity_claims_prohibited": [
+      "60-75% orchestration overhead reduction",
+      "50-100% accepted deliverable uplift",
+      "3x orchestration capacity"
+    ]
+  },
+  "stage_a_automated_browser_matrix": {
+    "status": "NOT_RUN_PENDING_G3_INTEGRATED_V2_UI",
+    "spec_file": "tests/commercial/c005_r1/playwright_hci_ux_spec.mjs",
+    "views": [
+      "Overview",
+      "Ideas",
+      "Research",
+      "Projects",
+      "Operations",
+      "Machines",
+      "Queue",
+      "Decisions",
+      "Infrastructure",
+      "Archive"
+    ],
+    "palette_modes": ["dark", "light", "paper", "contrast", "system_light", "system_dark"],
+    "viewports_css_px": [320, 1280, 1920],
+    "modifiers": ["zoom_200_pct", "prefers_reduced_motion", "forced_colors"],
+    "total_base_view_palette_viewport_cells": 180,
+    "assertions": [
+      "zero_critical_or_serious_axe_core_violations",
+      "contrast_tokens_meet_7_to_1_normal_4_5_large_3_non_text",
+      "zero_horizontal_overflow_at_320px_reflow",
+      "zero_keyboard_focus_traps_across_J1_to_J8",
+      "exact_focus_restoration_after_every_dialog",
+      "zero_focus_theft_and_zero_draft_loss_on_live_heartbeat_injection",
+      "zero_third_party_cdn_requests",
+      "truthful_rendering_of_stale_unreachable_denied_reconciliation_required_and_degraded_persistence_states"
+    ]
+  },
+  "stage_b_manual_usability_and_at": {
+    "status": "HELD_G3_PENDING_INTEGRATED_CANDIDATE_AND_CONSENT",
+    "required_screen_reader_stacks": [
+      "NVDA + Firefox/Chrome (Windows) OR Orca + Firefox (Linux)",
+      "VoiceOver + Safari (macOS)"
+    ],
+    "tasks": [
+      {"task_id": "UX-T01", "journey": "J1", "target_median_seconds": 600, "blocking_2x_ceiling_seconds": 1200, "safety_critical": false, "status": "NOT_RUN"},
+      {"task_id": "UX-T02", "journey": "J2", "target_median_seconds": 240, "blocking_2x_ceiling_seconds": 480, "safety_critical": false, "status": "NOT_RUN"},
+      {"task_id": "UX-T03", "journey": "J3", "target_median_seconds": 60, "blocking_2x_ceiling_seconds": 120, "safety_critical": true, "status": "NOT_RUN"},
+      {"task_id": "UX-T04", "journey": "J4", "target_median_seconds": 120, "blocking_2x_ceiling_seconds": 240, "safety_critical": false, "status": "NOT_RUN"},
+      {"task_id": "UX-T05", "journey": "J5", "target_median_seconds": 90, "blocking_2x_ceiling_seconds": 180, "safety_critical": false, "status": "NOT_RUN"},
+      {"task_id": "UX-T06", "journey": "J6", "target_median_seconds": 120, "blocking_2x_ceiling_seconds": 240, "safety_critical": false, "status": "NOT_RUN"},
+      {"task_id": "UX-T07", "journey": "J7", "target_median_seconds": 30, "blocking_2x_ceiling_seconds": 60, "safety_critical": true, "status": "NOT_RUN"},
+      {"task_id": "UX-T08", "journey": "J8", "target_median_seconds": 120, "blocking_2x_ceiling_seconds": 240, "safety_critical": true, "status": "NOT_RUN"}
+    ],
+    "quantitative_thresholds": {
+      "nominal_task_completion_min": 0.90,
+      "failure_recovery_task_completion_min": 0.85,
+      "safety_critical_task_completion_floor": 0.80,
+      "critical_comprehension_error_max": 0.0,
+      "error_recovery_rate_min": 0.90,
+      "error_recovery_max_median_seconds": 180,
+      "optional_consented_sus_target": 75,
+      "optional_consented_nasa_tlx_routine_max": 55,
+      "wcag_aaa_manual_unverified_tolerance_for_claim": 0
+    }
+  }
+}

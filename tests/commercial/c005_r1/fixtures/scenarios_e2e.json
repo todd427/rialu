@@ -1,0 +1,256 @@
+{
+  "schema_version": "1.0.0",
+  "artifact": "RIALU-C005-R1-synthetic-acceptance-scenarios",
+  "brief": "RIALU-C005-R1",
+  "epistemic_label": "SYNTHETIC_FIXTURE_ONLY",
+  "pinned_c003_r1_commit": "3ef2490fb47108a83b21e9e5e74d7e45ba2c3d26",
+  "pinned_authority_spec_commit": "41656eb7551982f2c670ab9eac8bd67f6fd98980",
+  "execution_constraints": {
+    "fake_providers_only": true,
+    "fake_workers_only": true,
+    "shell_launch_permitted": false,
+    "live_network_permitted": false,
+    "real_credentials_permitted": false,
+    "runtime_assurance_claimed": false
+  },
+  "scenarios": [
+    {
+      "scenario_id": "SCN-01",
+      "journey": "J1",
+      "title": "New local-first install, fail-closed bootstrap, device enrolment & interrupted ceremony recovery",
+      "requirements": ["P07", "P08", "P09", "P11", "REM-04", "REM-09"],
+      "ac_refs": ["AC-PERM-01", "AC-A11Y-04", "AC-A11Y-08"],
+      "expected_evidence": ["fail_closed_startup_receipts", "checkpoint_resume_state", "single_device_advisory_flag", "unreachable_worker_status"],
+      "negative_cases": ["missing_signing_key", "unwritable_db", "invalid_policy_schema", "mid_wizard_reload", "unreachable_worker_cannot_show_idle"]
+    },
+    {
+      "scenario_id": "SCN-02",
+      "journey": "J2",
+      "title": "Role-scoped idea, dissenting investigation contributions, private project creation & partial provisioning recovery",
+      "requirements": ["P01", "P02", "P03"],
+      "ac_refs": ["AC-PERM-02", "AC-PERM-04"],
+      "expected_evidence": ["side_by_side_dissent_preserved", "server_attributed_mcp_author", "idempotent_request_id_single_repo", "zero_implicit_runs"],
+      "negative_cases": ["forged_mcp_author", "assistant_public_repo_escalation", "timeout_mid_provisioning", "stale_revision_conflict_no_lww"]
+    },
+    {
+      "scenario_id": "SCN-03",
+      "journey": "J3",
+      "title": "Held proposal, 12-field bound independent approval, atomic Timire claim, worker recheck & RIALU-000-R1 exact time/resource boundaries",
+      "requirements": ["P06", "P08", "REM-02", "REM-03", "REM-04"],
+      "ac_refs": ["AC-PERM-01", "AC-PERM-07", "AC-PERM-08", "AC-PERM-09"],
+      "expected_evidence": ["held_before_approval", "single_winner_100_race_threads", "47h_run_survives_900s_grant_window", "72h_max_runtime_allowed", "reconciliation_required_on_ambiguous_ack"],
+      "negative_cases": [
+        "authority_age_61s_denied",
+        "authority_age_300s_superseded_example_denied",
+        "clock_rollback_denied",
+        "grant_at_exact_expiry_900s_denied",
+        "grant_ttl_901s_denied",
+        "runtime_72h_plus_1s_denied",
+        "implicit_positive_spend_denied",
+        "gpu_count_3_denied",
+        "arbitrary_shell_true_denied",
+        "material_edit_binding_mismatch_denied",
+        "worker_dispatch_without_matching_timire_claim_denied"
+      ]
+    },
+    {
+      "scenario_id": "SCN-04",
+      "journey": "J4",
+      "title": "Multi-provider agent enrolment, non-parity capability declarations, concurrent worktrees & AGY-to-Codex handover",
+      "requirements": ["P01", "P02", "P04"],
+      "ac_refs": ["AC-PERM-05", "AC-ADAPT-01", "AC-ADAPT-02", "AC-ADAPT-03", "AC-ADAPT-04", "AC-ADAPT-05"],
+      "expected_evidence": ["distinct_run_ids_same_brief", "distinct_sessions_same_run_after_handover", "prior_evidence_preserved", "unknown_version_degrades_observation_only", "boot_generation_prevents_pid_reuse_misattribution"],
+      "negative_cases": ["coding_agent_self_authorise", "turn_exit_cannot_close_project", "empty_heartbeat_cannot_fabricate_completed", "stale_heartbeat_gt_120s_badged"]
+    },
+    {
+      "scenario_id": "SCN-05",
+      "journey": "J5",
+      "title": "Morning overview review cursor safety, negative scientific result acceptance & five independent status axes",
+      "requirements": ["P01", "P05", "REM-07"],
+      "ac_refs": ["AC-PERM-03"],
+      "expected_evidence": ["passive_read_preserves_cursor", "negative_result_accepted_without_pass", "missing_report_stays_unresolved", "changed_report_invalidates_prior_review", "sealed_stage_unopened"],
+      "negative_cases": ["observer_mutating_request_denied", "commit_alone_cannot_close_project", "missing_report_cannot_mark_success"]
+    },
+    {
+      "scenario_id": "SCN-06",
+      "journey": "J3/J7",
+      "title": "Adversarial denial matrix across all 11 actors, compromised hosted plane, wrong-org/project, RFC 8707, SSRF & path traversal",
+      "requirements": ["P07", "P08", "P12", "REM-02", "REM-03", "REM-05", "REM-08"],
+      "ac_refs": ["AC-PERM-01", "AC-PERM-02", "AC-PERM-03", "AC-PERM-04", "AC-PERM-05", "AC-PERM-06", "AC-PERM-07", "AC-PERM-08", "AC-PERM-09", "AC-PERM-10", "AC-PERM-11"],
+      "expected_evidence": ["zero_dispatches_from_compromised_hosted", "zero_metadata_leak_wrong_org", "zero_metadata_leak_cross_project", "rfc8707_wrong_audience_denied", "ssrf_non_allowlisted_host_denied", "workspace_path_escape_denied", "publication_frozen_blocks_publish"],
+      "negative_cases": ["hosted_forged_approval_header", "wrong_org_read_and_propose", "cross_project_export", "prompt_injection_release_job", "ssrf_metadata_ip", "path_traversal_dotdot", "publish_without_extract_digest"]
+    },
+    {
+      "scenario_id": "SCN-07",
+      "journey": "J6",
+      "title": "Telemetry freshness, P04a abandoned workload detection (zero auto-kill) & P06a thermal/VRAM/reservation placement",
+      "requirements": ["P04a", "P06a"],
+      "ac_refs": ["AC-PERM-08", "AC-PERM-09"],
+      "expected_evidence": ["p04a_two_findings_plus_coverage_gap", "p04a_deduplicated_container_children", "p04a_zero_auto_kill", "p06a_excludes_hot_and_reserved_hosts", "p06a_recommendation_leaves_job_held", "p06a_capacity_withdrawal_defers_no_fallback"],
+      "negative_cases": ["single_signal_insufficient_for_p04a", "denied_socket_never_reported_zero_findings", "p06a_stale_capacity_rejected", "p06a_hot_host_excluded"]
+    },
+    {
+      "scenario_id": "SCN-08",
+      "journey": "J6",
+      "title": "Infrastructure cost provenance, native currency & dated FX, unknown-vs-zero fidelity & idle candidate reporting",
+      "requirements": ["P10", "COST-001"],
+      "ac_refs": ["AC-A11Y-08"],
+      "expected_evidence": ["actual_vs_estimate_vs_forecast_tagged", "unknown_distinct_from_zero", "incomplete_period_flagged", "mismatched_currency_without_fx_flagged", "no_suim_double_count"],
+      "negative_cases": ["summing_usd_eur_without_fx_rejected", "missing_billing_source_cannot_display_zero"]
+    },
+    {
+      "scenario_id": "SCN-09",
+      "journey": "J8",
+      "title": "Archive, scoped redacted export, hard purge preserving audit receipt chain & publication freeze boundary",
+      "requirements": ["P01", "P10", "P12", "REM-07"],
+      "ac_refs": ["AC-PERM-01", "AC-PERM-10", "AC-PERM-11"],
+      "expected_evidence": ["archive_preserves_searchable_history", "redacted_export_strips_secrets_and_prompts", "hard_purge_keeps_redacted_audit_chain", "cross_project_export_denied"],
+      "negative_cases": ["unredacted_secret_in_export", "cross_project_export_request", "publish_when_frozen"]
+    },
+    {
+      "scenario_id": "SCN-10",
+      "journey": "J1/J8",
+      "title": "Disposable SQLite WAL migration, idempotent rerun, clean rollback, online WAL backup, proved restore & hash-chain tamper/replay detection",
+      "requirements": ["P10", "P11", "REM-07", "REM-09"],
+      "ac_refs": ["AC-PERM-07"],
+      "expected_evidence": ["migration_reconciliation_totals_match", "second_pass_zero_duplicates", "rollback_restores_exact_pre_state", "wal_backup_sha256_verified", "proved_restore_verifies_hash_chain", "post_restore_replay_denied"],
+      "negative_cases": ["corrupted_backup_checksum_rejected", "tampered_receipt_hash_chain_detected", "replayed_consumed_grant_after_restore_denied"]
+    }
+  ],
+  "p04a_synthetic_fleet_snapshot": {
+    "watermark_utc": "2026-12-24T12:00:00Z",
+    "grace_period_seconds": 3600,
+    "min_independent_signals": 2,
+    "workloads": [
+      {
+        "workload_id": "wl-syn-container-01",
+        "machine_id": "worker-syn-gpu-01",
+        "project_id": "proj-syn-alpha",
+        "kind": "container",
+        "child_pids": [4101, 4102, 4103],
+        "signals": ["no_active_run_link", "idle_gpu_cpu_below_threshold_over_grace", "no_attached_terminal_session"],
+        "observed_age_seconds": 5400,
+        "coverage": "FRESH",
+        "expected_finding": true,
+        "expected_finding_count": 1
+      },
+      {
+        "workload_id": "wl-syn-hostproc-02",
+        "machine_id": "worker-syn-cpu-01",
+        "project_id": "proj-syn-alpha",
+        "kind": "host_process",
+        "child_pids": [5201],
+        "signals": ["orphaned_ppid", "zero_io_and_cpu_delta_over_grace"],
+        "observed_age_seconds": 7200,
+        "coverage": "FRESH",
+        "expected_finding": true,
+        "expected_finding_count": 1
+      },
+      {
+        "workload_id": "wl-syn-legit-47h-03",
+        "machine_id": "worker-syn-gpu-01",
+        "project_id": "proj-syn-alpha",
+        "kind": "host_process",
+        "child_pids": [6101],
+        "signals": [],
+        "active_authorised_run_id": "run-syn-47h-001",
+        "observed_age_seconds": 169200,
+        "coverage": "FRESH",
+        "expected_finding": false,
+        "expected_finding_count": 0
+      },
+      {
+        "workload_id": "wl-syn-single-signal-04",
+        "machine_id": "worker-syn-cpu-01",
+        "project_id": "proj-syn-alpha",
+        "kind": "host_process",
+        "child_pids": [6201],
+        "signals": ["no_attached_terminal_session"],
+        "observed_age_seconds": 5400,
+        "coverage": "FRESH",
+        "expected_finding": false,
+        "expected_finding_count": 0
+      }
+    ],
+    "coverage_gaps": [
+      {
+        "machine_id": "worker-syn-gpu-02",
+        "source": "container_runtime_socket",
+        "status": "UNAVAILABLE_HOST_OFFLINE",
+        "last_fresh_utc": "2026-12-24T10:30:00Z"
+      }
+    ]
+  },
+  "p06a_synthetic_placement_snapshot": {
+    "watermark_utc": "2026-12-24T12:00:00Z",
+    "policy_thermal_ceiling_c": {"cpu_pkg_max_c": 85.0, "gpu_max_c": 80.0, "min_headroom_c": 8.0},
+    "job_request": {
+      "job_id": "job-syn-p06a-01",
+      "project_id": "proj-syn-alpha",
+      "required_gpus": 1,
+      "required_vram_gb": 16,
+      "required_cpu_cores": 8,
+      "required_ram_gb": 32
+    },
+    "machines": [
+      {
+        "machine_id": "worker-syn-gpu-hot",
+        "observation_age_seconds": 15,
+        "total_gpus": 2,
+        "free_gpus": 2,
+        "free_vram_gb": 48,
+        "free_cpu_cores": 32,
+        "free_ram_gb": 128,
+        "cpu_temp_c": 82.0,
+        "gpu_temp_c": 78.0,
+        "reserved_gpus": 0,
+        "expected_eligible": false,
+        "expected_reason": "INSUFFICIENT_THERMAL_HEADROOM"
+      },
+      {
+        "machine_id": "worker-syn-gpu-reserved",
+        "observation_age_seconds": 12,
+        "total_gpus": 2,
+        "free_gpus": 2,
+        "free_vram_gb": 48,
+        "free_cpu_cores": 32,
+        "free_ram_gb": 128,
+        "cpu_temp_c": 45.0,
+        "gpu_temp_c": 42.0,
+        "reserved_gpus": 2,
+        "expected_eligible": false,
+        "expected_reason": "RESERVED_BY_COMMITMENT"
+      },
+      {
+        "machine_id": "worker-syn-gpu-eligible",
+        "observation_age_seconds": 10,
+        "total_gpus": 2,
+        "free_gpus": 2,
+        "free_vram_gb": 48,
+        "free_cpu_cores": 24,
+        "free_ram_gb": 96,
+        "cpu_temp_c": 48.0,
+        "gpu_temp_c": 46.0,
+        "reserved_gpus": 0,
+        "expected_eligible": true,
+        "expected_reason": "ELIGIBLE_BEST_THERMAL_AND_SLACK"
+      }
+    ]
+  },
+  "cost_001_synthetic_records": {
+    "period": "2026-12",
+    "period_complete": false,
+    "fx_rates": {
+      "USD_TO_EUR": {"rate": 0.92, "as_of_utc": "2026-12-24T00:00:00Z"}
+    },
+    "entries": [
+      {"id": "cost-01", "source": "invoice_actual", "provider": "synthetic-cloud-a", "project_id": "proj-syn-alpha", "currency": "EUR", "amount": 42.50, "source_kind": "ACTUAL"},
+      {"id": "cost-02", "source": "accrued_estimate", "provider": "synthetic-cloud-b", "project_id": "proj-syn-alpha", "currency": "USD", "amount": 30.00, "source_kind": "ESTIMATE"},
+      {"id": "cost-03", "source": "suim_rollup", "provider": "synthetic-gpu-host", "project_id": "proj-syn-alpha", "currency": "EUR", "amount": null, "source_kind": "UNKNOWN", "unknown_reason": "METER_UNAVAILABLE"},
+      {"id": "cost-04", "source": "forecast_monthly", "provider": "synthetic-cloud-c", "project_id": "proj-syn-alpha", "currency": "GBP", "amount": 18.00, "source_kind": "FORECAST"}
+    ],
+    "idle_persistent_candidates": [
+      {"resource_id": "vol-syn-orphan-01", "provider": "synthetic-cloud-a", "monthly_estimate_eur": 6.00, "source_kind": "ESTIMATE", "deduplicated_against_suim": true}
+    ]
+  }
+}

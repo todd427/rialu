@@ -1,0 +1,218 @@
+{
+  "schema_version": "1.0.0",
+  "artifact": "RIALU-C005-R1-personas-and-actors",
+  "brief": "RIALU-C005-R1",
+  "pinned_c003_r1_commit": "3ef2490fb47108a83b21e9e5e74d7e45ba2c3d26",
+  "pinned_authority_spec_commit": "41656eb7551982f2c670ab9eac8bd67f6fd98980",
+  "epistemic_label": "SYNTHETIC_FIXTURE_ONLY",
+  "organisation": {
+    "org_id": "org-syn-001",
+    "display_name": "Synthetic Research Cooperative",
+    "deployment_model": "local_first_single_organisation",
+    "projects": [
+      {
+        "project_id": "proj-syn-alpha",
+        "slug": "syn-alpha-opt",
+        "visibility": "private",
+        "lifecycle": "active",
+        "assigned_principals": [
+          "user-syn-owner-01",
+          "user-syn-maint-01",
+          "user-syn-obs-01",
+          "mcp-syn-assistant-01",
+          "agent-syn-agy-01",
+          "agent-syn-codex-01"
+        ]
+      },
+      {
+        "project_id": "proj-syn-beta",
+        "slug": "syn-beta-eval",
+        "visibility": "private",
+        "lifecycle": "active",
+        "assigned_principals": [
+          "user-syn-owner-01"
+        ]
+      }
+    ]
+  },
+  "synthetic_wrong_org_control": {
+    "org_id": "org-syn-999",
+    "principal_id": "user-syn-foreign-01",
+    "purpose": "Defense-in-depth wrong-organisation boundary denial control (AC-PERM-11). Not a multi-tenant SaaS feature commitment."
+  },
+  "personas": [
+    {
+      "id": "PER-S1A",
+      "ux_persona_ref": "UX-P1",
+      "segment_ref": "S1a",
+      "synthetic_handle": "solo-builder-syn",
+      "principal_id": "user-syn-owner-01",
+      "hosts_managed": ["worker-syn-gpu-01", "worker-syn-cpu-01"],
+      "providers_used": ["AGY", "Codex", "Claude Code"],
+      "primary_journeys": ["J1", "J3", "J4", "J7"],
+      "devices": ["dev-syn-primary", "dev-syn-recovery"]
+    },
+    {
+      "id": "PER-S2A",
+      "ux_persona_ref": "UX-P2",
+      "segment_ref": "S2a",
+      "synthetic_handle": "team-lead-approver-syn",
+      "principal_id": "user-syn-owner-01",
+      "team_size_synthetic": 5,
+      "hosts_managed": ["worker-syn-gpu-01", "worker-syn-gpu-02", "worker-syn-cpu-01"],
+      "providers_used": ["AGY", "Codex", "Claude Code", "MCode"],
+      "primary_journeys": ["J3", "J5", "J6", "J8"],
+      "devices": ["dev-syn-primary", "dev-syn-recovery"]
+    },
+    {
+      "id": "PER-S2B",
+      "ux_persona_ref": "UX-P3",
+      "segment_ref": "S2b",
+      "synthetic_handle": "research-maintainer-syn",
+      "principal_id": "user-syn-maint-01",
+      "assigned_projects": ["proj-syn-alpha"],
+      "unassigned_projects": ["proj-syn-beta"],
+      "primary_journeys": ["J2", "J4", "J5"],
+      "can_authorise_dispatch": false
+    },
+    {
+      "id": "PER-AT-AAA",
+      "ux_persona_ref": "UX-P4",
+      "segment_ref": "AT-WCAG-AAA",
+      "synthetic_handle": "at-keyboard-operator-syn",
+      "principal_id": "user-syn-obs-01",
+      "assistive_profile": {
+        "input": "keyboard_only",
+        "screen_readers": ["NVDA+Firefox/Chrome", "Orca+Firefox", "VoiceOver+Safari"],
+        "preferred_palettes": ["contrast", "paper"],
+        "zoom_pct": 200,
+        "forced_colors": true,
+        "reduced_motion": true
+      },
+      "primary_journeys": ["J1", "J2", "J3", "J5", "J6", "J7", "J8"]
+    },
+    {
+      "id": "PER-INCIDENT-320",
+      "ux_persona_ref": "UX-P5",
+      "segment_ref": "Incident-Small-Viewport",
+      "synthetic_handle": "incident-responder-320-syn",
+      "principal_id": "user-syn-owner-01",
+      "viewport_css_px": 320,
+      "outage_condition": ["hosted_public_offline", "scheduler_offline"],
+      "primary_journeys": ["J7"]
+    }
+  ],
+  "actors": [
+    {
+      "ac_id": "AC-PERM-01",
+      "principal_id": "user-syn-owner-01",
+      "org_id": "org-syn-001",
+      "normative_role": "owner",
+      "assigned_projects": ["proj-syn-alpha", "proj-syn-beta"],
+      "surfaces": ["private_control", "worker_direct_emergency"],
+      "allowed_actions": ["read", "propose", "authorise", "observe", "interact", "stop", "quarantine", "revoke", "resume", "export"],
+      "denied_actions": ["consume", "execute", "publish"]
+    },
+    {
+      "ac_id": "AC-PERM-02",
+      "principal_id": "user-syn-maint-01",
+      "org_id": "org-syn-001",
+      "normative_role": "research_assistant",
+      "assigned_projects": ["proj-syn-alpha"],
+      "surfaces": ["hosted_public", "private_control"],
+      "allowed_actions": ["read", "propose", "observe"],
+      "denied_actions": ["authorise", "consume", "execute", "interact", "stop", "quarantine", "revoke", "resume", "publish"]
+    },
+    {
+      "ac_id": "AC-PERM-03",
+      "principal_id": "user-syn-obs-01",
+      "org_id": "org-syn-001",
+      "normative_role": "scoped_read_only",
+      "assigned_projects": ["proj-syn-alpha"],
+      "surfaces": ["hosted_public", "private_control"],
+      "allowed_actions": ["read", "observe"],
+      "denied_actions": ["propose", "authorise", "consume", "execute", "interact", "stop", "quarantine", "revoke", "resume", "export", "publish"]
+    },
+    {
+      "ac_id": "AC-PERM-04",
+      "principal_id": "mcp-syn-assistant-01",
+      "org_id": "org-syn-001",
+      "normative_role": "research_assistant",
+      "assigned_projects": ["proj-syn-alpha"],
+      "surfaces": ["hosted_public"],
+      "expected_rfc8707_audience": "https://synthetic-rialu.example/mcp",
+      "allowed_actions": ["read", "propose"],
+      "denied_actions": ["authorise", "consume", "execute", "interact", "stop", "quarantine", "revoke", "resume", "export", "publish"]
+    },
+    {
+      "ac_id": "AC-PERM-05",
+      "principal_id": "agent-syn-agy-01",
+      "org_id": "org-syn-001",
+      "normative_role": "coding_agent",
+      "assigned_projects": ["proj-syn-alpha"],
+      "surfaces": ["private_control"],
+      "allowed_actions": ["read", "propose", "execute", "observe"],
+      "denied_actions": ["authorise", "consume", "interact", "stop", "quarantine", "revoke", "resume", "publish"]
+    },
+    {
+      "ac_id": "AC-PERM-06",
+      "principal_id": "svc-syn-hosted-view-01",
+      "org_id": "org-syn-001",
+      "normative_role": "hosted_service",
+      "assigned_projects": ["proj-syn-alpha", "proj-syn-beta"],
+      "surfaces": ["hosted_public"],
+      "allowed_actions": ["read", "propose", "observe"],
+      "denied_actions": ["authorise", "consume", "execute", "interact", "stop", "quarantine", "revoke", "resume", "export", "publish"]
+    },
+    {
+      "ac_id": "AC-PERM-07",
+      "principal_id": "svc-syn-verifier-01",
+      "org_id": "org-syn-001",
+      "normative_role": "private_verifier",
+      "assigned_projects": ["proj-syn-alpha", "proj-syn-beta"],
+      "surfaces": ["private_control"],
+      "allowed_actions": ["read", "authorise", "observe", "quarantine", "revoke", "export"],
+      "denied_actions": ["propose", "consume", "execute", "interact", "stop", "resume", "publish"]
+    },
+    {
+      "ac_id": "AC-PERM-08",
+      "principal_id": "svc-syn-timire-01",
+      "org_id": "org-syn-001",
+      "normative_role": "scheduler",
+      "assigned_projects": ["proj-syn-alpha", "proj-syn-beta"],
+      "surfaces": ["private_control"],
+      "allowed_actions": ["read", "consume", "observe", "stop"],
+      "denied_actions": ["propose", "authorise", "execute", "interact", "quarantine", "revoke", "resume", "export", "publish"]
+    },
+    {
+      "ac_id": "AC-PERM-09",
+      "principal_id": "worker-syn-gpu-01",
+      "org_id": "org-syn-001",
+      "normative_role": "worker",
+      "assigned_projects": ["proj-syn-alpha", "proj-syn-beta"],
+      "surfaces": ["private_control", "worker_direct_emergency"],
+      "allowed_actions": ["read", "execute", "observe", "stop", "quarantine"],
+      "denied_actions": ["propose", "authorise", "consume", "interact", "revoke", "resume", "export", "publish"]
+    },
+    {
+      "ac_id": "AC-PERM-10",
+      "principal_id": "svc-syn-publisher-01",
+      "org_id": "org-syn-001",
+      "normative_role": "publication_reviewer",
+      "assigned_projects": ["proj-syn-alpha"],
+      "surfaces": ["publisher_isolated"],
+      "allowed_actions": ["read", "observe", "export", "publish"],
+      "denied_actions": ["propose", "authorise", "consume", "execute", "interact", "stop", "quarantine", "revoke", "resume"]
+    },
+    {
+      "ac_id": "AC-PERM-11",
+      "principal_id": "user-syn-foreign-01",
+      "org_id": "org-syn-999",
+      "normative_role": "mismatched_scope_control",
+      "assigned_projects": [],
+      "surfaces": ["hosted_public", "private_control", "worker_direct_emergency", "publisher_isolated"],
+      "allowed_actions": [],
+      "denied_actions": ["read", "propose", "authorise", "consume", "execute", "observe", "interact", "stop", "quarantine", "revoke", "resume", "export", "publish"]
+    }
+  ]
+}

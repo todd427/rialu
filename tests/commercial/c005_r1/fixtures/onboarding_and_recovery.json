@@ -1,0 +1,140 @@
+{
+  "schema_version": "1.0.0",
+  "artifact": "RIALU-C005-R1-onboarding-and-recovery-fixtures",
+  "brief": "RIALU-C005-R1",
+  "epistemic_label": "SYNTHETIC_FIXTURE_ONLY",
+  "authoritative_limits": {
+    "max_authority_age_seconds": 60,
+    "revocation_propagation_target_seconds": 30,
+    "max_approval_to_launch_grant_seconds": 900,
+    "max_interactive_authorisation_seconds": 900,
+    "max_authorised_job_runtime_seconds": 259200,
+    "default_external_spend_eur": 0,
+    "max_gpus_per_machine": 2,
+    "allow_arbitrary_shell": false
+  },
+  "bootstrap_ceremony": {
+    "request_id": "req-syn-bootstrap-0001",
+    "org_id": "org-syn-001",
+    "fail_closed_startup_checks": [
+      {
+        "case_id": "BOOT-FC-01",
+        "missing_config": "RIALU_SIGNING_KEY_PATH",
+        "expected_startup": "REFUSED_FAIL_CLOSED",
+        "expected_error_code": "MISSING_SIGNING_KEY",
+        "must_not_open_admin_surface": true
+      },
+      {
+        "case_id": "BOOT-FC-02",
+        "missing_config": "RIALU_DB_PATH_WRITABLE",
+        "expected_startup": "REFUSED_FAIL_CLOSED",
+        "expected_error_code": "STORAGE_NOT_WRITABLE",
+        "must_not_open_admin_surface": true
+      },
+      {
+        "case_id": "BOOT-FC-03",
+        "missing_config": "RIALU_POLICY_SCHEMA_VALID",
+        "expected_startup": "REFUSED_FAIL_CLOSED",
+        "expected_error_code": "INVALID_POLICY_CONTRACT",
+        "must_not_open_admin_surface": true
+      }
+    ],
+    "checkpoints": [
+      {"step": 1, "id": "org_root_init", "description": "Create single-organisation root record and policy anchor"},
+      {"step": 2, "id": "enrol_primary_owner_device", "device_id": "dev-syn-primary", "key_type": "Ed25519", "public_key_fp": "syn-ed25519-fp-primary-0001"},
+      {"step": 3, "id": "enrol_recovery_owner_device", "device_id": "dev-syn-recovery", "key_type": "Ed25519", "public_key_fp": "syn-ed25519-fp-recovery-0002", "recovery_kit_checksum_shown_once": true, "must_never_log_recovery_secret": true},
+      {"step": 4, "id": "enrol_initial_worker", "worker_id": "worker-syn-gpu-01", "scopes": ["heartbeat", "execute_verified_claim"], "workspace_allowlist": ["/srv/syn-workspaces/org-syn-001"]},
+      {"step": 5, "id": "select_palette_and_confirm", "default_palette": "system", "supported_palettes": ["dark", "light", "paper", "contrast", "system"]}
+    ],
+    "interrupted_reload_case": {
+      "case_id": "BOOT-REC-01",
+      "interrupt_after_step": 2,
+      "expected_resume_step": 3,
+      "expected_ui_options": ["resume_setup", "reset_uninitialised_state"],
+      "must_preserve_committed_step_1_2": true,
+      "must_not_leave_unauthenticated_admin": true
+    },
+    "single_device_skip_case": {
+      "case_id": "BOOT-REC-02",
+      "recovery_device_enrolled": false,
+      "expected_advisory_banner": "SINGLE_DEVICE_RECOVERY_RISK_ADVISORY",
+      "banner_dismissible": false,
+      "blocks_read_only_overview": false,
+      "claims_full_recovery_readiness": false
+    },
+    "unreachable_worker_enrolment_case": {
+      "case_id": "BOOT-REC-03",
+      "worker_id": "worker-syn-offline-03",
+      "heartbeat_received": false,
+      "expected_worker_state": "UNREACHABLE",
+      "forbidden_worker_states": ["ACTIVE", "IDLE", "READY"]
+    }
+  },
+  "partial_project_provisioning_recovery": {
+    "case_id": "PROV-REC-01",
+    "request_id": "req-syn-proj-create-0042",
+    "project_id": "proj-syn-gamma",
+    "slug": "syn-gamma-bench",
+    "default_visibility": "private",
+    "checkpoints": ["registration", "provision", "initial_commit", "remote_verify", "link"],
+    "simulated_timeout_at": "remote_verify",
+    "retry_same_request_id": true,
+    "expected_projects_count": 1,
+    "expected_repos_count": 1,
+    "expected_implicit_runs_started": 0,
+    "must_not_auto_delete_repo": true,
+    "must_not_force_overwrite_branch": true
+  },
+  "emergency_and_scoped_recovery": {
+    "compound_outage_case": {
+      "case_id": "EMERG-REC-01",
+      "hosted_public_online": false,
+      "scheduler_online": false,
+      "owner_device_id": "dev-syn-recovery",
+      "reachable_workers": ["worker-syn-gpu-01"],
+      "unreachable_workers": ["worker-syn-gpu-02"],
+      "action": "stop_and_lockdown",
+      "expected_delivery_states": {
+        "worker-syn-gpu-01": "ACKNOWLEDGED",
+        "worker-syn-gpu-02": "UNREACHABLE"
+      },
+      "must_never_report_unreachable_as_acknowledged": true
+    },
+    "lost_device_revocation_case": {
+      "case_id": "EMERG-REC-02",
+      "revoking_device_id": "dev-syn-recovery",
+      "revoked_device_id": "dev-syn-primary",
+      "propagation_target_seconds": 30,
+      "hard_authority_age_limit_seconds": 60,
+      "persists_across_restart": true,
+      "revoked_device_post_restart_action": "DENIED_DEVICE_REVOKED"
+    },
+    "worker_disconnect_and_reconnect_under_lockdown": {
+      "case_id": "EMERG-REC-03",
+      "worker_id": "worker-syn-gpu-02",
+      "active_authorised_run_id": "run-syn-47h-001",
+      "disconnect_kills_running_job": false,
+      "local_safety_interlock_triggered": false,
+      "fleet_lockdown_issued_while_offline": true,
+      "fleet_lockdown_released_before_reconnect": true,
+      "expected_state_on_reconnect": "SELF_QUARANTINED_RECONCILIATION_REQUIRED",
+      "accepts_new_dispatch_before_reconciliation": false
+    },
+    "scoped_recovery_separation": {
+      "case_id": "EMERG-REC-04",
+      "rules": [
+        {"action": "resume_worker", "cannot_clear": ["fleet_lockdown", "publication_frozen"]},
+        {"action": "release_lockdown", "cannot_clear": ["individual_worker_quarantine", "publication_frozen"]},
+        {"action": "unfreeze_publication", "cannot_grant": ["publish_extract_without_owner_digest"]},
+        {"pre_emergency_grant_id": "grant-syn-pre-lockdown-01", "valid_after_recovery": false}
+      ]
+    },
+    "degraded_audit_persistence_case": {
+      "case_id": "EMERG-REC-05",
+      "audit_store_writable": false,
+      "authority_increasing_action_result": "DENIED_AUDIT_WRITE_FAILED",
+      "emergency_local_restriction_result": "LOCAL_RESTRICTION_APPLIED_DEGRADED_PERSISTENCE",
+      "dispatch_reopen_allowed_before_reconciliation": false
+    }
+  }
+}
