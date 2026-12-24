@@ -1,0 +1,674 @@
+{
+  "schema_version": "1.0.0",
+  "audit_id": "RIALU-AUDIT-001",
+  "audit_date": "2026-12-24",
+  "pinned_baselines": {
+    "rialu_dev_v2": "fd6522ad2e159dde22369f55580bbd8d0f72e3fe",
+    "rialu_origin_main": "8ca353fc3fbabf50e3c4757283767caea7bfabb8",
+    "rialu_000": "3439ae5c9df40600882784b0dfee4cf7d9f72713",
+    "rialu_000_r1_spec": "41656eb7551982f2c670ab9eac8bd67f6fd98980",
+    "rialu_commercial_readiness": "e4b68e626d193bd706aa24e31e85b49cf8d66087",
+    "faire_main": "2aefa83fb66853562435bccf430a5443f96bf8fd",
+    "timire_main": "2cee19fcaa45b3bfb99b5e7002542e90b86163cd",
+    "timire_sec_001": "49dd3ab1e25ed03f994b62a056f530a9bfc3929b"
+  },
+  "epistemic_notice": "No percentage-complete claims. Classifications reflect audited source and offline test evidence only; live verification is separate.",
+  "requirements": [
+    {
+      "id": "P01",
+      "briefs": [
+        "RIALU-001",
+        "RIALU-006",
+        "RIALU-009",
+        "RIALU-010"
+      ],
+      "classification": "extend",
+      "secondary": [
+        "retain"
+      ],
+      "owner": "RIALU-001",
+      "effort_wks_1eng": [
+        2.0,
+        3.0
+      ],
+      "evidence": [
+        "db.py:42-440",
+        "routers/projects.py:93-495",
+        "routers/divergence.py",
+        "routers/briefs.py",
+        "routers/lifecycle.py",
+        "mcp_server.py:185-380",
+        "static/index.html:230-327"
+      ],
+      "gaps": [
+        "No opaque stable IDs/revisions",
+        "No concurrent runs/attempts per brief",
+        "No review cursor",
+        "No Archive view",
+        "deploy_history dead write path",
+        "3 duplicate slugify functions"
+      ],
+      "dependencies": [
+        "RIALU-000-R1",
+        "RIALU-C001-B-R1"
+      ]
+    },
+    {
+      "id": "P02",
+      "briefs": [
+        "RIALU-002",
+        "RIALU-004",
+        "RIALU-006",
+        "RIALU-010"
+      ],
+      "classification": "build",
+      "secondary": [
+        "integrate"
+      ],
+      "owner": "RIALU-002",
+      "effort_wks_1eng": [
+        2.0,
+        3.0
+      ],
+      "evidence": [
+        "routers/mnemos.py:59-136",
+        "static/index.html:1605-1688",
+        "faire/src/main.js:1447-1486"
+      ],
+      "gaps": [
+        "No idea/investigation/contribution tables or workflows",
+        "No dissent/citation preservation",
+        "No portable handovers"
+      ],
+      "dependencies": [
+        "RIALU-001",
+        "OD-A5"
+      ]
+    },
+    {
+      "id": "P03",
+      "briefs": [
+        "RIALU-003",
+        "RIALU-004",
+        "RIALU-006",
+        "RIALU-010"
+      ],
+      "classification": "extend",
+      "secondary": [
+        "repair",
+        "isolate"
+      ],
+      "owner": "RIALU-003",
+      "effort_wks_1eng": [
+        1.5,
+        2.5
+      ],
+      "evidence": [
+        "routers/github.py:34-179",
+        "routers/projects.py:166-190",
+        "mcp_server.py:274-319",
+        "routers/machines.py:316-327",
+        "agent/rialu-agent.py:1086-1122"
+      ],
+      "gaps": [
+        "No idempotency checkpoints or crash-resume",
+        "No approval gate for private->public",
+        "Unvalidated init_repo path join (REM-08)",
+        "Hosted init-repo authority (REM-03)"
+      ],
+      "dependencies": [
+        "RIALU-002",
+        "RIALU-000-R1",
+        "REM-03",
+        "REM-08"
+      ]
+    },
+    {
+      "id": "P02_MCP",
+      "briefs": [
+        "RIALU-004"
+      ],
+      "classification": "extend",
+      "secondary": [
+        "repair"
+      ],
+      "owner": "RIALU-004",
+      "effort_wks_1eng": [
+        1.5,
+        2.5
+      ],
+      "evidence": [
+        "mcp_server.py:92-414",
+        "tests/test_mcp_oauth.py",
+        "tests/test_mcp_projects_crud.py",
+        "tests/test_mcp_update_project.py"
+      ],
+      "gaps": [
+        "Single global scope 'mcp'",
+        "No per-project scope or actor attribution",
+        "No pagination",
+        "10-year static token bypass",
+        "foxxe-mcp 0.6.2 auth_settings lacks validate_token_resource (REM-05)"
+      ],
+      "dependencies": [
+        "RIALU-002",
+        "RIALU-003",
+        "RIALU-SEC-001"
+      ]
+    },
+    {
+      "id": "P04",
+      "briefs": [
+        "RIALU-005",
+        "RIALU-001",
+        "RIALU-006",
+        "RIALU-010"
+      ],
+      "classification": "extend",
+      "secondary": [
+        "retain",
+        "isolate"
+      ],
+      "owner": "RIALU-005",
+      "effort_wks_1eng": [
+        3.0,
+        4.5
+      ],
+      "evidence": [
+        "agent/rialu-agent.py:1-1240",
+        "routers/machines.py:61-191",
+        "ws_hub.py:194-254,351-410",
+        "routers/agents.py:35-188",
+        "tests/test_teas_telemetry.py"
+      ],
+      "gaps": [
+        "Claude-only detection",
+        "Raw last_lines sent to hosted hub",
+        "No 4+1 adapter registry",
+        "No boot/run/session/worktree identity",
+        "Low test coverage (agent 31%, ws_hub 29%)",
+        "No WS HMAC timestamp freshness (REM-04)",
+        "agents.py fails open (REM-08)"
+      ],
+      "dependencies": [
+        "RIALU-001",
+        "RIALU-000-R1",
+        "REM-03",
+        "REM-04",
+        "REM-08"
+      ]
+    },
+    {
+      "id": "P04a",
+      "briefs": [
+        "RIALU-005",
+        "RIALU-006",
+        "RIALU-010"
+      ],
+      "classification": "build",
+      "secondary": [
+        "extend"
+      ],
+      "owner": "RIALU-005",
+      "effort_wks_1eng": [
+        1.0,
+        1.5
+      ],
+      "evidence": [
+        "agent/rialu-agent.py:290-325,665-709"
+      ],
+      "gaps": [
+        "No Docker/Podman read-only inspection",
+        "No (machine,boot,PID,start_time) or container-tree grouping",
+        "No grace period or 2-signal corroboration",
+        "No exception expiry or scoped MCP query"
+      ],
+      "dependencies": [
+        "RIALU-005",
+        "RIALU-006"
+      ]
+    },
+    {
+      "id": "P05",
+      "briefs": [
+        "RIALU-007",
+        "RIALU-001",
+        "RIALU-006",
+        "RIALU-009",
+        "RIALU-010"
+      ],
+      "classification": "extend",
+      "secondary": [
+        "repair"
+      ],
+      "owner": "RIALU-007",
+      "effort_wks_1eng": [
+        2.5,
+        3.5
+      ],
+      "evidence": [
+        "db.py:246-263",
+        "routers/decisions.py:1-156",
+        "routers/milestone_review.py:1-280",
+        "routers/mnemos.py:114-136",
+        "faire/src/decision-popup.html"
+      ],
+      "gaps": [
+        "No evidence receipt pinning",
+        "Hardcoded responded_by='user'",
+        "No orthogonal scientific/owner verdicts",
+        "No durable Mnemos outbox",
+        "milestone_review auto-closes milestones",
+        "ws_hub null project_id bug",
+        "0 Decisions UI in browser SPA"
+      ],
+      "dependencies": [
+        "RIALU-004",
+        "RIALU-005",
+        "RIALU-006",
+        "REM-07"
+      ]
+    },
+    {
+      "id": "P06",
+      "briefs": [
+        "RIALU-008",
+        "RIALU-000-R1",
+        "RIALU-010",
+        "TIMIRE-SEC-001"
+      ],
+      "classification": "integrate",
+      "secondary": [
+        "repair"
+      ],
+      "owner": "TIMIRE-SEC-001 / RIALU-008",
+      "effort_wks_1eng": [
+        4.5,
+        7.0
+      ],
+      "evidence": [
+        "timire/timire.py:1-693",
+        "timire/timire_mcp.py:1-178",
+        "timire/reports/security/TIMIRE-SEC-001/report.md",
+        "tools/v2_policy/evaluator.py"
+      ],
+      "gaps": [
+        "MCP exposes release_job & control tools on same bearer as add (REM-02)",
+        "claim_round non-atomic without CAS",
+        "CLI add defaults queued",
+        "acceptance_ok executes arbitrary shell",
+        "standup-outstanding-briefs.md not-started",
+        "foxxe-mcp 0.5.2 vs 0.6.2 skew"
+      ],
+      "dependencies": [
+        "RIALU-000-R1",
+        "TIMIRE-SEC-001"
+      ]
+    },
+    {
+      "id": "P06a",
+      "briefs": [
+        "RIALU-008",
+        "RIALU-005",
+        "RIALU-006",
+        "RIALU-010"
+      ],
+      "classification": "build",
+      "secondary": [],
+      "owner": "Timire / RIALU-008",
+      "effort_wks_1eng": null,
+      "evidence": [
+        "timire/PRD.md#11",
+        "agent/rialu-agent.py:163-286"
+      ],
+      "gaps": [
+        "0 lines implemented in Timire or Rial\u00fa for placement, per-device VRAM non-pooling, thermal headroom/throttle deltas, bookings/reservations, ranking, or DEFERRED records"
+      ],
+      "dependencies": [
+        "RIALU-005 G7",
+        "RIALU-000-R1",
+        "TIMIRE-SEC-001"
+      ]
+    },
+    {
+      "id": "P07",
+      "briefs": [
+        "RIALU-000-R1",
+        "RIALU-008",
+        "RIALU-006",
+        "RIALU-010"
+      ],
+      "classification": "isolate",
+      "secondary": [
+        "build"
+      ],
+      "owner": "RIALU-008",
+      "effort_wks_1eng": [
+        4.5,
+        7.0
+      ],
+      "evidence": [
+        "dev/v2.0-rialu-000:tools/v2_policy/",
+        "main.py:290-301",
+        "routers/machines.py:258-327",
+        "routers/sentinel.py:110",
+        "agent/rialu-agent.py:720-733,1004-1143"
+      ],
+      "gaps": [
+        "No production private control surface",
+        "No separate user+device auth",
+        "No direct worker emergency path",
+        "8 hosted control routes still live"
+      ],
+      "dependencies": [
+        "RIALU-000-R1",
+        "REM-02",
+        "REM-03",
+        "REM-04"
+      ]
+    },
+    {
+      "id": "P08",
+      "briefs": [
+        "RIALU-000-R1",
+        "RIALU-SEC-001",
+        "TIMIRE-SEC-001",
+        "RIALU-008"
+      ],
+      "classification": "repair",
+      "secondary": [
+        "isolate",
+        "retain"
+      ],
+      "owner": "RIALU-SEC-001 / RIALU-008 / TIMIRE-SEC-001",
+      "effort_wks_1eng": [
+        2.0,
+        3.5
+      ],
+      "evidence": [
+        "cf_access.py:1-144",
+        "main.py:107-235,341",
+        "auth.py:15-28",
+        "faire_hub.py:27-35",
+        "ws_hub.py:113-124,434",
+        "routers/agents.py:22-31",
+        "routers/projects.py:293-305",
+        "routers/sentinel.py:79-82",
+        "agent/rialu-agent.py:1012-1122"
+      ],
+      "gaps": [
+        "Hosted execution authority (REM-03)",
+        "Shared agent key + no replay check (REM-04)",
+        "OAuth validate_token_resource + fail-open auth.py + URL token + debug route (REM-05)",
+        "SSRF, sentinel path interpolation, agent path containment, fail-open agents.py (REM-08)"
+      ],
+      "dependencies": [
+        "RIALU-AUDIT-001",
+        "RIALU-000-R1"
+      ]
+    },
+    {
+      "id": "P09",
+      "briefs": [
+        "RIALU-006",
+        "RIALU-010"
+      ],
+      "classification": "repair",
+      "secondary": [
+        "extend"
+      ],
+      "owner": "RIALU-006",
+      "effort_wks_1eng": [
+        5.0,
+        7.0
+      ],
+      "evidence": [
+        "static/index.html:1-2170",
+        "static/term.html:1-52",
+        "faire/src/main.js:765-805"
+      ],
+      "gaps": [
+        "0 aria/role/skip-link/motion/forced-colors",
+        "4 legacy themes (missing paper/contrast/system)",
+        "4 CDN dependencies",
+        "Missing PRD views (Overview/Ideas/Research/Operations/Queue/Decisions/Infrastructure/Archive)",
+        "2 live JS bugs (L2065, L2148)",
+        "0% UI/a11y tests",
+        "Manual AT review required"
+      ],
+      "dependencies": [
+        "RIALU-002",
+        "RIALU-003",
+        "RIALU-004",
+        "RIALU-005"
+      ]
+    },
+    {
+      "id": "P10",
+      "briefs": [
+        "RIALU-COST-001",
+        "RIALU-006",
+        "RIALU-007",
+        "RIALU-010"
+      ],
+      "classification": "extend",
+      "secondary": [
+        "repair"
+      ],
+      "owner": "RIALU-COST-001 / RIALU-007",
+      "effort_wks_1eng": [
+        0.4,
+        0.8
+      ],
+      "evidence": [
+        "poller.py:88-320",
+        "routers/deployments.py",
+        "routers/budget.py",
+        "routers/spend.py",
+        "routers/usage.py:29-40",
+        "static/index.html:1800-1812"
+      ],
+      "gaps": [
+        "All 6 COST-001 Fly billing defects confirmed (0% test cov)",
+        "usage.py stores EUR in cost_usd",
+        "SPA budget summary cards do not sum to total",
+        "deploy_history dead table",
+        "No proved SQLite restore drill (REM-07)"
+      ],
+      "dependencies": [
+        "RIALU-001",
+        "RIALU-005",
+        "RIALU-006",
+        "REM-07"
+      ]
+    },
+    {
+      "id": "P11",
+      "briefs": [
+        "RIALU-009",
+        "RIALU-001",
+        "RIALU-010"
+      ],
+      "classification": "extend",
+      "secondary": [
+        "build"
+      ],
+      "owner": "RIALU-009",
+      "effort_wks_1eng": [
+        2.0,
+        3.0
+      ],
+      "evidence": [
+        "db.py:42-450",
+        "routers/lifecycle.py",
+        "routers/briefs.py",
+        "poller.py:478-540",
+        "timire/timire.py:100-126"
+      ],
+      "gaps": [
+        "No schema_migrations version table in Rial\u00fa",
+        "sync_project_status auto-promotes shipped",
+        "briefs scanner default-branch only",
+        "No dry-run conflict/orphan reconciler or rollback rehearsal"
+      ],
+      "dependencies": [
+        "RIALU-001..008",
+        "REM-09"
+      ]
+    },
+    {
+      "id": "P12",
+      "briefs": [
+        "RIALU-010",
+        "RIALU-000-R1",
+        "RIALU-007",
+        "RIALU-008"
+      ],
+      "classification": "build",
+      "secondary": [
+        "isolate"
+      ],
+      "owner": "RIALU-007 / RIALU-008 / RIALU-010",
+      "effort_wks_1eng": null,
+      "evidence": [
+        "dev/v2.0-rialu-000:docs/v2/contracts/policy-v2.json"
+      ],
+      "gaps": [
+        "No production immutable approved extract builder or separate publisher freeze check"
+      ],
+      "dependencies": [
+        "RIALU-000-R1",
+        "RIALU-007",
+        "RIALU-008"
+      ]
+    },
+    {
+      "id": "PROD-001",
+      "briefs": [
+        "RIALU-PROD-001"
+      ],
+      "classification": "build",
+      "secondary": [
+        "retain"
+      ],
+      "owner": "RIALU-PROD-001",
+      "effort_wks_1eng": [
+        2.0,
+        3.0
+      ],
+      "evidence": [
+        "routers/worklog.py",
+        "commit_worklog.py",
+        "routers/spend.py",
+        "routers/agents.py"
+      ],
+      "gaps": [
+        "No 24-family synthetic corpus, active-human-time overlap tracker, blinded rubric, or bootstrap analysis; Arm D blocked until RIALU-010"
+      ],
+      "dependencies": [
+        "RIALU-000-R1",
+        "RIALU-010"
+      ]
+    }
+  ],
+  "briefs": [
+    {
+      "brief": "RIALU-000",
+      "dev_v2_status": "ready",
+      "branch_status": "implemented_offline_37_of_37_owner_PARTIAL",
+      "classification": "retain",
+      "owner_acceptance": "PARTIAL (superseded by RIALU-000-R1)"
+    },
+    {
+      "brief": "RIALU-000-R1",
+      "dev_v2_status": "registered_on_r1_spec",
+      "branch_status": "ready_execution_pending",
+      "classification": "repair",
+      "owner_acceptance": "PENDING"
+    },
+    {
+      "brief": "RIALU-001",
+      "dev_v2_status": "not-started",
+      "branch_status": "unstarted",
+      "classification": "extend",
+      "owner_acceptance": "N/A"
+    },
+    {
+      "brief": "RIALU-002",
+      "dev_v2_status": "not-started",
+      "branch_status": "unstarted",
+      "classification": "build",
+      "owner_acceptance": "N/A"
+    },
+    {
+      "brief": "RIALU-003",
+      "dev_v2_status": "not-started",
+      "branch_status": "unstarted",
+      "classification": "extend",
+      "owner_acceptance": "N/A"
+    },
+    {
+      "brief": "RIALU-004",
+      "dev_v2_status": "not-started",
+      "branch_status": "unstarted",
+      "classification": "extend",
+      "owner_acceptance": "N/A"
+    },
+    {
+      "brief": "RIALU-005",
+      "dev_v2_status": "not-started",
+      "branch_status": "unstarted",
+      "classification": "extend",
+      "owner_acceptance": "N/A"
+    },
+    {
+      "brief": "RIALU-006",
+      "dev_v2_status": "not-started",
+      "branch_status": "unstarted",
+      "classification": "repair",
+      "owner_acceptance": "N/A"
+    },
+    {
+      "brief": "RIALU-007",
+      "dev_v2_status": "not-started",
+      "branch_status": "unstarted",
+      "classification": "extend",
+      "owner_acceptance": "N/A"
+    },
+    {
+      "brief": "RIALU-008",
+      "dev_v2_status": "not-started",
+      "branch_status": "unstarted",
+      "classification": "integrate",
+      "owner_acceptance": "N/A"
+    },
+    {
+      "brief": "RIALU-009",
+      "dev_v2_status": "not-started",
+      "branch_status": "unstarted",
+      "classification": "extend",
+      "owner_acceptance": "N/A"
+    },
+    {
+      "brief": "RIALU-010",
+      "dev_v2_status": "not-started",
+      "branch_status": "unstarted",
+      "classification": "unverified",
+      "owner_acceptance": "N/A"
+    },
+    {
+      "brief": "RIALU-COST-001",
+      "dev_v2_status": "ready",
+      "branch_status": "amended_at_97a4f18_unstarted",
+      "classification": "repair",
+      "owner_acceptance": "N/A"
+    },
+    {
+      "brief": "RIALU-PROD-001",
+      "dev_v2_status": "ready",
+      "branch_status": "unstarted",
+      "classification": "build",
+      "owner_acceptance": "N/A"
+    }
+  ]
+}
