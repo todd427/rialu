@@ -1,6 +1,7 @@
 # RIALU-C001: Product readiness and IP audit
-Status: ready
+**Status:** done
 Dependencies: None
+Engineering verdict: PASS_ENGINEERING; owner accepted engineering package 2026-12-24 and selected provisional local-first scope. Evidence: `5ead813d8c4d9adb77c8dfe75b26f8da38011c20` (commercial/c001). Commercial rights/security closure remain pending C001-A/B.
 
 ## Work
 Inventory Rialú, Faire, Timire, Mnemos, git-mcp, agent and dependencies at exact revisions; map capabilities to v2 P01–P12; distinguish implemented, tested, planned and missing. Audit licenses, ownership, third-party obligations, trademarks and data rights; flag legal review rather than asserting clearance. Review trust boundaries, tenant risks, deployment and operational costs. Quantify gaps and effort ranges with assumptions.

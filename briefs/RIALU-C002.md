@@ -1,6 +1,7 @@
 # RIALU-C002: Market and customer discovery
-Status: ready
+**Status:** done
 Dependencies: None; reconcile with C001 before C003
+Engineering verdict: PASS_ENGINEERING; owner accepted preparation 2026-12-24. Evidence: `aac61503db20f7e567ff75ca33ba49f17ff904de` (commercial/c002). Demand validation remains pending C002-R1; reconciliation C002-R2 before C003.
 
 ## Work
 Research current competitors from dated primary sources, compare workflows, pricing and deployment. Define independent AI developers and small research/engineering teams as hypotheses. Draft interview guide and recruitment plan; do not contact prospects without approval. Test willingness-to-pay hypotheses and quantify alternatives; distinguish evidence from estimates.

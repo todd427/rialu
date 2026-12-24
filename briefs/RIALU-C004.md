@@ -1,5 +1,5 @@
 # RIALU-C004: Tenant isolation and deployment architecture
-Status: held
+**Status:** parked
 Dependencies: C003 owner acceptance and RIALU-000 architecture acceptance
 
 ## Work

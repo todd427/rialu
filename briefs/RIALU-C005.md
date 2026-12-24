@@ -1,5 +1,5 @@
 # RIALU-C005: Private beta readiness
-Status: held
+**Status:** parked
 Dependencies: C004 and applicable v2 acceptance gates, owner approval
 
 ## Work

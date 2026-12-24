@@ -1,6 +1,6 @@
 # RIALU-C003: Commercial product requirements
-Status: held
-Dependencies: C001 and C002 owner acceptance
+**Status:** parked
+Dependencies: C001 and C002 owner acceptance; C002-R2 explicit owner GO or approved PIVOT/NARROW following C001-A/B and C002-R1. No implied release from engineering acceptance alone.
 
 ## Work
 Define MVP, personas, workflows, exclusions, accessibility, onboarding, export/deletion, support and measurable outcomes. One Rialú interface, optional desktop shell, independent Timire authority, provider adapters and scoped memory. Propose packaging and pricing without commitment. Map every requirement to acceptance evidence.
