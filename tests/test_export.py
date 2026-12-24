@@ -94,13 +94,32 @@ def test_export_usage_with_data():
     with db() as conn:
         conn.execute("""
             INSERT INTO anthropic_usage (usage_date, model, api_key_name, input_tokens, output_tokens, cost_usd)
-            VALUES ('2026-03-24', 'claude-sonnet-4-6', 'test-key', 50000, 2000, 0.45)
+            VALUES (date('now'), 'claude-sonnet-4-6', 'test-key', 50000, 2000, 0.45)
         """)
     resp = client.get("/api/export/usage.csv")
     rows = _parse_csv(resp.text)
     assert len(rows) == 1
     assert rows[0]["model"] == "claude-sonnet-4-6"
     assert rows[0]["input_tokens"] == "50000"
+
+
+def test_export_usage_excludes_stale_rows_outside_window():
+    """Rows older than the 90-day export window are excluded while boundary rows remain included."""
+    with db() as conn:
+        conn.execute("""
+            INSERT INTO anthropic_usage (usage_date, model, api_key_name, input_tokens, output_tokens, cost_usd)
+            VALUES (date('now', '-91 days'), 'claude-sonnet-4-6', 'stale-key', 10000, 500, 0.10)
+        """)
+        conn.execute("""
+            INSERT INTO anthropic_usage (usage_date, model, api_key_name, input_tokens, output_tokens, cost_usd)
+            VALUES (date('now', '-90 days'), 'claude-sonnet-4-6', 'boundary-key', 25000, 1000, 0.25)
+        """)
+    resp = client.get("/api/export/usage.csv")
+    assert resp.status_code == 200
+    rows = _parse_csv(resp.text)
+    assert len(rows) == 1
+    assert rows[0]["api_key_name"] == "boundary-key"
+    assert rows[0]["input_tokens"] == "25000"
 
 
 # ── sentinel ─────────────────────────────────────────────────────────────────
