@@ -1,5 +1,5 @@
 # RIALU-C002: Market and customer discovery
-Status: ready
+**Status:** done
 Dependencies: None; reconcile with C001 before C003
 
 ## Work
