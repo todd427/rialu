@@ -1,5 +1,5 @@
 # RIALU-C001-A — Commercial rights, brand and counsel preparation
-**Status:** ready
+**Status:** done
 **Depends on:** owner acceptance of C001 engineering report at `5ead813d8c4d9adb77c8dfe75b26f8da38011c20` (commercial/c001); owner direction recorded 2026-12-24 in commercial readiness charter.
 **Execution:** CPU-only isolated worktree; independent of C001-B and C002-R1. No legal clearance inferred.
 
