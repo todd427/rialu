@@ -1,7 +1,21 @@
 {
-  "schema_version": "2.0.0",
+  "schema_version": "2.1.0",
   "policy_id": "rialu-v2-authority-policy",
+  "policy_revision": "RIALU-000-R1",
   "status": "proposed-for-owner-review",
+  "compatibility": {
+    "supported_schema_major_minor": "2.1",
+    "supersedes_schema_version": "2.0.0",
+    "backward_compatible_with_v2_0": false,
+    "reject_incompatible_policy_data": true,
+    "breaking_changes": [
+      "Worker execution strictly requires a persisted authoritative Timire claim; direct worker execution shortcuts are prohibited.",
+      "Authority freshness tightened from 300s to 60s; revocation propagation target set to 30s (non-SLA target); grant lifetime tightened from 1800s to 900s; grant expiry denies at boundary (now >= expires_at).",
+      "Job runtime ceiling revised from 14400s to 259200s (72 hours); default external spend changed from EUR 25.0 to EUR 0.0 requiring explicit scoped budget approval for any positive spend.",
+      "CPU, memory, and GPU allocations require a trusted, fresh, consistent per-machine capacity profile bounded by approved machine ceilings and current available capacity (with at most 2 GPUs per machine).",
+      "Recovery scopes (worker_resume, fleet_lockdown_release, publication_unfreeze) are strictly distinct single-use grants; caller flag widening (e.g. clear_global_lockdown on worker_resume) is denied."
+    ]
+  },
   "default_decision": "deny",
   "deny_unspecified_actions": true,
   "deny_cross_project": true,
@@ -66,14 +80,32 @@
     "machine_heartbeat"
   ],
   "freshness_and_revocation": {
-    "max_auth_staleness_seconds": 300,
-    "revocation_lag_sla_seconds": 60,
-    "max_grant_ttl_seconds": 1800,
+    "max_auth_staleness_seconds": 60,
+    "revocation_propagation_target_seconds": 30,
+    "max_grant_ttl_seconds": 900,
     "max_interact_ttl_seconds": 900,
     "telemetry_stale_after_seconds": 120,
+    "capacity_stale_after_seconds": 60,
+    "auth_freshness_interval_semantics": "closed_0_to_max_seconds",
+    "grant_validity_interval_semantics": "half_open_issued_inclusive_expiry_exclusive",
+    "deny_at_grant_expiry": true,
     "fail_closed_on_stale_auth": true,
+    "fail_closed_on_clock_rollback": true,
     "preserve_running_jobs_on_accidental_disconnect": true,
-    "quarantine_reconnecting_worker_under_lockdown": true
+    "quarantine_reconnecting_worker_under_lockdown": true,
+    "reconcile_outstanding_orders_on_reconnect": true,
+    "live_sla_claimed": false
+  },
+  "dispatch_contract": {
+    "require_timire_claim_before_execute": true,
+    "require_trusted_local_authority_for_grant": true,
+    "require_trusted_local_authority_for_claim": true,
+    "require_worker_identity_binding": true,
+    "require_authoritative_dispatch_payload": true,
+    "allow_direct_execution_shortcut": false,
+    "allow_caller_claim_flag_substitution": false,
+    "max_claims_per_grant": 1,
+    "max_starts_per_grant": 1
   },
   "required_grant_bindings": [
     "request_id",
@@ -87,14 +119,15 @@
     "tool",
     "limits",
     "allowed_resources",
-    "expires_at"
+    "expires_at",
+    "approval_epoch"
   ],
   "resource_ceilings": {
-    "max_runtime_seconds": 14400,
-    "max_cost_eur": 25.0,
+    "max_runtime_seconds": 259200,
+    "default_cost_eur": 0.0,
+    "require_explicit_budget_approval_above_eur": 0.0,
     "max_gpus": 2,
-    "max_cpu_cores": 32,
-    "max_memory_gb": 128,
+    "enforce_machine_capacity_profile": true,
     "allow_arbitrary_shell": false
   },
   "emergency_actions": [
@@ -110,14 +143,33 @@
     "requires_per_worker_ack": true,
     "unreachable_reported_as_unconfirmed": true,
     "durable_across_restart": true,
-    "requires_separate_authorised_resume": true
+    "requires_separate_authorised_resume": true,
+    "preserve_outstanding_orders_across_restart": true
+  },
+  "recovery_scopes": {
+    "allowed_scopes": [
+      "worker_resume",
+      "fleet_lockdown_release",
+      "publication_unfreeze"
+    ],
+    "require_single_use_grant_per_scope": true,
+    "allow_caller_flag_scope_widening": false,
+    "invalidate_pre_emergency_approvals_and_claims": true,
+    "block_ordinary_approval_during_lockdown": true
+  },
+  "safety_interlock_contract": {
+    "require_pre_approved_policy": true,
+    "halt_on_unknown_telemetry": false,
+    "halt_on_stale_telemetry": false,
+    "real_hardware_thresholds_selected": false
   },
   "publication_controls": {
     "requires_immutable_extract": true,
     "requires_owner_extract_approval": true,
     "requires_publication_reviewer_role": true,
     "must_check_publication_freeze": true,
-    "automatic_public_feed_allowed": false
+    "automatic_public_feed_allowed": false,
+    "unfreeze_authorises_publication": false
   },
   "conflict_rules": {
     "authoritative_source_for_decisions": "private_verifier",
@@ -140,6 +192,23 @@
       "utc_timestamp",
       "disposition"
     ],
+    "public_evidence_allowlist": [
+      "surface",
+      "project_id",
+      "auth_signal",
+      "recovery_scope",
+      "delivery_state",
+      "persistence_degraded",
+      "durable_ack",
+      "reconciliation_required",
+      "interlock_policy_id",
+      "budget_approval_id",
+      "worker_alias",
+      "revocation_epoch",
+      "clock_rollback_detected",
+      "within_propagation_target",
+      "outstanding_orders_reconciled"
+    ],
     "forbidden_content_keys": [
       "secret",
       "token",
@@ -148,12 +217,20 @@
       "private_key",
       "raw_prompt",
       "raw_transcript",
+      "raw_proposal",
       "env_dump",
       "cookie"
     ],
+    "redaction_sentinel": "[REDACTED]",
     "survive_hosted_loss": true,
     "deduplicate_by_receipt_id": true,
-    "preserve_out_of_order_history": true
+    "reject_conflicting_receipt_id": true,
+    "preserve_out_of_order_history": true,
+    "deterministic_equal_timestamp_ordering": true,
+    "avoid_provisional_success_receipts": true,
+    "block_authority_increase_on_persistence_failure": true,
+    "allow_local_emergency_on_persistence_failure": true,
+    "require_reconciliation_after_degraded_persistence": true
   },
   "matrix": {
     "owner": {
@@ -188,7 +265,7 @@
       },
       "execute": {
         "allow": false,
-        "notes": "Owner authorises execution; worker executes bounded jobs."
+        "notes": "Owner authorises execution; worker executes bounded jobs after a matching Timire claim."
       },
       "observe": {
         "allow": true,
@@ -205,7 +282,7 @@
         "requires_project_scope": true,
         "requires_grant": true,
         "requires_fresh_auth_state": true,
-        "notes": "Private terminal interaction only; separately authorised, time-bounded, attributable; never through hosted surface."
+        "notes": "Private terminal interaction only; separately authorised, time-bounded (<=900s), attributable; never through hosted surface."
       },
       "stop": {
         "allow": true,
@@ -241,7 +318,7 @@
         "requires_project_scope": false,
         "requires_grant": true,
         "requires_fresh_auth_state": true,
-        "notes": "Explicit separately authorised recovery out of quarantine, lockdown, or publication freeze."
+        "notes": "Explicit separately authorised single-use recovery with distinct bound scope (worker_resume, fleet_lockdown_release, or publication_unfreeze)."
       },
       "export": {
         "allow": true,
@@ -324,8 +401,9 @@
         "requires_separate_device_auth": false,
         "requires_project_scope": true,
         "requires_grant": true,
+        "requires_timire_claim": true,
         "requires_fresh_auth_state": true,
-        "notes": "Bounded execution inside an approved run attempt and worktree under a verified grant."
+        "notes": "Bounded execution inside an approved run attempt and worktree under a verified grant AND matching Timire claim."
       },
       "observe": {
         "allow": true,
@@ -430,7 +508,7 @@
         "requires_separate_device_auth": false,
         "requires_project_scope": false,
         "requires_grant": false,
-        "notes": "Applies policy-mandated fail-closed quarantine (e.g., reconnecting worker under lockdown)."
+        "notes": "Applies policy-mandated fail-closed quarantine (e.g., reconnecting worker with outstanding emergency order)."
       },
       "revoke": {
         "allow": true,
@@ -469,7 +547,7 @@
         "requires_project_scope": true,
         "requires_grant": true,
         "requires_fresh_auth_state": true,
-        "notes": "Atomically claims and consumes a single-use bound grant for dispatch."
+        "notes": "Atomically claims a single-use bound grant and persists an authoritative Timire claim with capacity reservation."
       },
       "execute": { "allow": false },
       "observe": {
@@ -488,7 +566,7 @@
         "requires_project_scope": true,
         "requires_grant": true,
         "requires_fresh_auth_state": true,
-        "notes": "May issue bounded cancellation for an owned dispatched run when authorised by policy/grant."
+        "notes": "May issue bounded cancellation for an owned dispatched run when authorised by a fresh single-use grant."
       },
       "quarantine": { "allow": false },
       "revoke": { "allow": false },
@@ -514,8 +592,9 @@
         "requires_separate_device_auth": false,
         "requires_project_scope": true,
         "requires_grant": true,
+        "requires_timire_claim": true,
         "requires_fresh_auth_state": true,
-        "notes": "Pre-launch rechecks grant, revocation freshness, capacity, and non-quarantined status before executing."
+        "notes": "Pre-launch rechecks authoritative Timire claim, grant bindings, identity mapping, revocation freshness, capacity, connection, and non-quarantined status before recording one start."
       },
       "observe": {
         "allow": true,
@@ -532,7 +611,7 @@
         "requires_separate_device_auth": false,
         "requires_project_scope": false,
         "requires_grant": false,
-        "notes": "Executes local stop of owned processes in response to verified owner emergency command or safety interlock."
+        "notes": "Executes local stop of owned processes in response to verified owner emergency command or pre-approved local safety interlock."
       },
       "quarantine": {
         "allow": true,
@@ -540,7 +619,7 @@
         "requires_separate_device_auth": false,
         "requires_project_scope": false,
         "requires_grant": false,
-        "notes": "Self-quarantines on reconnect under lockdown or verified emergency hold."
+        "notes": "Self-quarantines on reconnect under lockdown, outstanding emergency order, or verified emergency hold."
       },
       "revoke": { "allow": false },
       "resume": { "allow": false },
@@ -579,7 +658,8 @@
         "requires_separate_device_auth": false,
         "requires_project_scope": true,
         "requires_grant": true,
-        "notes": "Packages verified immutable extract for separate public destination."
+        "requires_fresh_auth_state": true,
+        "notes": "Packages verified immutable extract for separate public destination under a fresh single-use grant."
       },
       "publish": {
         "allow": true,
@@ -588,7 +668,7 @@
         "requires_project_scope": true,
         "requires_grant": true,
         "requires_fresh_auth_state": true,
-        "notes": "Allowed ONLY with owner-approved immutable extract grant AND publication freeze inactive."
+        "notes": "Allowed ONLY with fresh single-use owner-approved immutable extract grant AND publication freeze inactive; unfreeze alone never authorises publication."
       }
     }
   }

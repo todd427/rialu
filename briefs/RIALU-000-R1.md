@@ -1,5 +1,5 @@
 # RIALU-000-R1 — Dispatch, audit continuity and emergency recovery
-**Status:** ready
+**Status:** done
 
 Registered 22 December 2026. Execute this revision only. Read [the PRD](../docs/rialu-prd-v2.md), [RIALU-000](RIALU-000.md), [the original report](../reports/v2/RIALU-000/report.md), the architecture and authority documents under `docs/v2/`, and `CLAUDE.md`. The PRD's common execution contract applies. R1 supersedes conflicting offline policy defaults and acceptance examples. Keep the original result intact.
 

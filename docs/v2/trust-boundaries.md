@@ -1,8 +1,8 @@
 # Rialú v2.0 — Trust Boundaries, Private Controls, and Failure Resilience
 
-**Brief:** RIALU-000 (Gate G1)
+**Brief:** RIALU-000 (Gate G1) · Revised by RIALU-000-R1
 **Status:** Proposed — Pending Owner Review
-**Companion Documents:** [architecture.md](architecture.md) · [authority-matrix.md](authority-matrix.md) · [contracts/policy-v2.json](contracts/policy-v2.json)
+**Companion Documents:** [architecture.md](architecture.md) · [authority-matrix.md](authority-matrix.md) · [contracts/policy-v2.json](contracts/policy-v2.json) (`schema_version: 2.1.0`)
 
 ---
 
@@ -67,14 +67,14 @@ Not all operations have the same failure-mode tolerance. The table below specifi
 
 | Function | Live Trust Source Required? | Behaviour When Trust Source Is Stale or Unreachable |
 | --- | --- | --- |
-| **Approve new execution grant (`authorise`)** | **Yes** (`max_auth_staleness_seconds = 300`) | **Fail closed** (`STALE_AUTHORISATION_STATE`). No new work authorised under uncertain authority. |
-| **Claim / dispatch queued job (`consume`)** | **Yes** | **Fail closed**. Scheduler holds queue; no new dispatches while authority or revocation state is stale. |
-| **Launch new job on worker (`execute`)** | **Yes** (local revocation cache within freshness window) | **Fail closed**. Worker refuses launch with zero execution side effects. |
-| **Open private terminal (`interact`)** | **Yes** (separate fresh time-bounded grant) | **Fail closed**. No unverified interactive shells. |
-| **Resume from quarantine / lockdown / freeze (`resume`)** | **Yes** (fresh trust state + separate authorised grant) | **Fail closed**. Restrictive state remains active across restarts until explicitly lifted. |
-| **Publish immutable extract (`publish`)** | **Yes** (fresh freeze status + verified extract grant) | **Fail closed**. Publication blocked if freeze state cannot be verified. |
-| **Continue already-running jobs during accidental disconnect** | **No** | **Preserve running jobs** unless an explicit emergency stop or pre-approved local safety policy (e.g., thermal/budget interlock) terminates them. |
-| **Direct emergency `stop` / `quarantine` / `revoke` against reachable workers** | **Local independent verification** (must not wait on hosted UI or scheduler) | **Permitted** from any non-revoked enrolled owner device; unreachable workers reported explicitly as `unconfirmed / unreachable`. |
+| **Approve new execution grant (`authorise`)** | **Yes** (`max_auth_staleness_seconds = 60`, closed `[0, 60]`) | **Fail closed** (`STALE_AUTHORISATION_STATE` / `CLOCK_ROLLBACK_DETECTED`). Blocked during lockdown (`LOCKDOWN_ACTIVE`) or target quarantine. |
+| **Claim / dispatch queued job (`consume`)** | **Yes** (`<= 60s` auth & capacity freshness) | **Fail closed**. Persists authoritative `ClaimRecord` with resource reservation; competing consumers denied atomically. |
+| **Launch new job on worker (`execute`)** | **Yes** (`<= 60s` local revocation sync & capacity freshness + authoritative Timire claim) | **Fail closed**. Worker refuses launch with zero execution side effects; no direct execution shortcut without a matching Timire claim. |
+| **Open private terminal (`interact`)** | **Yes** (separate fresh single-use grant `<= 900s`) | **Fail closed**. No unverified or hosted interactive shells. |
+| **Resume from quarantine / lockdown / freeze (`resume`)** | **Yes** (fresh trust state + distinct scoped single-use grant: `worker_resume`, `fleet_lockdown_release`, or `publication_unfreeze`) | **Fail closed**. Restrictive states and outstanding orders survive restarts until reconciled and explicitly lifted per scope (no caller-flag widening). |
+| **Publish immutable extract (`publish`)** | **Yes** (fresh freeze status + single-use verified extract grant) | **Fail closed**. Unfreeze alone never authorises publication. |
+| **Continue already-running jobs during accidental disconnect** | **No** | **Preserve running jobs** unless an explicit owner emergency stop or an applicable pre-approved local safety interlock policy terminates them (unknown/stale telemetry never halts a job). |
+| **Direct emergency `stop` / `quarantine` / `revoke` against reachable workers** | **Local independent verification** (must not wait on hosted UI or scheduler) | **Permitted** from any non-revoked enrolled owner device; unreachable workers receive a durable `OutstandingOrder` reconciled on reconnect even after fleet lockdown release. On audit write failure, local containment still takes effect while withholding durable ack until explicit reconciliation. |
 | **Read-only local inspection / cached status (`read`, `observe`)** | **No** (read-only) | Permitted with explicit staleness banner, last-seen UTC timestamp, and `unknown` markers (never zeroed). |
 
 ---
@@ -92,7 +92,8 @@ The table below defines required behaviour across single and compound infrastruc
 | **5. Overlay coordinator unavailable** | **New** peer discovery, **new** key exchanges, and **new** reauthentication for previously unconnected peers. | **Already-established** peer tunnels/channels continue while session keys remain valid; local worker safety interlocks and durable local quarantine persist. | Distinguish established channels from new connections honestly: if a travelling laptop has no established peer path to a worker when the coordinator is down, that worker is reported `unreachable` until connectivity returns. No new work starts once auth freshness expires. |
 | **6. Credential service (Taisce) unavailable** | Issuance/refresh of new scoped runtime secrets for new jobs requiring external credentials. | Already-running jobs using in-memory scoped credentials; direct owner emergency `stop`/`quarantine`/`revoke` (which use device/owner keys, not Taisce runtime secrets); read-only inspection. | New jobs requiring Taisce secrets fail closed before launch; emergency containment does **not** depend on Taisce availability. |
 | **7. Compound outage: Hosted UI + Scheduler + Public DNS simultaneously down (owner on travelling laptop)** | Hosted SPA, public MCP, automated scheduling, public DNS lookups. | Direct authenticated owner-to-worker `observe`, `stop`, `quarantine`, and `revoke` over private Féith overlay to all reachable workers; durable local receipts. | Reachable workers acknowledge individually and persist lockdown/quarantine; disconnected workers are marked `unconfirmed / unreachable`, preserve running jobs until explicit stop or reconnect, and auto-quarantine on late reconnect before accepting any new work. |
-| **8. Lost or stolen travelling laptop** | Trust in the lost device (`dev-laptop-02`). | Secondary enrolled device (`dev-workstation-01`) immediately issues `revoke` for `dev-laptop-02`. | Revocation increments `revocation_epoch`, persists durably across restarts, blocks the lost device immediately, and invalidates any unconsumed grants minted by the lost device. |
+| **8. Lost or stolen travelling laptop** | Trust in the lost device (`dev-laptop-02`). | Secondary enrolled device (`dev-workstation-01`) immediately issues `revoke` for `dev-laptop-02`. | Revocation increments `revocation_epoch`, persists durably across restarts, blocks the lost device immediately, and invalidates unconsumed grants and claims minted by the lost device. Propagation is tracked against the 30s target (non-SLA); isolated workers are reported unconfirmed and fail closed past 60s. |
+| **9. Degraded / interrupted durable audit persistence (R1)** | Durable commit of new authority-increasing actions and durable acknowledgement of emergency receipts. | Emergency restrictions (`stop`, `quarantine`, `revoke`, safety interlock) still enforce local containment immediately; buffered audit events retained in memory. | Authority-increasing actions (`authorise`, `consume`, `execute`, `interact`, `resume`, `publish`) roll back cleanly and fail closed (`PERSISTENCE_WRITE_FAILED` -> `RECONCILIATION_REQUIRED`). Emergency actions withhold durable ack (`confirmed = false, durable_ack = false`) until explicit owner reconciliation (`reconcile_persistence`) succeeds once storage recovers. |
 
 ---
 
@@ -107,12 +108,14 @@ Documented repository history (see `docs/incident-2026-08-21-access-bypass.md` a
 
 ---
 
-## 6. Unverified Assumptions Requiring Live Qualification (Outside RIALU-000)
+## 6. Unverified Assumptions Requiring Live Qualification (Outside RIALU-000 / R1)
 
 The following items are **explicitly not proved** by this offline specification and require separate owner-approved live qualification in RIALU-008 / RIALU-010:
 
 - Actual Féith overlay peer-mesh persistence during a live coordinator outage from an off-LAN travelling network.
 - Hardware-backed key storage and interactive step-up verification UX on each enrolled owner device OS.
-- Actual revocation-epoch broadcast latency across intermittently connected workers against the 60-second SLA target.
+- Actual live revocation-epoch propagation latency across intermittently connected workers against the 30-second propagation target (R1 makes **no live SLA claim**).
+- Distributed multi-host locking, cross-process coordination, and OS/power-loss crash durability beyond the in-process `threading.RLock` + JSON snapshot boundary tested offline.
+- Selection and live calibration of real per-machine hardware thermal or power interlock thresholds (R1 uses dimensionless synthetic telemetry only).
 - Live Taisce secret-scoping token lifetimes and behaviour under Taisce downtime.
 - Production cutover and disablement verification of all inherited hosted machine-authority routes listed in [architecture.md §6.1](architecture.md#61-hosted-routes-granting-machine-authority-v2-release-blockers).

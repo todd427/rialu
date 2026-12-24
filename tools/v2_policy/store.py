@@ -1,145 +1,544 @@
-"""Simulated durable state store for the Rialú v2.0 offline policy model.
+"""Thread-safe simulated durable state store for Rialú v2.0 (R1) offline policy model.
 
-Supports full JSON serialization and `simulate_restart()` so tests can prove
-that restrictive states (revocations, quarantine, lockdown, publication freeze,
-consumed grants, and audit receipts) persist durably across restarts.
+Concurrency and persistence boundary (documented explicitly):
+- Synchronisation uses Python standard-library `threading.RLock` around atomic
+  read-modify-write transactions inside a single process.
+- Persistence supports deterministic JSON snapshot/restore (`to_json`, `from_json`,
+  `simulate_restart`) and optional disposable file-backed atomic replacement
+  (`snapshot_path` via temp file + `os.replace`), plus explicit fault injection
+  (`fail_next_writes`, `persistence_unavailable`) for degraded-persistence tests.
+- This offline store proves in-process multi-threaded atomicity and restart
+  continuity over JSON state; it does NOT claim distributed multi-host consensus,
+  cross-process locking, or OS/power-loss filesystem crash durability.
 """
 
 from __future__ import annotations
 
 import json
+import os
+import threading
+from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any
+from pathlib import Path
+from typing import Any, Iterator, Optional
 
-from .models import Receipt, WorkerNode
+from .models import (
+    BudgetApproval,
+    ClaimRecord,
+    Grant,
+    OutstandingOrder,
+    PersistenceWriteError,
+    Receipt,
+    ReceiptConflictError,
+    SafetyInterlockPolicy,
+    WorkerNode,
+)
 
 
 @dataclass
 class DurablePolicyStore:
-    """In-memory durable state with JSON snapshot/restore across restarts."""
+    """Thread-safe durable state with atomic transactions, snapshot/restore, and fault injection."""
 
     auth_state_refreshed_at: float = 1797926400.0
+    last_observed_ts: Optional[float] = None
     revocation_epoch: int = 1
+    approval_epoch: int = 1
     global_lockdown: bool = False
     publication_frozen: bool = False
     revoked_principals: set[str] = field(default_factory=set)
     revoked_devices: set[str] = field(default_factory=set)
+    issued_grants: dict[str, dict[str, Any]] = field(default_factory=dict)
+    claims: dict[str, ClaimRecord] = field(default_factory=dict)
     consumed_grants: dict[str, dict[str, Any]] = field(default_factory=dict)
     executed_grants: dict[str, dict[str, Any]] = field(default_factory=dict)
+    consumed_single_use_grants: dict[str, dict[str, Any]] = field(default_factory=dict)
+    budget_approvals: dict[str, BudgetApproval] = field(default_factory=dict)
+    safety_interlocks: dict[str, SafetyInterlockPolicy] = field(default_factory=dict)
+    outstanding_orders: dict[str, list[OutstandingOrder]] = field(default_factory=dict)
+    revocation_deliveries: dict[str, dict[str, Any]] = field(default_factory=dict)
     held_proposals: dict[str, dict[str, Any]] = field(default_factory=dict)
     workers: dict[str, WorkerNode] = field(default_factory=dict)
     runs: dict[str, dict[str, Any]] = field(default_factory=dict)
     receipts: dict[str, Receipt] = field(default_factory=dict)
     receipt_order: list[str] = field(default_factory=list)
+    receipt_seq: int = 0
+    attempt_seq: int = 0
+    claim_seq: int = 0
+    order_seq: int = 0
+    degraded_persistence: bool = False
+    reconciliation_required: bool = False
+    pending_audit_reconciliation: list[dict[str, Any]] = field(default_factory=list)
+    # Transient runtime controls (not serialized)
+    snapshot_path: Optional[Path] = field(default=None, repr=False, compare=False)
+    fail_next_writes: int = field(default=0, repr=False, compare=False)
+    persistence_unavailable: bool = field(default=False, repr=False, compare=False)
+    _lock: threading.RLock = field(default_factory=threading.RLock, init=False, repr=False, compare=False)
+    _last_persisted_json: Optional[str] = field(default=None, init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        if self.last_observed_ts is None:
+            self.last_observed_ts = float(self.auth_state_refreshed_at)
+        if self.snapshot_path is not None:
+            self.snapshot_path = Path(self.snapshot_path)
+
+    # ── Atomic Transaction & Simulated Durable Persistence ───────────────────
+
+    def _capture_state_json(self) -> str:
+        return self.to_json()
+
+    def _restore_from_state_json(self, raw: str) -> None:
+        restored = self.from_json(raw)
+        self.auth_state_refreshed_at = restored.auth_state_refreshed_at
+        self.last_observed_ts = restored.last_observed_ts
+        self.revocation_epoch = restored.revocation_epoch
+        self.approval_epoch = restored.approval_epoch
+        self.global_lockdown = restored.global_lockdown
+        self.publication_frozen = restored.publication_frozen
+        self.revoked_principals = restored.revoked_principals
+        self.revoked_devices = restored.revoked_devices
+        self.issued_grants = restored.issued_grants
+        self.claims = restored.claims
+        self.consumed_grants = restored.consumed_grants
+        self.executed_grants = restored.executed_grants
+        self.consumed_single_use_grants = restored.consumed_single_use_grants
+        self.budget_approvals = restored.budget_approvals
+        self.safety_interlocks = restored.safety_interlocks
+        self.outstanding_orders = restored.outstanding_orders
+        self.revocation_deliveries = restored.revocation_deliveries
+        self.held_proposals = restored.held_proposals
+        self.workers = restored.workers
+        self.runs = restored.runs
+        self.receipts = restored.receipts
+        self.receipt_order = restored.receipt_order
+        self.receipt_seq = restored.receipt_seq
+        self.attempt_seq = restored.attempt_seq
+        self.claim_seq = restored.claim_seq
+        self.order_seq = restored.order_seq
+        self.degraded_persistence = restored.degraded_persistence
+        self.reconciliation_required = restored.reconciliation_required
+        self.pending_audit_reconciliation = restored.pending_audit_reconciliation
+
+    def commit_durable(self) -> None:
+        """Persist current store state durably or raise PersistenceWriteError."""
+        with self._lock:
+            if self.persistence_unavailable:
+                raise PersistenceWriteError("Simulated durable persistence is unavailable")
+            if self.fail_next_writes > 0:
+                self.fail_next_writes -= 1
+                raise PersistenceWriteError("Simulated durable write failure")
+            serialized = self.to_json()
+            if self.snapshot_path is not None:
+                self.snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+                tmp_path = self.snapshot_path.with_suffix(
+                    f"{self.snapshot_path.suffix}.tmp.{os.getpid()}.{threading.get_ident()}"
+                )
+                try:
+                    with tmp_path.open("w", encoding="utf-8") as fh:
+                        fh.write(serialized)
+                        fh.flush()
+                        os.fsync(fh.fileno())
+                    os.replace(tmp_path, self.snapshot_path)
+                except OSError as exc:
+                    if tmp_path.exists():
+                        try:
+                            tmp_path.unlink()
+                        except OSError:
+                            pass
+                    raise PersistenceWriteError(f"Durable snapshot write failed: {exc}") from exc
+            self._last_persisted_json = serialized
+
+    @contextmanager
+    def transaction(self, *, allow_local_on_failure: bool = False) -> Iterator[dict[str, Any]]:
+        """Execute an atomic read-modify-write transaction under the store lock.
+
+        On PersistenceWriteError:
+        - If `allow_local_on_failure=False`: rolls back all mutations cleanly,
+          sets `degraded_persistence=True` and `reconciliation_required=True`,
+          and raises PersistenceWriteError.
+        - If `allow_local_on_failure=True` (emergency restriction): retains local
+          restrictive state, marks `degraded_persistence=True` and
+          `reconciliation_required=True`, and records `tx_info["durable_ack"] = False`.
+        """
+        with self._lock:
+            before_json = self._capture_state_json()
+            tx_info: dict[str, Any] = {"durable_ack": True, "persistence_degraded": False}
+            try:
+                yield tx_info
+            except Exception:
+                self._restore_from_state_json(before_json)
+                raise
+
+            try:
+                self.commit_durable()
+            except PersistenceWriteError:
+                if allow_local_on_failure:
+                    self.degraded_persistence = True
+                    self.reconciliation_required = True
+                    tx_info["durable_ack"] = False
+                    tx_info["persistence_degraded"] = True
+                else:
+                    self._restore_from_state_json(before_json)
+                    self.degraded_persistence = True
+                    self.reconciliation_required = True
+                    raise
+
+    # ── Monotonic Sequence Helpers ───────────────────────────────────────────
+
+    def next_receipt_seq(self) -> int:
+        with self._lock:
+            self.receipt_seq += 1
+            return self.receipt_seq
+
+    def next_attempt_id(self, prefix: str = "att") -> str:
+        with self._lock:
+            self.attempt_seq += 1
+            return f"{prefix}-{self.attempt_seq:06d}"
+
+    def next_claim_id(self, request_id: str) -> str:
+        with self._lock:
+            self.claim_seq += 1
+            return f"claim-{self.claim_seq:06d}-{request_id}"
+
+    def next_order_id(self, worker_alias: str) -> str:
+        with self._lock:
+            self.order_seq += 1
+            return f"ord-{self.order_seq:06d}-{worker_alias}"
+
+    # ── Workers & Authoritative Records ──────────────────────────────────────
 
     def register_worker(self, worker: WorkerNode) -> None:
-        self.workers[worker.worker_alias] = worker
+        with self._lock:
+            if worker.last_auth_sync_ts == 0.0 and worker.connected:
+                worker.last_auth_sync_ts = self.auth_state_refreshed_at
+            self.workers[worker.worker_alias] = worker
 
-    def claim_grant_atomic(self, request_id: str, consumer_id: str, now_ts: float, target: str) -> bool:
-        """Atomically consume a single-use grant. Returns False if already consumed."""
-        if request_id in self.consumed_grants:
-            return False
-        self.consumed_grants[request_id] = {
-            "consumer_id": consumer_id,
-            "consumed_at": now_ts,
-            "target": target,
-        }
-        return True
+    def record_issued_grant(self, grant: Grant, *, dispatch_spec: dict[str, Any]) -> None:
+        with self._lock:
+            self.issued_grants[grant.request_id] = {
+                "grant": grant.to_dict(),
+                "dispatch_spec": dict(dispatch_spec),
+                "approval_epoch": grant.approval_epoch,
+                "invalidated": False,
+                "invalidated_reason": None,
+            }
 
-    def mark_grant_executed(self, request_id: str, worker_alias: str, now_ts: float) -> bool:
+    def get_issued_grant(self, request_id: str) -> Optional[dict[str, Any]]:
+        with self._lock:
+            return self.issued_grants.get(request_id)
+
+    def invalidate_grants_and_claims(
+        self,
+        *,
+        reason: str,
+        worker_alias: Optional[str] = None,
+        approved_device_id: Optional[str] = None,
+        all_ordinary: bool = False,
+    ) -> list[str]:
+        """Invalidate unexecuted ordinary grants and claims matching the filter."""
+        invalidated_ids: list[str] = []
+        with self._lock:
+            for req_id, entry in self.issued_grants.items():
+                if entry.get("invalidated"):
+                    continue
+                g = entry["grant"]
+                if g["action"] == "resume":
+                    # Only invalidate resume grants if their approving device was revoked.
+                    if approved_device_id and g["approved_device_id"] == approved_device_id:
+                        pass
+                    else:
+                        continue
+                if req_id in self.executed_grants:
+                    continue
+                matches = False
+                if all_ordinary and g["action"] in ("execute", "interact", "publish"):
+                    matches = True
+                elif worker_alias is not None and g["target"] == worker_alias:
+                    matches = True
+                elif approved_device_id is not None and g["approved_device_id"] == approved_device_id:
+                    matches = True
+                if matches:
+                    entry["invalidated"] = True
+                    entry["invalidated_reason"] = reason
+                    invalidated_ids.append(req_id)
+
+            for req_id, claim in self.claims.items():
+                if claim.state != "claimed":
+                    continue
+                matches = False
+                if all_ordinary:
+                    matches = True
+                elif worker_alias is not None and claim.target_worker == worker_alias:
+                    matches = True
+                elif req_id in invalidated_ids:
+                    matches = True
+                if matches:
+                    claim.state = "invalidated"
+                    claim.invalidated_reason = reason
+                    claim.reserved_resources = {}
+                    if req_id not in invalidated_ids:
+                        invalidated_ids.append(req_id)
+        return invalidated_ids
+
+    def claim_grant_atomic(
+        self,
+        request_id: str,
+        consumer_id: str,
+        now_ts: float,
+        target: str,
+        *,
+        claim_record: Optional[ClaimRecord] = None,
+    ) -> bool:
+        """Atomically consume a single-use grant and persist its Timire claim."""
+        with self._lock:
+            if request_id in self.consumed_grants or request_id in self.claims:
+                return False
+            self.consumed_grants[request_id] = {
+                "consumer_id": consumer_id,
+                "consumed_at": now_ts,
+                "target": target,
+                "claim_id": claim_record.claim_id if claim_record else None,
+            }
+            if claim_record is not None:
+                self.claims[request_id] = claim_record
+            return True
+
+    def mark_grant_executed(
+        self,
+        request_id: str,
+        worker_alias: str,
+        now_ts: float,
+        *,
+        claim_id: Optional[str] = None,
+        attempt_id: str = "",
+        run_id: Optional[str] = None,
+        approval_epoch: int = 1,
+    ) -> bool:
         """Record single execution of a grant on a worker. Returns False on replay."""
-        if request_id in self.executed_grants:
-            return False
-        self.executed_grants[request_id] = {
-            "worker_alias": worker_alias,
-            "executed_at": now_ts,
-        }
-        return True
+        with self._lock:
+            if request_id in self.executed_grants:
+                return False
+            self.executed_grants[request_id] = {
+                "worker_alias": worker_alias,
+                "executed_at": now_ts,
+                "claim_id": claim_id,
+                "attempt_id": attempt_id,
+                "run_id": run_id,
+                "approval_epoch": approval_epoch,
+            }
+            return True
+
+    def consume_single_use_grant(
+        self, request_id: str, action: str, actor_id: str, now_ts: float
+    ) -> bool:
+        """Atomically mark a non-execute single-use grant (resume/publish/interact/stop/export) used."""
+        with self._lock:
+            if request_id in self.consumed_single_use_grants:
+                return False
+            self.consumed_single_use_grants[request_id] = {
+                "action": action,
+                "actor_id": actor_id,
+                "used_at": now_ts,
+            }
+            return True
+
+    def add_outstanding_order(self, order: OutstandingOrder) -> None:
+        with self._lock:
+            self.outstanding_orders.setdefault(order.worker_alias, []).append(order)
+
+    def unreconciled_orders_for(self, worker_alias: str) -> list[OutstandingOrder]:
+        with self._lock:
+            return [
+                o for o in self.outstanding_orders.get(worker_alias, [])
+                if not o.reconciled
+            ]
 
     def record_receipt(self, receipt: Receipt) -> bool:
         """Store a receipt idempotently by receipt_id.
 
-        Returns True if newly inserted, False if duplicate. Preserves full
-        chronological history ordered by (occurrence_ts, receipt_id) even when
-        receipts arrive out of order.
+        - Identical redelivery (matching canonical content): returns False without
+          duplicating history.
+        - Conflicting content under an existing receipt_id: raises
+          `ReceiptConflictError` without overwriting existing history.
+        - New receipt: stores and returns True.
         """
-        if receipt.receipt_id in self.receipts:
-            return False
-        self.receipts[receipt.receipt_id] = receipt
-        self.receipt_order.append(receipt.receipt_id)
-        return True
+        with self._lock:
+            existing = self.receipts.get(receipt.receipt_id)
+            if existing is not None:
+                if existing.canonical_content() == receipt.canonical_content():
+                    return False
+                raise ReceiptConflictError(
+                    f"Conflicting receipt content for existing receipt_id={receipt.receipt_id}"
+                )
+            self.receipts[receipt.receipt_id] = receipt
+            self.receipt_order.append(receipt.receipt_id)
+            return True
 
     def chronological_receipts(self) -> list[Receipt]:
-        """Return all receipts sorted by occurrence timestamp, then receipt_id."""
-        return sorted(
-            self.receipts.values(),
-            key=lambda r: (r.occurrence_ts, r.receipt_id),
-        )
+        """Return all receipts ordered deterministically by (occurrence_ts, receipt_seq, receipt_id)."""
+        with self._lock:
+            return sorted(
+                self.receipts.values(),
+                key=lambda r: (r.occurrence_ts, r.receipt_seq, r.receipt_id),
+            )
 
-    def record_run_event(self, run_id: str, event_type: str, occurrence_ts: float) -> dict[str, Any]:
+    def record_run_event(
+        self,
+        run_id: str,
+        event_type: str,
+        occurrence_ts: float,
+        *,
+        grant_id: Optional[str] = None,
+        claim_id: Optional[str] = None,
+        attempt_id: Optional[str] = None,
+    ) -> dict[str, Any]:
         """Record a run lifecycle event while enforcing monotonic terminal state.
 
-        A late `started` event arriving after a `finished`, `stopped`, or `failed`
-        state is preserved in history but MUST NOT reopen the finished run.
+        A late `started` event arriving after a terminal state (`finished`,
+        `stopped`, `failed`, `cancelled`, `superseded`) is preserved in history
+        but MUST NOT reopen the finished run.
         """
         terminal_states = {"finished", "stopped", "failed", "cancelled", "superseded"}
-        run = self.runs.setdefault(
-            run_id,
-            {
-                "run_id": run_id,
-                "state": "pending",
-                "latest_ts": -1.0,
-                "events": [],
-            },
-        )
-        event = {"event_type": event_type, "occurrence_ts": occurrence_ts}
-        if event not in run["events"]:
-            run["events"].append(event)
-            run["events"].sort(key=lambda e: (e["occurrence_ts"], e["event_type"]))
+        with self._lock:
+            run = self.runs.setdefault(
+                run_id,
+                {
+                    "run_id": run_id,
+                    "state": "pending",
+                    "latest_ts": -1.0,
+                    "grant_id": grant_id,
+                    "claim_id": claim_id,
+                    "attempt_id": attempt_id,
+                    "events": [],
+                },
+            )
+            if grant_id and not run.get("grant_id"):
+                run["grant_id"] = grant_id
+            if claim_id and not run.get("claim_id"):
+                run["claim_id"] = claim_id
+            if attempt_id and not run.get("attempt_id"):
+                run["attempt_id"] = attempt_id
 
-        current_state = run["state"]
-        if current_state in terminal_states and event_type == "started":
-            # Never reopen a finished/terminal run on a late start event.
+            event = {"event_type": event_type, "occurrence_ts": occurrence_ts}
+            if event not in run["events"]:
+                run["events"].append(event)
+                run["events"].sort(key=lambda e: (e["occurrence_ts"], e["event_type"]))
+
+            current_state = run["state"]
+            if current_state in terminal_states and event_type == "started":
+                return run
+
+            if occurrence_ts >= run["latest_ts"] or event_type in terminal_states:
+                if current_state not in terminal_states or event_type in terminal_states:
+                    run["state"] = event_type
+                    run["latest_ts"] = max(run["latest_ts"], occurrence_ts)
             return run
 
-        if occurrence_ts >= run["latest_ts"] or event_type in terminal_states:
-            if current_state not in terminal_states or event_type in terminal_states:
-                run["state"] = event_type
-                run["latest_ts"] = max(run["latest_ts"], occurrence_ts)
-        return run
+    def verify_start_lineage(self) -> tuple[bool, list[str]]:
+        """Verify that every recorded start joins to exactly one matching, earlier approval and claim."""
+        errors: list[str] = []
+        with self._lock:
+            for req_id, exec_rec in self.executed_grants.items():
+                grant_entry = self.issued_grants.get(req_id)
+                claim = self.claims.get(req_id)
+                if grant_entry is None:
+                    errors.append(f"start {req_id} has no authoritative approval")
+                    continue
+                if claim is None:
+                    errors.append(f"start {req_id} has no authoritative Timire claim")
+                    continue
+                g = grant_entry["grant"]
+                if claim.claim_id != exec_rec.get("claim_id"):
+                    errors.append(f"start {req_id} claim_id mismatch")
+                if claim.state != "started":
+                    errors.append(f"start {req_id} claim state is {claim.state!r}, expected 'started'")
+                if claim.grant_binding_digest != g["binding_digest"]:
+                    errors.append(f"start {req_id} claim digest mismatch")
+                if claim.target_worker != exec_rec["worker_alias"] or g["target"] != exec_rec["worker_alias"]:
+                    errors.append(f"start {req_id} target worker mismatch")
+                if claim.approval_epoch != g["approval_epoch"]:
+                    errors.append(f"start {req_id} approval_epoch mismatch")
+                if not (g["issued_at"] <= claim.claimed_at <= exec_rec["executed_at"]):
+                    errors.append(f"start {req_id} non-monotonic timestamps")
+        return len(errors) == 0, errors
+
+    # ── Serialization ────────────────────────────────────────────────────────
 
     def to_json(self) -> str:
-        """Serialize durable state to JSON (simulating disk/SQLite persistence)."""
-        payload = {
-            "auth_state_refreshed_at": self.auth_state_refreshed_at,
-            "revocation_epoch": self.revocation_epoch,
-            "global_lockdown": self.global_lockdown,
-            "publication_frozen": self.publication_frozen,
-            "revoked_principals": sorted(self.revoked_principals),
-            "revoked_devices": sorted(self.revoked_devices),
-            "consumed_grants": self.consumed_grants,
-            "executed_grants": self.executed_grants,
-            "held_proposals": self.held_proposals,
-            "workers": {k: v.to_dict() for k, v in self.workers.items()},
-            "runs": self.runs,
-            "receipts": {k: v.to_dict() for k, v in self.receipts.items()},
-            "receipt_order": list(self.receipt_order),
-        }
-        return json.dumps(payload, sort_keys=True)
+        """Serialize durable state to canonical JSON."""
+        with self._lock:
+            payload = {
+                "auth_state_refreshed_at": self.auth_state_refreshed_at,
+                "last_observed_ts": self.last_observed_ts,
+                "revocation_epoch": self.revocation_epoch,
+                "approval_epoch": self.approval_epoch,
+                "global_lockdown": self.global_lockdown,
+                "publication_frozen": self.publication_frozen,
+                "revoked_principals": sorted(self.revoked_principals),
+                "revoked_devices": sorted(self.revoked_devices),
+                "issued_grants": self.issued_grants,
+                "claims": {k: v.to_dict() for k, v in self.claims.items()},
+                "consumed_grants": self.consumed_grants,
+                "executed_grants": self.executed_grants,
+                "consumed_single_use_grants": self.consumed_single_use_grants,
+                "budget_approvals": {k: v.to_dict() for k, v in self.budget_approvals.items()},
+                "safety_interlocks": {k: v.to_dict() for k, v in self.safety_interlocks.items()},
+                "outstanding_orders": {
+                    k: [o.to_dict() for o in v] for k, v in self.outstanding_orders.items()
+                },
+                "revocation_deliveries": self.revocation_deliveries,
+                "held_proposals": self.held_proposals,
+                "workers": {k: v.to_dict() for k, v in self.workers.items()},
+                "runs": self.runs,
+                "receipts": {k: v.to_dict() for k, v in self.receipts.items()},
+                "receipt_order": list(self.receipt_order),
+                "receipt_seq": self.receipt_seq,
+                "attempt_seq": self.attempt_seq,
+                "claim_seq": self.claim_seq,
+                "order_seq": self.order_seq,
+                "degraded_persistence": self.degraded_persistence,
+                "reconciliation_required": self.reconciliation_required,
+                "pending_audit_reconciliation": list(self.pending_audit_reconciliation),
+            }
+            return json.dumps(payload, sort_keys=True)
 
     @classmethod
-    def from_json(cls, raw: str) -> "DurablePolicyStore":
+    def from_json(
+        cls, raw: str, *, snapshot_path: Optional[Path] = None
+    ) -> "DurablePolicyStore":
         """Restore durable state from a serialized JSON snapshot."""
         data = json.loads(raw)
-        store = cls(
+        return cls(
             auth_state_refreshed_at=float(data["auth_state_refreshed_at"]),
+            last_observed_ts=float(
+                data.get("last_observed_ts", data["auth_state_refreshed_at"])
+            ),
             revocation_epoch=int(data["revocation_epoch"]),
+            approval_epoch=int(data.get("approval_epoch", 1)),
             global_lockdown=bool(data["global_lockdown"]),
             publication_frozen=bool(data["publication_frozen"]),
             revoked_principals=set(data.get("revoked_principals", [])),
             revoked_devices=set(data.get("revoked_devices", [])),
+            issued_grants=dict(data.get("issued_grants", {})),
+            claims={
+                k: ClaimRecord.from_dict(v)
+                for k, v in data.get("claims", {}).items()
+            },
             consumed_grants=dict(data.get("consumed_grants", {})),
             executed_grants=dict(data.get("executed_grants", {})),
+            consumed_single_use_grants=dict(data.get("consumed_single_use_grants", {})),
+            budget_approvals={
+                k: BudgetApproval.from_dict(v)
+                for k, v in data.get("budget_approvals", {}).items()
+            },
+            safety_interlocks={
+                k: SafetyInterlockPolicy.from_dict(v)
+                for k, v in data.get("safety_interlocks", {}).items()
+            },
+            outstanding_orders={
+                k: [OutstandingOrder.from_dict(item) for item in v]
+                for k, v in data.get("outstanding_orders", {}).items()
+            },
+            revocation_deliveries=dict(data.get("revocation_deliveries", {})),
             held_proposals=dict(data.get("held_proposals", {})),
             workers={
                 k: WorkerNode.from_dict(v)
@@ -151,9 +550,19 @@ class DurablePolicyStore:
                 for k, v in data.get("receipts", {}).items()
             },
             receipt_order=list(data.get("receipt_order", [])),
+            receipt_seq=int(data.get("receipt_seq", 0)),
+            attempt_seq=int(data.get("attempt_seq", 0)),
+            claim_seq=int(data.get("claim_seq", 0)),
+            order_seq=int(data.get("order_seq", 0)),
+            degraded_persistence=bool(data.get("degraded_persistence", False)),
+            reconciliation_required=bool(data.get("reconciliation_required", False)),
+            pending_audit_reconciliation=list(data.get("pending_audit_reconciliation", [])),
+            snapshot_path=snapshot_path,
         )
-        return store
 
     def simulate_restart(self) -> "DurablePolicyStore":
-        """Round-trip through JSON to simulate a full process restart."""
-        return self.from_json(self.to_json())
+        """Round-trip through JSON (or snapshot_path if persisted) to simulate a full process restart."""
+        if self.snapshot_path is not None and self.snapshot_path.exists():
+            raw = self.snapshot_path.read_text(encoding="utf-8")
+            return self.from_json(raw, snapshot_path=self.snapshot_path)
+        return self.from_json(self.to_json(), snapshot_path=self.snapshot_path)

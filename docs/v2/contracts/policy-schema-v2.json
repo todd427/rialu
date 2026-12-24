@@ -1,14 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://rialu.example/schemas/policy-v2.schema.json",
-  "title": "Rialu v2.0 Authority Policy Contract",
-  "description": "Machine-readable schema for the Rialu v2.0 role-action authority matrix, freshness limits, grant bindings, emergency precedence, and receipt requirements.",
+  "title": "Rialu v2.0 Authority Policy Contract (R1)",
+  "description": "Machine-readable Draft 2020-12 schema for the Rialu v2.0 R1 role-action authority matrix, dispatch/claim contract, revised freshness and resource limits, scoped emergency recovery, safety interlocks, and audit receipt requirements.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema_version",
     "policy_id",
+    "policy_revision",
     "status",
+    "compatibility",
     "default_decision",
     "deny_unspecified_actions",
     "deny_cross_project",
@@ -17,31 +19,71 @@
     "trust_surfaces",
     "non_authority_signals",
     "freshness_and_revocation",
+    "dispatch_contract",
     "required_grant_bindings",
     "resource_ceilings",
     "emergency_actions",
     "emergency_precedence",
+    "recovery_scopes",
+    "safety_interlock_contract",
     "publication_controls",
     "conflict_rules",
     "receipt_requirements",
     "matrix"
   ],
   "properties": {
-    "schema_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
-    "policy_id": { "type": "string", "minLength": 1 },
-    "status": { "type": "string", "enum": ["proposed-for-owner-review", "accepted", "superseded"] },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^2\\.1\\.[0-9]+$"
+    },
+    "policy_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "policy_revision": {
+      "type": "string",
+      "const": "RIALU-000-R1"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["proposed-for-owner-review", "accepted", "superseded"]
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "supported_schema_major_minor",
+        "supersedes_schema_version",
+        "backward_compatible_with_v2_0",
+        "reject_incompatible_policy_data",
+        "breaking_changes"
+      ],
+      "properties": {
+        "supported_schema_major_minor": { "type": "string", "const": "2.1" },
+        "supersedes_schema_version": { "type": "string", "const": "2.0.0" },
+        "backward_compatible_with_v2_0": { "type": "boolean", "const": false },
+        "reject_incompatible_policy_data": { "type": "boolean", "const": true },
+        "breaking_changes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "default_decision": { "type": "string", "const": "deny" },
     "deny_unspecified_actions": { "type": "boolean", "const": true },
     "deny_cross_project": { "type": "boolean", "const": true },
     "roles": {
       "type": "array",
       "minItems": 8,
+      "maxItems": 8,
       "uniqueItems": true,
       "items": { "type": "string", "minLength": 1 }
     },
     "actions": {
       "type": "array",
       "minItems": 13,
+      "maxItems": 13,
       "uniqueItems": true,
       "items": { "type": "string", "minLength": 1 }
     },
@@ -67,57 +109,103 @@
     },
     "non_authority_signals": {
       "type": "array",
-      "minItems": 6,
+      "minItems": 7,
       "uniqueItems": true,
-      "items": { "type": "string" }
+      "items": { "type": "string", "minLength": 1 }
     },
     "freshness_and_revocation": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "max_auth_staleness_seconds",
-        "revocation_lag_sla_seconds",
+        "revocation_propagation_target_seconds",
         "max_grant_ttl_seconds",
         "max_interact_ttl_seconds",
         "telemetry_stale_after_seconds",
+        "capacity_stale_after_seconds",
+        "auth_freshness_interval_semantics",
+        "grant_validity_interval_semantics",
+        "deny_at_grant_expiry",
         "fail_closed_on_stale_auth",
+        "fail_closed_on_clock_rollback",
         "preserve_running_jobs_on_accidental_disconnect",
-        "quarantine_reconnecting_worker_under_lockdown"
+        "quarantine_reconnecting_worker_under_lockdown",
+        "reconcile_outstanding_orders_on_reconnect",
+        "live_sla_claimed"
       ],
       "properties": {
-        "max_auth_staleness_seconds": { "type": "integer", "minimum": 1 },
-        "revocation_lag_sla_seconds": { "type": "integer", "minimum": 1 },
-        "max_grant_ttl_seconds": { "type": "integer", "minimum": 1 },
-        "max_interact_ttl_seconds": { "type": "integer", "minimum": 1 },
+        "max_auth_staleness_seconds": { "type": "integer", "const": 60 },
+        "revocation_propagation_target_seconds": { "type": "integer", "const": 30 },
+        "max_grant_ttl_seconds": { "type": "integer", "const": 900 },
+        "max_interact_ttl_seconds": { "type": "integer", "const": 900 },
         "telemetry_stale_after_seconds": { "type": "integer", "minimum": 1 },
+        "capacity_stale_after_seconds": { "type": "integer", "minimum": 1 },
+        "auth_freshness_interval_semantics": {
+          "type": "string",
+          "const": "closed_0_to_max_seconds"
+        },
+        "grant_validity_interval_semantics": {
+          "type": "string",
+          "const": "half_open_issued_inclusive_expiry_exclusive"
+        },
+        "deny_at_grant_expiry": { "type": "boolean", "const": true },
         "fail_closed_on_stale_auth": { "type": "boolean", "const": true },
+        "fail_closed_on_clock_rollback": { "type": "boolean", "const": true },
         "preserve_running_jobs_on_accidental_disconnect": { "type": "boolean", "const": true },
-        "quarantine_reconnecting_worker_under_lockdown": { "type": "boolean", "const": true }
+        "quarantine_reconnecting_worker_under_lockdown": { "type": "boolean", "const": true },
+        "reconcile_outstanding_orders_on_reconnect": { "type": "boolean", "const": true },
+        "live_sla_claimed": { "type": "boolean", "const": false }
+      }
+    },
+    "dispatch_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "require_timire_claim_before_execute",
+        "require_trusted_local_authority_for_grant",
+        "require_trusted_local_authority_for_claim",
+        "require_worker_identity_binding",
+        "require_authoritative_dispatch_payload",
+        "allow_direct_execution_shortcut",
+        "allow_caller_claim_flag_substitution",
+        "max_claims_per_grant",
+        "max_starts_per_grant"
+      ],
+      "properties": {
+        "require_timire_claim_before_execute": { "type": "boolean", "const": true },
+        "require_trusted_local_authority_for_grant": { "type": "boolean", "const": true },
+        "require_trusted_local_authority_for_claim": { "type": "boolean", "const": true },
+        "require_worker_identity_binding": { "type": "boolean", "const": true },
+        "require_authoritative_dispatch_payload": { "type": "boolean", "const": true },
+        "allow_direct_execution_shortcut": { "type": "boolean", "const": false },
+        "allow_caller_claim_flag_substitution": { "type": "boolean", "const": false },
+        "max_claims_per_grant": { "type": "integer", "const": 1 },
+        "max_starts_per_grant": { "type": "integer", "const": 1 }
       }
     },
     "required_grant_bindings": {
       "type": "array",
-      "minItems": 10,
+      "minItems": 13,
       "uniqueItems": true,
-      "items": { "type": "string" }
+      "items": { "type": "string", "minLength": 1 }
     },
     "resource_ceilings": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "max_runtime_seconds",
-        "max_cost_eur",
+        "default_cost_eur",
+        "require_explicit_budget_approval_above_eur",
         "max_gpus",
-        "max_cpu_cores",
-        "max_memory_gb",
+        "enforce_machine_capacity_profile",
         "allow_arbitrary_shell"
       ],
       "properties": {
-        "max_runtime_seconds": { "type": "integer", "minimum": 1 },
-        "max_cost_eur": { "type": "number", "exclusiveMinimum": 0 },
-        "max_gpus": { "type": "integer", "minimum": 0 },
-        "max_cpu_cores": { "type": "integer", "minimum": 1 },
-        "max_memory_gb": { "type": "integer", "minimum": 1 },
+        "max_runtime_seconds": { "type": "integer", "const": 259200 },
+        "default_cost_eur": { "type": "number", "const": 0.0 },
+        "require_explicit_budget_approval_above_eur": { "type": "number", "const": 0.0 },
+        "max_gpus": { "type": "integer", "const": 2 },
+        "enforce_machine_capacity_profile": { "type": "boolean", "const": true },
         "allow_arbitrary_shell": { "type": "boolean", "const": false }
       }
     },
@@ -137,7 +225,8 @@
         "requires_per_worker_ack",
         "unreachable_reported_as_unconfirmed",
         "durable_across_restart",
-        "requires_separate_authorised_resume"
+        "requires_separate_authorised_resume",
+        "preserve_outstanding_orders_across_restart"
       ],
       "properties": {
         "preempts_ordinary_dispatch": { "type": "boolean", "const": true },
@@ -146,7 +235,55 @@
         "requires_per_worker_ack": { "type": "boolean", "const": true },
         "unreachable_reported_as_unconfirmed": { "type": "boolean", "const": true },
         "durable_across_restart": { "type": "boolean", "const": true },
-        "requires_separate_authorised_resume": { "type": "boolean", "const": true }
+        "requires_separate_authorised_resume": { "type": "boolean", "const": true },
+        "preserve_outstanding_orders_across_restart": { "type": "boolean", "const": true }
+      }
+    },
+    "recovery_scopes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowed_scopes",
+        "require_single_use_grant_per_scope",
+        "allow_caller_flag_scope_widening",
+        "invalidate_pre_emergency_approvals_and_claims",
+        "block_ordinary_approval_during_lockdown"
+      ],
+      "properties": {
+        "allowed_scopes": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "worker_resume",
+              "fleet_lockdown_release",
+              "publication_unfreeze"
+            ]
+          }
+        },
+        "require_single_use_grant_per_scope": { "type": "boolean", "const": true },
+        "allow_caller_flag_scope_widening": { "type": "boolean", "const": false },
+        "invalidate_pre_emergency_approvals_and_claims": { "type": "boolean", "const": true },
+        "block_ordinary_approval_during_lockdown": { "type": "boolean", "const": true }
+      }
+    },
+    "safety_interlock_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "require_pre_approved_policy",
+        "halt_on_unknown_telemetry",
+        "halt_on_stale_telemetry",
+        "real_hardware_thresholds_selected"
+      ],
+      "properties": {
+        "require_pre_approved_policy": { "type": "boolean", "const": true },
+        "halt_on_unknown_telemetry": { "type": "boolean", "const": false },
+        "halt_on_stale_telemetry": { "type": "boolean", "const": false },
+        "real_hardware_thresholds_selected": { "type": "boolean", "const": false }
       }
     },
     "publication_controls": {
@@ -157,14 +294,16 @@
         "requires_owner_extract_approval",
         "requires_publication_reviewer_role",
         "must_check_publication_freeze",
-        "automatic_public_feed_allowed"
+        "automatic_public_feed_allowed",
+        "unfreeze_authorises_publication"
       ],
       "properties": {
         "requires_immutable_extract": { "type": "boolean", "const": true },
         "requires_owner_extract_approval": { "type": "boolean", "const": true },
         "requires_publication_reviewer_role": { "type": "boolean", "const": true },
         "must_check_publication_freeze": { "type": "boolean", "const": true },
-        "automatic_public_feed_allowed": { "type": "boolean", "const": false }
+        "automatic_public_feed_allowed": { "type": "boolean", "const": false },
+        "unfreeze_authorises_publication": { "type": "boolean", "const": false }
       }
     },
     "conflict_rules": {
@@ -192,10 +331,18 @@
       "additionalProperties": false,
       "required": [
         "required_fields",
+        "public_evidence_allowlist",
         "forbidden_content_keys",
+        "redaction_sentinel",
         "survive_hosted_loss",
         "deduplicate_by_receipt_id",
-        "preserve_out_of_order_history"
+        "reject_conflicting_receipt_id",
+        "preserve_out_of_order_history",
+        "deterministic_equal_timestamp_ordering",
+        "avoid_provisional_success_receipts",
+        "block_authority_increase_on_persistence_failure",
+        "allow_local_emergency_on_persistence_failure",
+        "require_reconciliation_after_degraded_persistence"
       ],
       "properties": {
         "required_fields": {
@@ -204,15 +351,28 @@
           "uniqueItems": true,
           "items": { "type": "string" }
         },
+        "public_evidence_allowlist": {
+          "type": "array",
+          "minItems": 5,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
         "forbidden_content_keys": {
           "type": "array",
           "minItems": 5,
           "uniqueItems": true,
           "items": { "type": "string" }
         },
+        "redaction_sentinel": { "type": "string", "minLength": 1 },
         "survive_hosted_loss": { "type": "boolean", "const": true },
         "deduplicate_by_receipt_id": { "type": "boolean", "const": true },
-        "preserve_out_of_order_history": { "type": "boolean", "const": true }
+        "reject_conflicting_receipt_id": { "type": "boolean", "const": true },
+        "preserve_out_of_order_history": { "type": "boolean", "const": true },
+        "deterministic_equal_timestamp_ordering": { "type": "boolean", "const": true },
+        "avoid_provisional_success_receipts": { "type": "boolean", "const": true },
+        "block_authority_increase_on_persistence_failure": { "type": "boolean", "const": true },
+        "allow_local_emergency_on_persistence_failure": { "type": "boolean", "const": true },
+        "require_reconciliation_after_degraded_persistence": { "type": "boolean", "const": true }
       }
     },
     "matrix": {
@@ -234,6 +394,7 @@
             "requires_separate_device_auth": { "type": "boolean" },
             "requires_project_scope": { "type": "boolean" },
             "requires_grant": { "type": "boolean" },
+            "requires_timire_claim": { "type": "boolean" },
             "requires_fresh_auth_state": { "type": "boolean" },
             "notes": { "type": "string" }
           }

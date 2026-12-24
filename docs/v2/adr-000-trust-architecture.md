@@ -1,9 +1,9 @@
 # Rialú v2.0 — Architecture Decision Record (ADR-000)
 
-**Brief:** RIALU-000 (Gate G4)
-**Status:** Proposed — Pending Owner Review
-**Date:** 2026-12-22
-**Policy Contract:** [docs/v2/contracts/policy-v2.json](contracts/policy-v2.json)
+**Brief:** RIALU-000 (Gate G4) · Revised by RIALU-000-R1
+**Status:** Proposed — Pending Owner Review (Original RIALU-000 engineering pass `3439ae5c` was reviewed as `PARTIAL`; R1 carries ADR-001 through ADR-006 forward with revised offline contract defaults and hardening.)
+**Date:** 2026-12-22 (R1 revision 2026-12-24)
+**Policy Contract:** [docs/v2/contracts/policy-v2.json](contracts/policy-v2.json) (`schema_version: 2.1.0`)
 
 This ADR records the foundational architectural and security boundary decisions proposed in RIALU-000. **Owner acceptance of this ADR precedes implementation of privileged boundaries in downstream briefs.**
 
@@ -39,17 +39,19 @@ This ADR records the foundational architectural and security boundary decisions 
 
 - **Status:** Proposed — Pending Owner Review
 - **Context:** Approving an abstract "run job" action allows time-of-check-to-time-of-use (TOCTOU) tampering where a compromised hosted UI, assistant, or modified branch alters the commit, target host, tool, or cost limit after owner approval.
-- **Decision:** Every execution approval mints a short-lived, single-use `Grant` bound to all 12 fields (`request_id`, `action`, `project_id`, `subject_id`, `brief_revision`, `repository`, `commit`, `target`, `tool`, `limits`, `allowed_resources`, `expires_at`). Any material edit invalidates approval. Verification occurs in two phases: atomic consumption at Timire (`consume`) and independent pre-launch re-verification at the target worker (`execute`). Arbitrary shell parameters from proposals are prohibited (`allow_arbitrary_shell = false`).
+- **Decision:** Every execution approval mints a short-lived, single-use `Grant` bound to all 13 required fields (`request_id`, `action`, `project_id`, `subject_id`, `brief_revision`, `repository`, `commit`, `target`, `tool`, `limits`, `allowed_resources`, `expires_at`, `approval_epoch`, plus `budget_approval_id` for any positive spend and `recovery_scope` for recovery). Any material edit (including proposal `action` or `target`) invalidates approval. Verification occurs in two strict, non-bypassable phases: atomic consumption at Timire (`consume`) persisting an authoritative `ClaimRecord` with resource reservation, followed by independent pre-launch re-verification at the target worker (`execute`) requiring that matching persisted claim, explicit worker identity mapping, and fresh capacity profile. Direct worker execution shortcuts and caller-supplied claim flags are prohibited. Arbitrary shell parameters remain prohibited (`allow_arbitrary_shell = false`).
 - **Alternatives Considered:**
   1. *Reusable project-wide execution tokens:* Rejected — enables replay, competing-consumer double dispatch, and silent cost/scope escalation.
-  2. *Scheduler-only verification:* Rejected — fails if scheduler state is tampered with or out of sync with worker revocation/quarantine state.
-- **Consequences:** Retries require explicit new run attempts and fresh owner grants. Proposals always arrive `held`.
-- **Owner Judgement Needed:** Review and approve or adjust the proposed default policy ceilings in `docs/v2/contracts/policy-v2.json`:
-  - `max_auth_staleness_seconds`: `300` (5 min)
-  - `revocation_lag_sla_seconds`: `60` (1 min)
-  - `max_grant_ttl_seconds`: `1800` (30 min)
-  - `max_interact_ttl_seconds`: `900` (15 min)
-  - `max_runtime_seconds`: `14400` (4 hr), `max_cost_eur`: `25.0`, `max_gpus`: `2`, `max_cpu_cores`: `32`, `max_memory_gb`: `128`.
+  2. *Scheduler-only verification or optional worker claim check:* Rejected (R1 finding) — allowed direct worker execution to bypass Timire with zero linked claims.
+- **Consequences:** Retries require explicit new run attempts and fresh owner grants. Proposals always arrive `held`. Every recorded start joins to exactly one matching, earlier approval and one matching, earlier Timire claim.
+- **Owner Judgement Needed:** Review and approve or adjust the revised R1 offline policy defaults in `docs/v2/contracts/policy-v2.json`:
+  - `max_auth_staleness_seconds`: `60` (1 min, closed `[0, 60]`; rollback fails closed)
+  - `revocation_propagation_target_seconds`: `30` (propagation target only; no live SLA claimed)
+  - `max_grant_ttl_seconds`: `900` (15 min, half-open `[issued_at, expires_at)` — denies at expiry)
+  - `max_interact_ttl_seconds`: `900` (15 min, private-only, single-use)
+  - `max_runtime_seconds`: `259200` (72 hours; short launch window never terminates an already-running job)
+  - `default_cost_eur`: `0.0` EUR (any positive simulated spend requires an independently approved scoped `BudgetApproval`)
+  - `max_gpus`: `2` per machine (bounded by current approved available capacity); CPU and memory bounded by machine-specific approved ceilings and current available capacity, whichever is lower.
 
 ---
 
@@ -71,15 +73,16 @@ This ADR records the foundational architectural and security boundary decisions 
 - **Status:** Proposed — Pending Owner Review
 - **Context:** Intermittent connectivity (particularly on a travelling laptop or during an overlay/coordinator outage) must not cause silent insecurity OR needless destruction of long-running experiments.
 - **Decision:**
-  1. **Accidental disconnect preserves already-running jobs** unless an approved local safety interlock or explicit emergency stop terminates them.
-  2. **Uncertain or stale authority (`> 300s`) denies all new work** (fail closed).
-  3. **Restrictive states (revocations, quarantine, lockdown, publication freeze, consumed grants) persist durably across restarts.**
-  4. **Any worker reconnecting during lockdown enters `quarantined` state before accepting new work** and requires a separate, explicitly authorised `resume` grant from a non-revoked owner device with fresh auth state.
+  1. **Accidental disconnect preserves already-running jobs** unless an explicit emergency stop or an applicable pre-approved local safety interlock policy terminates them. Unknown or stale telemetry never halts a job.
+  2. **Uncertain, stale (`> 60s`), or rolled-back authority denies all new work** (fail closed).
+  3. **Restrictive states (revocations, quarantine, lockdown, publication freeze, consumed grants, outstanding emergency orders) persist durably across restarts.**
+  4. **Outstanding emergency orders are persisted per disconnected worker and reconciled on reconnection before accepting work — even if fleet lockdown has since been lifted.**
+  5. **Distinct, explicitly bound single-use recovery scopes (`worker_resume`, `fleet_lockdown_release`, `publication_unfreeze`) prevent scope widening.** Caller flags (such as `clear_global_lockdown=True` on worker resume) are rejected. Pre-emergency approvals and claims are invalidated, ordinary approvals during lockdown are blocked, and post-recovery work requires a fresh approval, fresh Timire claim, and worker recheck.
 - **Alternatives Considered:**
-  1. *Kill running jobs on heartbeat/connection loss:* Rejected — breaks long-running experiments on transient network blips and violates RIALU-000 G1.
-  2. *Auto-resume workers on reconnect:* Rejected — allows a partitioned worker to miss an emergency stop/lockdown and silently execute new jobs upon reconnecting.
-- **Consequences:** Operators must perform an explicit `resume` step after lockdown/quarantine before a reconnected worker accepts new work.
-- **Owner Judgement Needed:** Confirm whether any specific local safety interlocks (e.g., thermal dwell threshold or spend-rate ceiling) should be pre-authorised to stop running jobs autonomously during disconnect, and what thresholds apply.
+  1. *Kill running jobs on heartbeat/connection loss:* Rejected — breaks long-running experiments on transient network blips and violates RIALU-000 G1 / R1 G4.
+  2. *Auto-resume workers on reconnect or allow one flag to clear both worker quarantine and fleet lockdown:* Rejected (R1 finding) — conflates recovery scopes and risks silently reopening a worker that missed an emergency order.
+- **Consequences:** Operators execute explicit scoped recovery steps in either order (`worker_resume` and `fleet_lockdown_release` independently) and mint fresh approvals for post-recovery runs.
+- **Owner Judgement Needed:** Confirm real hardware safety interlock thresholds (e.g., thermal dwell or spend-rate cutoffs) separately prior to live deployment — RIALU-000-R1 models only synthetic dimensionless telemetry and selects no real thermal thresholds.
 
 ---
 
@@ -92,3 +95,15 @@ This ADR records the foundational architectural and security boundary decisions 
   1. *Allow hosted Rialú or owner dashboard button to push directly to public showcase:* Rejected — a compromised hosted UI or accidental click could leak private material and bypass freeze checks.
 - **Consequences:** Public release always requires an immutable artifact hash, explicit owner extract approval, an unfrozen publication state, and execution by the isolated publisher boundary.
 - **Owner Judgement Needed:** Confirm the target artifact packaging format (e.g., signed Markdown/JSON bundle + SHA-256 manifest) for the future separate publisher integration in RIALU-007/008.
+
+---
+
+## ADR-007 (R1 Addendum): Durable Audit Continuity, Degraded Persistence, and In-Process Concurrency Boundary
+
+- **Status:** Proposed — Pending Owner Review (added in RIALU-000-R1)
+- **Context:** Owner review of RIALU-000 (`3439ae5c`, review verdict `PARTIAL`) identified three gaps in the offline model: (a) recreating `PolicyEvaluator` from a snapshot reset an in-memory receipt sequence counter, causing receipt-ID collisions that silently dropped subsequent denials on the same `request_id`; (b) failed approvals emitted provisional `allow` receipts before failing TTL checks; and (c) competing-consumer tests ran sequentially on one thread rather than exercising real concurrent contention.
+- **Decision:**
+  1. Persist monotonic `receipt_seq`, `attempt_seq`, `claim_seq`, and `order_seq` inside `DurablePolicyStore` so evaluator recreation and restarts preserve every distinct decision with deterministic equal-timestamp ordering `(occurrence_ts, receipt_seq, receipt_id)`. Reject conflicting content under an existing `receipt_id` (`ReceiptConflictError`).
+  2. Validate all approval invariants prior to emitting a single authoritative receipt matching the final decision (zero provisional success receipts).
+  3. Guard all atomic store transactions with standard-library `threading.RLock` and snapshot rollback. On simulated durable write failure: roll back and block authority-increasing actions (preventing starts), while still enforcing local emergency restrictions, withholding durable acknowledgement (`durable_ack = false`), and requiring explicit owner reconciliation (`reconcile_persistence`) before reopening dispatch.
+- **Explicit Simulation Limits:** The offline persistence and concurrency model exercises **in-process multi-threaded contention** over one shared `DurablePolicyStore` and JSON snapshot/temp-file replacement. It does **not** prove distributed consensus, multi-host locking, or OS/power-loss filesystem crash durability (deferred to RIALU-008/010 live qualification).

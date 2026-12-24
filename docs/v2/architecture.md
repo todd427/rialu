@@ -1,9 +1,9 @@
 # Rialú v2.0 — System Architecture
 
-**Brief:** RIALU-000 (Gate G1)
+**Brief:** RIALU-000 (Gate G1) · Revised by RIALU-000-R1
 **Status:** Proposed — Pending Owner Review
 **Base PRD:** [docs/rialu-prd-v2.md](../rialu-prd-v2.md)
-**Policy Contract:** [docs/v2/contracts/policy-v2.json](contracts/policy-v2.json)
+**Policy Contract:** [docs/v2/contracts/policy-v2.json](contracts/policy-v2.json) (`schema_version: 2.1.0`)
 
 ---
 
@@ -137,13 +137,13 @@ sequenceDiagram
     Priv->>Owner: Display exact bound fields (repo, commit, target, tool, limits, expiry)
     Owner->>Priv: Confirm approval -> mint single-use bound Grant (request_id)
 
-    Sched->>Priv: Atomically consume Grant (claim single-use request_id)
-    Priv-->>Sched: Claim accepted (competing consumers denied)
-    Sched->>Worker: Dispatch job with bound Grant
+    Sched->>Priv: Atomically consume Grant -> persist authoritative Timire Claim + resource reservation
+    Priv-->>Sched: ClaimRecord persisted (competing consumers denied atomically)
+    Sched->>Worker: Dispatch immutable spec with bound Grant & Claim reference
 
-    Worker->>Worker: Pre-launch recheck (grant binding, expiry, auth freshness, quarantine, limits)
-    Worker->>Worker: Execute bounded run attempt in isolated worktree
-    Worker->>Priv: Return worker-attested evidence & sanitised Receipt
+    Worker->>Worker: Pre-launch recheck (persisted Timire Claim, identity map, bindings, expiry, 60s auth freshness, capacity without double-count, quarantine)
+    Worker->>Worker: Atomically commit start, claim->started transition, run event & receipt (rollback on write failure)
+    Worker->>Priv: Return worker-attested evidence & sanitised Receipt (allowlisted public evidence)
     Priv-->>Priv: Record receipt idempotently; preserve scientific vs engineering status
     Priv->>Hosted: Project sanitised status update (no secrets/raw transcripts)
 
@@ -178,17 +178,18 @@ sequenceDiagram
 
     Owner->>WGamma: Direct Emergency STOP + Lockdown (User + Device Auth)
     WGamma--xOwner: Connection unavailable
-    Owner->>Priv: Record TARGET_UNREACHABLE (confirmed=false, explicit uncertainty)
+    Owner->>Priv: Record TARGET_UNREACHABLE (confirmed=false) & persist OutstandingOrder across restarts
 
-    Note over WAlpha,WGamma: Process restart occurs; durable restrictive state persists
-    WGamma->>Priv: Late reconnect observed while global_lockdown=true
-    WGamma->>WGamma: Enter durable QUARANTINED state BEFORE accepting new work
-    WGamma--xWGamma: Deny new execution (LOCKDOWN_ACTIVE / WORKER_QUARANTINED, 0 side effects)
+    Note over WAlpha,WGamma: Process restart occurs; durable restrictive state & OutstandingOrder persist
+    Note over OwnerDesk,Priv: Even if fleet_lockdown_release runs first, WGamma's OutstandingOrder remains pending
+    WGamma->>Priv: Late reconnect observed -> reconcile OutstandingOrder BEFORE accepting work
+    WGamma->>WGamma: Stop missed job, enter durable QUARANTINED state & emit reconciliation receipt
+    WGamma--xWGamma: Deny pre-emergency & lockdown work (0 side effects)
 
-    Note over OwnerDesk,Priv: Separate explicit recovery from non-revoked enrolled device
-    OwnerDesk->>Priv: Verify fresh auth state & mint explicit RESUME grant
-    OwnerDesk->>WGamma: Issue authorised RESUME (User + Device + Resume Grant)
-    WGamma->>WGamma: Clear quarantine & emit sanitised recovery receipt
+    Note over OwnerDesk,Priv: Distinct single-use recovery grants (worker_resume vs fleet_lockdown_release)
+    OwnerDesk->>Priv: Verify fresh auth state (<=60s) & mint bound worker_resume Grant
+    OwnerDesk->>WGamma: Issue authorised worker_resume (no caller-flag scope widening)
+    WGamma->>WGamma: Clear worker quarantine only; post-recovery work needs fresh approval + Timire claim
 ```
 
 ---
@@ -229,17 +230,32 @@ The architecture strictly separates state dimensions that v1 conflated:
 7. **Owner disposition** (`pending_review | accepted | revision_requested | superseded | deferred | closed`) — a negative scientific result can be accepted without becoming a pass.
 8. **Publication approval** (`private_only | extract_proposed | extract_approved | frozen | published`).
 
-### 5.4 Freshness Limits, Conflict Resolution, and Audit Retention
+### 5.4 Freshness Limits, Conflict Resolution, and Audit Retention (R1)
 
-| Mechanism | Policy Default (`policy-v2.json`) | Behaviour on Violation / Edge Case |
+| Mechanism | Revised R1 Default (`policy-v2.json` `2.1.0`) | Behaviour on Violation / Edge Case |
 | --- | --- | --- |
-| Authorisation / revocation state freshness | `max_auth_staleness_seconds = 300` | **Fail closed** for new authorisations, claims, executions, terminal interactions, resumes, and publications. |
-| Revocation propagation SLA | `revocation_lag_sla_seconds = 60` | Direct emergency revoke takes effect immediately at local enforcement points; stale peers deny new work. |
-| Execution grant TTL | `max_grant_ttl_seconds = 1800` | Single-use; expired or already-consumed grants denied with zero side effects. |
-| Private terminal grant TTL | `max_interact_ttl_seconds = 900` | Separate from `execute`; strictly private, attributable, and time-bounded. |
-| Telemetry freshness | `telemetry_stale_after_seconds = 120` | Rendered explicitly as stale with last observed UTC timestamp; never zeroed or treated as idle. |
-| Conflict resolution | No last-writer-wins for decisions or permissions | Optimistic version checks on stable IDs; conflicts surfaced while retaining original evidence. Late `started` events cannot reopen terminal runs. |
-| Audit receipt retention | Append-only private store surviving hosted loss | Deduplicated by `receipt_id`; out-of-order arrivals sorted chronologically by `occurrence_ts`. Forbidden keys (`secret`, `token`, `password`, `api_key`, `private_key`, `raw_prompt`, `raw_transcript`, `env_dump`, `cookie`) excluded by contract. |
+| Authorisation / revocation state freshness | `max_auth_staleness_seconds = 60` (closed `[0, 60]`) | **Fail closed** (`STALE_AUTHORISATION_STATE`) past 60s; clock rollback (`< 0`) fails closed (`CLOCK_ROLLBACK_DETECTED`). |
+| Revocation propagation target | `revocation_propagation_target_seconds = 30` | Target distinct from hard 60s authority limit; delayed delivery & isolated workers reported honestly; **no live SLA claimed**. |
+| Approval-to-launch grant lifetime | `max_grant_ttl_seconds = 900` (15 min) | Half-open `[issued_at, expires_at)`: denies AT expiry (`now >= expires_at`). Does not terminate an already-running job. |
+| Private terminal grant lifetime | `max_interact_ttl_seconds = 900` (15 min) | Single-use, private-only, half-open `[issued_at, expires_at)`. |
+| Authorised job runtime ceiling | `max_runtime_seconds = 259200` (72 hours) | Supports multi-day runs (e.g., 47h experiments) launched within a 900s grant window. |
+| External spend default | `default_cost_eur = 0.0` EUR | Any positive simulated spend requires an explicit, independently approved scoped `BudgetApproval`. No implicit spending authority. |
+| Capacity profile freshness & ceilings | `capacity_stale_after_seconds = 60`; `max_gpus = 2` per machine | Trusted fresh per-machine `CapacityProfile` required; CPU/memory/GPU bounded by machine ceiling and current available capacity without double-counting reservations. |
+| Telemetry freshness | `telemetry_stale_after_seconds = 120` | Rendered explicitly as stale with last observed UTC timestamp; unknown stays `null`, never zeroed; stale/unknown telemetry never triggers a local safety interlock halt. |
+| Conflict resolution | No last-writer-wins for decisions or permissions | Optimistic version checks on stable IDs; conflicting content under one `receipt_id` rejected (`ReceiptConflictError`); late `started` events cannot reopen terminal runs. |
+| Audit receipt continuity & degraded persistence | Append-only private store with persisted `receipt_seq`, `attempt_id`, allowlisted `public_evidence`, `[REDACTED]` sentinel | Preserves every decision across evaluator recreation & restarts with deterministic equal-timestamp ordering; failed durable writes roll back authority-increasing actions (blocking starts) while letting emergency restrictions take local effect with withheld durable ack until explicit reconciliation. |
+
+### 5.5 Future Local Safety Interlock Telemetry Interface (Teas -> Worker)
+
+To support autonomous local protection during accidental disconnect without mixing live hardware assumptions into the offline contract, future integration between Teas and worker nodes follows this interface contract:
+
+| Interface Element | Contract Requirement |
+| --- | --- |
+| **Input sample shape** | `{worker_alias, metric_name, value, observed_ts, dwell_observed_seconds, unknown}` where `unknown = true` or `value = null` is strictly distinct from `0`. |
+| **Policy pre-approval** | Interlock policies MUST be pre-approved on `private_control` by an authenticated owner + enrolled non-revoked device (`policy_id`, target worker or fleet scope, `metric_name`, threshold, `dwell_seconds`, `action = "stop"`). Unapproved or unregistered policies are rejected (`INTERLOCK_POLICY_UNAPPROVED`). |
+| **Staleness & unknown handling** | Samples older than `telemetry_stale_after_seconds` (120s), rolled-back timestamps, or `unknown = true` samples MUST NOT halt running jobs (`TELEMETRY_STALE_NO_HALT` / `TELEMETRY_UNKNOWN_NO_HALT`). |
+| **Enforcement & receipts** | Only when a fresh, known sample meets both `value >= threshold` and `dwell_observed_seconds >= dwell_seconds` for an applicable approved policy does the worker stop owned running jobs, self-quarantine, invalidate pending local grants/claims, and emit a sanitised `INTERLOCK_TRIGGERED_STOP` receipt linked to `interlock_policy_id`. |
+| **Hardware threshold boundary** | **No real thermal or power thresholds are selected in RIALU-000-R1.** Offline tests exercise synthetic dimensionless metrics only; real per-machine hardware thresholds require explicit owner approval prior to live deployment. |
 
 ---
 
