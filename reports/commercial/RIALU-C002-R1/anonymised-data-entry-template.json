@@ -1,0 +1,158 @@
+{
+  "schema_version": "1.0.0",
+  "is_synthetic_fixture": false,
+  "study_metadata": {
+    "brief_id": "RIALU-C002-R1",
+    "protocol_version": "v1.0-frozen",
+    "protocol_freeze_date": "2026-12-24",
+    "registration_commit_sha": "d54e9f3f8345211c77b83d6397d4aa82fdcfca2f",
+    "c002_prerequisite_commit_sha": "aac61503db20f7e567ff75ca33ba49f17ff904de",
+    "owner_g1_gate": {
+      "private_custody_confirmed": false,
+      "consent_notice_approved": false,
+      "outreach_wording_approved": false,
+      "incentive_policy": "pending_decision",
+      "approved_incentive_budget_cap_eur": null,
+      "public_posting_approved": false,
+      "third_party_outreach_approved": false,
+      "g1_signed_off_date": null
+    },
+    "fx_usd_per_eur_at_eval": null,
+    "fx_rate_date": null,
+    "public_disclosure_approved": false
+  },
+  "frozen_thresholds_reference": {
+    "planned_interviews_min": 18,
+    "planned_interviews_max": 24,
+    "min_eligible_total": 16,
+    "min_eligible_s2_combined": 10,
+    "min_eligible_s1a": 6,
+    "s1b_counts_toward_min_eligible": false,
+    "d1_go_l2plus_pct": 60,
+    "d1_pivot_l2plus_pct_min": 35,
+    "d3_go_s2_team_monthly_usd_min": 125,
+    "d3_go_s2_annual_selfhosted_usd_min": 1500,
+    "d3_go_s2_wtp_pct": 50,
+    "d3_go_s2_l3l4_pct": 40,
+    "d4_go_trust_and_approval_pct": 60,
+    "ks1_min_l3l4_count": 4
+  },
+  "recruitment_funnel": {
+    "outreach_sent_total": 0,
+    "non_responses_total": 0,
+    "declines_total": 0,
+    "screened_out_total": 0,
+    "no_shows_total": 0,
+    "total_spend_eur": 0,
+    "by_channel": {
+      "warm_network": {
+        "outreach_sent": 0,
+        "completed_eligible": 0,
+        "completed_control": 0,
+        "declined_or_no_response": 0
+      },
+      "technical_community": {
+        "outreach_sent": 0,
+        "completed_eligible": 0,
+        "completed_control": 0,
+        "declined_or_no_response": 0
+      },
+      "oss_maintainer": {
+        "outreach_sent": 0,
+        "completed_eligible": 0,
+        "completed_control": 0,
+        "declined_or_no_response": 0
+      },
+      "referral_cold": {
+        "outreach_sent": 0,
+        "completed_eligible": 0,
+        "completed_control": 0,
+        "declined_or_no_response": 0
+      },
+      "other": {
+        "outreach_sent": 0,
+        "completed_eligible": 0,
+        "completed_control": 0,
+        "declined_or_no_response": 0
+      }
+    },
+    "decline_reasons_coded": {
+      "no_time": 0,
+      "no_pain_happy_with_stack": 0,
+      "privacy_or_nda_restriction": 0,
+      "not_in_target_profile": 0,
+      "unspecified": 0
+    }
+  },
+  "interviews": [],
+  "aggregate_evaluation": {
+    "observed_counts": {
+      "total_completed_interviews": 0,
+      "eligible_total": 0,
+      "eligible_s2a": 0,
+      "eligible_s2b": 0,
+      "eligible_s2_combined": 0,
+      "eligible_s1a": 0,
+      "control_s1b": 0,
+      "excluded_rows": 0,
+      "warm_network_eligible_count": 0,
+      "skeptic_oss_satisfied_count": 0,
+      "quotas_satisfied": false
+    },
+    "derived_metrics": {
+      "d1_s2_l2plus_2cap_ratio": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null
+      },
+      "d1_s1a_l2plus_2cap_ratio": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null
+      },
+      "d3_s2_wtp_ge_125_ratio": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null
+      },
+      "d3_s2_l3l4_ratio": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null
+      },
+      "d3_s2_median_acceptable_monthly_usd": null,
+      "d3_s1a_median_acceptable_monthly_usd": null,
+      "d4_target_agent_and_approval_ratio": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null
+      },
+      "d4_reject_daemon_without_soc2_ratio": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null
+      },
+      "ks1_eligible_l3l4_count": 0,
+      "missingness_summary": {
+        "vw_pricing_missing_or_invalid_count": 0,
+        "glue_hours_unknown_count": 0,
+        "stack_spend_unknown_count": 0,
+        "deployment_pref_unknown_count": 0
+      }
+    },
+    "gate_assessments": {
+      "D1": "NOT_RUN",
+      "D2": "NOT_RUN",
+      "D3": "NOT_RUN",
+      "D4": "NOT_RUN",
+      "D5": "PENDING_C002_R2_RECONCILIATION"
+    },
+    "kill_switches": {
+      "KS1_insufficient_l3l4": "NOT_EVALUATED",
+      "KS2_solo_only_trap": "NOT_EVALUATED",
+      "KS3_unresolved_reconciliation": "ACTIVE_HOLD",
+      "KS4_internal_v2_disruption": "CLEAR"
+    },
+    "provisional_verdict": "HOLD"
+  }
+}

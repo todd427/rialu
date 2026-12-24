@@ -1,0 +1,792 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rialu:commercial:c002-r1:anonymised-scorecard:v1",
+  "title": "RIALU-C002-R1 Anonymised Customer Validation Dataset & Evaluation Scorecard",
+  "description": "Strict privacy-preserving schema for owner-delivered anonymised coded interview observations and aggregate D1-D5 / kill-switch evaluation. Prohibits free-text PII, names, contacts, workplaces, transcripts, verbatim quotes, and infrastructure topology via additionalProperties: false and controlled vocabularies. Distinguishes null (unknown) from 0, observed evidence from hypothesised benchmarks and derived totals, and synthetic tooling fixtures from real consented interviews.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "is_synthetic_fixture",
+    "study_metadata",
+    "frozen_thresholds_reference",
+    "recruitment_funnel",
+    "interviews",
+    "aggregate_evaluation"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "is_synthetic_fixture": {
+      "type": "boolean",
+      "description": "MUST be false for any real evaluation dataset. True is permitted solely for offline schema/tooling unit tests and MUST NEVER count toward quotas, gates, or demand validation."
+    },
+    "study_metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "brief_id",
+        "protocol_version",
+        "protocol_freeze_date",
+        "registration_commit_sha",
+        "c002_prerequisite_commit_sha",
+        "owner_g1_gate",
+        "fx_usd_per_eur_at_eval",
+        "public_disclosure_approved"
+      ],
+      "properties": {
+        "brief_id": {
+          "type": "string",
+          "const": "RIALU-C002-R1"
+        },
+        "protocol_version": {
+          "type": "string",
+          "const": "v1.0-frozen"
+        },
+        "protocol_freeze_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "registration_commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "c002_prerequisite_commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "owner_g1_gate": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Boolean confirmations only. Do NOT record private storage paths, URLs, or personal contact details.",
+          "required": [
+            "private_custody_confirmed",
+            "consent_notice_approved",
+            "outreach_wording_approved",
+            "incentive_policy",
+            "public_posting_approved",
+            "third_party_outreach_approved",
+            "g1_signed_off_date"
+          ],
+          "properties": {
+            "private_custody_confirmed": { "type": "boolean" },
+            "consent_notice_approved": { "type": "boolean" },
+            "outreach_wording_approved": { "type": "boolean" },
+            "incentive_policy": {
+              "type": "string",
+              "enum": ["pending_decision", "option_a_zero_cash", "option_b_approved_honorarium"]
+            },
+            "approved_incentive_budget_cap_eur": {
+              "type": ["number", "null"],
+              "minimum": 0
+            },
+            "public_posting_approved": { "type": "boolean" },
+            "third_party_outreach_approved": { "type": "boolean" },
+            "g1_signed_off_date": {
+              "type": ["string", "null"],
+              "format": "date"
+            }
+          }
+        },
+        "fx_usd_per_eur_at_eval": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0,
+          "description": "Recorded spot USD/EUR exchange rate used when normalizing EUR Van Westendorp values to USD; null if no evaluation run yet."
+        },
+        "fx_rate_date": {
+          "type": ["string", "null"],
+          "format": "date"
+        },
+        "public_disclosure_approved": {
+          "type": "boolean",
+          "description": "Must be explicitly set to true by owner before aggregate interview results are published to the public Git repository."
+        }
+      }
+    },
+    "frozen_thresholds_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Read-only copy of pre-registered C002/C002-R1 quotas and thresholds (separated from observed results).",
+      "required": [
+        "planned_interviews_min",
+        "planned_interviews_max",
+        "min_eligible_total",
+        "min_eligible_s2_combined",
+        "min_eligible_s1a",
+        "s1b_counts_toward_min_eligible",
+        "d1_go_l2plus_pct",
+        "d1_pivot_l2plus_pct_min",
+        "d3_go_s2_team_monthly_usd_min",
+        "d3_go_s2_annual_selfhosted_usd_min",
+        "d3_go_s2_wtp_pct",
+        "d3_go_s2_l3l4_pct",
+        "d4_go_trust_and_approval_pct",
+        "ks1_min_l3l4_count"
+      ],
+      "properties": {
+        "planned_interviews_min": { "type": "integer", "const": 18 },
+        "planned_interviews_max": { "type": "integer", "const": 24 },
+        "min_eligible_total": { "type": "integer", "const": 16 },
+        "min_eligible_s2_combined": { "type": "integer", "const": 10 },
+        "min_eligible_s1a": { "type": "integer", "const": 6 },
+        "s1b_counts_toward_min_eligible": { "type": "boolean", "const": false },
+        "d1_go_l2plus_pct": { "type": "number", "const": 60 },
+        "d1_pivot_l2plus_pct_min": { "type": "number", "const": 35 },
+        "d3_go_s2_team_monthly_usd_min": { "type": "number", "const": 125 },
+        "d3_go_s2_annual_selfhosted_usd_min": { "type": "number", "const": 1500 },
+        "d3_go_s2_wtp_pct": { "type": "number", "const": 50 },
+        "d3_go_s2_l3l4_pct": { "type": "number", "const": 40 },
+        "d4_go_trust_and_approval_pct": { "type": "number", "const": 60 },
+        "ks1_min_l3l4_count": { "type": "integer", "const": 4 }
+      }
+    },
+    "recruitment_funnel": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Aggregate recruitment, refusal, and selection-bias telemetry (observed counts only).",
+      "required": [
+        "outreach_sent_total",
+        "non_responses_total",
+        "declines_total",
+        "screened_out_total",
+        "no_shows_total",
+        "total_spend_eur",
+        "by_channel",
+        "decline_reasons_coded"
+      ],
+      "properties": {
+        "outreach_sent_total": { "type": "integer", "minimum": 0 },
+        "non_responses_total": { "type": "integer", "minimum": 0 },
+        "declines_total": { "type": "integer", "minimum": 0 },
+        "screened_out_total": { "type": "integer", "minimum": 0 },
+        "no_shows_total": { "type": "integer", "minimum": 0 },
+        "total_spend_eur": { "type": "number", "minimum": 0 },
+        "by_channel": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "warm_network",
+            "technical_community",
+            "oss_maintainer",
+            "referral_cold",
+            "other"
+          ],
+          "properties": {
+            "warm_network": { "$ref": "#/$defs/channelCounts" },
+            "technical_community": { "$ref": "#/$defs/channelCounts" },
+            "oss_maintainer": { "$ref": "#/$defs/channelCounts" },
+            "referral_cold": { "$ref": "#/$defs/channelCounts" },
+            "other": { "$ref": "#/$defs/channelCounts" }
+          }
+        },
+        "decline_reasons_coded": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "no_time",
+            "no_pain_happy_with_stack",
+            "privacy_or_nda_restriction",
+            "not_in_target_profile",
+            "unspecified"
+          ],
+          "properties": {
+            "no_time": { "type": "integer", "minimum": 0 },
+            "no_pain_happy_with_stack": { "type": "integer", "minimum": 0 },
+            "privacy_or_nda_restriction": { "type": "integer", "minimum": 0 },
+            "not_in_target_profile": { "type": "integer", "minimum": 0 },
+            "unspecified": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "interviews": {
+      "type": "array",
+      "description": "Consent-verified, strictly anonymised coded interview rows. No names, emails, employers, hostnames, transcripts, or distinctive verbatim quotes.",
+      "items": {
+        "$ref": "#/$defs/interviewRecord"
+      }
+    },
+    "aggregate_evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Derived aggregate roll-up strictly separated from raw rows and frozen hypotheses.",
+      "required": [
+        "observed_counts",
+        "derived_metrics",
+        "gate_assessments",
+        "kill_switches",
+        "provisional_verdict"
+      ],
+      "properties": {
+        "observed_counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "total_completed_interviews",
+            "eligible_total",
+            "eligible_s2a",
+            "eligible_s2b",
+            "eligible_s2_combined",
+            "eligible_s1a",
+            "control_s1b",
+            "excluded_rows",
+            "warm_network_eligible_count",
+            "skeptic_oss_satisfied_count",
+            "quotas_satisfied"
+          ],
+          "properties": {
+            "total_completed_interviews": { "type": "integer", "minimum": 0 },
+            "eligible_total": { "type": "integer", "minimum": 0 },
+            "eligible_s2a": { "type": "integer", "minimum": 0 },
+            "eligible_s2b": { "type": "integer", "minimum": 0 },
+            "eligible_s2_combined": { "type": "integer", "minimum": 0 },
+            "eligible_s1a": { "type": "integer", "minimum": 0 },
+            "control_s1b": { "type": "integer", "minimum": 0 },
+            "excluded_rows": { "type": "integer", "minimum": 0 },
+            "warm_network_eligible_count": { "type": "integer", "minimum": 0 },
+            "skeptic_oss_satisfied_count": { "type": "integer", "minimum": 0 },
+            "quotas_satisfied": { "type": "boolean" }
+          }
+        },
+        "derived_metrics": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "d1_s2_l2plus_2cap_ratio",
+            "d1_s1a_l2plus_2cap_ratio",
+            "d3_s2_wtp_ge_125_ratio",
+            "d3_s2_l3l4_ratio",
+            "d3_s2_median_acceptable_monthly_usd",
+            "d3_s1a_median_acceptable_monthly_usd",
+            "d4_target_agent_and_approval_ratio",
+            "d4_reject_daemon_without_soc2_ratio",
+            "ks1_eligible_l3l4_count",
+            "missingness_summary"
+          ],
+          "properties": {
+            "d1_s2_l2plus_2cap_ratio": { "$ref": "#/$defs/ratioMetric" },
+            "d1_s1a_l2plus_2cap_ratio": { "$ref": "#/$defs/ratioMetric" },
+            "d3_s2_wtp_ge_125_ratio": { "$ref": "#/$defs/ratioMetric" },
+            "d3_s2_l3l4_ratio": { "$ref": "#/$defs/ratioMetric" },
+            "d3_s2_median_acceptable_monthly_usd": { "type": ["number", "null"], "minimum": 0 },
+            "d3_s1a_median_acceptable_monthly_usd": { "type": ["number", "null"], "minimum": 0 },
+            "d4_target_agent_and_approval_ratio": { "$ref": "#/$defs/ratioMetric" },
+            "d4_reject_daemon_without_soc2_ratio": { "$ref": "#/$defs/ratioMetric" },
+            "ks1_eligible_l3l4_count": { "type": "integer", "minimum": 0 },
+            "missingness_summary": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "vw_pricing_missing_or_invalid_count",
+                "glue_hours_unknown_count",
+                "stack_spend_unknown_count",
+                "deployment_pref_unknown_count"
+              ],
+              "properties": {
+                "vw_pricing_missing_or_invalid_count": { "type": "integer", "minimum": 0 },
+                "glue_hours_unknown_count": { "type": "integer", "minimum": 0 },
+                "stack_spend_unknown_count": { "type": "integer", "minimum": 0 },
+                "deployment_pref_unknown_count": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        },
+        "gate_assessments": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["D1", "D2", "D3", "D4", "D5"],
+          "properties": {
+            "D1": { "$ref": "#/$defs/dimensionStatus" },
+            "D2": { "$ref": "#/$defs/dimensionStatus" },
+            "D3": { "$ref": "#/$defs/dimensionStatus" },
+            "D4": { "$ref": "#/$defs/dimensionStatus" },
+            "D5": {
+              "type": "string",
+              "const": "PENDING_C002_R2_RECONCILIATION",
+              "description": "D5 is formally pending C001-A, C001-B, and owner review in C002-R2."
+            }
+          }
+        },
+        "kill_switches": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "KS1_insufficient_l3l4",
+            "KS2_solo_only_trap",
+            "KS3_unresolved_reconciliation",
+            "KS4_internal_v2_disruption"
+          ],
+          "properties": {
+            "KS1_insufficient_l3l4": { "$ref": "#/$defs/killSwitchStatus" },
+            "KS2_solo_only_trap": { "$ref": "#/$defs/killSwitchStatus" },
+            "KS3_unresolved_reconciliation": {
+              "type": "string",
+              "enum": ["ACTIVE_HOLD"]
+            },
+            "KS4_internal_v2_disruption": {
+              "type": "string",
+              "enum": ["CLEAR", "TRIGGERED", "NOT_EVALUATED"]
+            }
+          }
+        },
+        "provisional_verdict": {
+          "type": "string",
+          "enum": [
+            "HOLD",
+            "NO_GO",
+            "PIVOT_NARROW_PROVISIONAL",
+            "GO_PROVISIONAL_PENDING_D5"
+          ],
+          "description": "Always provisional during C002-R1 until D5 reconciliation in C002-R2. Never authorises C003."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "channelCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outreach_sent", "completed_eligible", "completed_control", "declined_or_no_response"],
+      "properties": {
+        "outreach_sent": { "type": "integer", "minimum": 0 },
+        "completed_eligible": { "type": "integer", "minimum": 0 },
+        "completed_control": { "type": "integer", "minimum": 0 },
+        "declined_or_no_response": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ratioMetric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["numerator", "denominator", "pct"],
+      "properties": {
+        "numerator": { "type": "integer", "minimum": 0 },
+        "denominator": { "type": "integer", "minimum": 0 },
+        "pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 }
+      }
+    },
+    "dimensionStatus": {
+      "type": "string",
+      "enum": ["NOT_RUN", "HOLD", "NO_GO", "PIVOT_NARROW", "GO"]
+    },
+    "killSwitchStatus": {
+      "type": "string",
+      "enum": ["NOT_EVALUATED", "CLEAR", "TRIGGERED"]
+    },
+    "hypothesisVerdict": {
+      "type": "string",
+      "enum": ["supported", "disconfirmed", "mixed", "not_tested"]
+    },
+    "interviewRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "row_id",
+        "wave",
+        "interview_month",
+        "consent_verified",
+        "recording_mode",
+        "recruitment_channel",
+        "primary_org_respondent",
+        "skeptic_or_oss_satisfied",
+        "segment_code",
+        "counts_toward_min_quota",
+        "team_size_band",
+        "providers_used_weekly_count",
+        "providers_used_weekly",
+        "compute_footprint",
+        "machine_count_band",
+        "prior_incidents_90d",
+        "workaround_and_spend",
+        "budget_and_procurement",
+        "trust_deployment_ceremony",
+        "pricing_and_packaging",
+        "pilot_readiness",
+        "highest_evidence_level",
+        "l2plus_core_capabilities",
+        "key_objections",
+        "hypothesis_outcomes"
+      ],
+      "properties": {
+        "row_id": {
+          "type": "string",
+          "pattern": "^R1-[0-9]{3}$",
+          "description": "Opaque non-identifying row ID (e.g., R1-001). Must not encode initials, dates, or organisation names."
+        },
+        "wave": {
+          "type": "integer",
+          "enum": [1, 2]
+        },
+        "interview_month": {
+          "type": "string",
+          "pattern": "^20[2-9][0-9]-(0[1-9]|1[0-2])$",
+          "description": "Coarsened YYYY-MM month to avoid exact-date re-identification."
+        },
+        "consent_verified": {
+          "type": "boolean",
+          "const": true,
+          "description": "Only consent-verified interviews may enter the coded dataset."
+        },
+        "recording_mode": {
+          "type": "string",
+          "enum": ["written_notes_only", "local_audio_consented_30d_delete"]
+        },
+        "recruitment_channel": {
+          "type": "string",
+          "enum": ["warm_network", "technical_community", "oss_maintainer", "referral_cold", "other"]
+        },
+        "primary_org_respondent": {
+          "type": "boolean",
+          "description": "False if a second respondent from an already-counted S2 organisation (must not double-count toward >=10 S2 quota)."
+        },
+        "skeptic_or_oss_satisfied": {
+          "type": "boolean",
+          "description": "True if respondent currently relies on and is broadly satisfied with $0 OSS or incumbent bundle."
+        },
+        "segment_code": {
+          "type": "string",
+          "enum": ["S2a", "S2b", "S1a", "S1b", "EXCLUDED"]
+        },
+        "counts_toward_min_quota": {
+          "type": "boolean",
+          "description": "True only for primary_org_respondent S2a, S2b, or S1a rows. MUST be false for S1b controls and EXCLUDED."
+        },
+        "team_size_band": {
+          "type": "string",
+          "enum": ["1_solo", "2_to_5", "6_to_15", "16_to_50", "over_50", "unknown"]
+        },
+        "providers_used_weekly_count": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "providers_used_weekly": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "openai_codex",
+              "github_copilot",
+              "gemini",
+              "cursor_grok_build",
+              "local_open_weight",
+              "other"
+            ]
+          }
+        },
+        "compute_footprint": {
+          "type": "string",
+          "enum": [
+            "single_laptop_only",
+            "laptop_plus_local_workstation_or_gpu",
+            "shared_onprem_gpu_server",
+            "cloud_vms_or_gpus",
+            "hybrid_local_and_cloud",
+            "unknown"
+          ]
+        },
+        "machine_count_band": {
+          "type": "string",
+          "enum": ["1", "2_to_3", "4_to_10", "over_10", "unknown"]
+        },
+        "prior_incidents_90d": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "runaway_or_abandoned_job_incident",
+            "cross_provider_handover_loss_incident",
+            "repeated_dead_end_6m_incident",
+            "shared_hardware_or_budget_collision_incident",
+            "incident_count_90d",
+            "quantified_cost_or_hours_band"
+          ],
+          "properties": {
+            "runaway_or_abandoned_job_incident": { "type": ["boolean", "null"] },
+            "cross_provider_handover_loss_incident": { "type": ["boolean", "null"] },
+            "repeated_dead_end_6m_incident": { "type": ["boolean", "null"] },
+            "shared_hardware_or_budget_collision_incident": { "type": ["boolean", "null"] },
+            "incident_count_90d": { "type": ["integer", "null"], "minimum": 0 },
+            "quantified_cost_or_hours_band": {
+              "type": "string",
+              "enum": ["none", "minor_under_2h_or_under_50usd", "moderate_2_to_10h_or_50_to_500usd", "severe_over_10h_or_over_500usd", "unknown"]
+            }
+          }
+        },
+        "workaround_and_spend": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "has_custom_scripts_or_glue",
+            "est_monthly_glue_hours",
+            "current_monthly_stack_spend_usd",
+            "current_tools_used",
+            "abandoned_tools_12m"
+          ],
+          "properties": {
+            "has_custom_scripts_or_glue": { "type": ["boolean", "null"] },
+            "est_monthly_glue_hours": { "type": ["number", "null"], "minimum": 0 },
+            "current_monthly_stack_spend_usd": { "type": ["number", "null"], "minimum": 0 },
+            "current_tools_used": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "github",
+                  "linear",
+                  "wandb",
+                  "clearml",
+                  "mlflow",
+                  "skypilot",
+                  "openhands",
+                  "langfuse",
+                  "langsmith",
+                  "litellm",
+                  "tailscale",
+                  "grafana",
+                  "tmux_ssh_slurm",
+                  "markdown_notion_spreadsheets",
+                  "custom_scripts",
+                  "other"
+                ]
+              }
+            },
+            "abandoned_tools_12m": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "wandb",
+                  "clearml",
+                  "mlflow",
+                  "openhands",
+                  "cursor_grok_build",
+                  "devin",
+                  "langsmith",
+                  "langfuse",
+                  "vibe_kanban",
+                  "conductor",
+                  "warp",
+                  "other"
+                ]
+              }
+            }
+          }
+        },
+        "budget_and_procurement": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "budget_authority_role",
+            "payment_method_band",
+            "can_reallocate_existing_budget_line",
+            "procurement_barriers"
+          ],
+          "properties": {
+            "budget_authority_role": {
+              "type": "string",
+              "enum": ["final_decision_maker", "primary_evaluator", "individual_contributor", "solo_self_funded", "unknown"]
+            },
+            "payment_method_band": {
+              "type": "string",
+              "enum": ["company_card_fast", "invoice_or_po_lightweight", "formal_procurement_slow", "grant_restricted", "personal_card", "unknown"]
+            },
+            "can_reallocate_existing_budget_line": { "type": ["boolean", "null"] },
+            "procurement_barriers": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "none_minimal",
+                  "soc2_or_iso27001_mandatory",
+                  "dpa_legal_review",
+                  "security_questionnaire",
+                  "open_source_code_audit_required",
+                  "no_cloud_data_egress_allowed",
+                  "grant_or_zero_software_budget",
+                  "unknown"
+                ]
+              }
+            }
+          }
+        },
+        "trust_deployment_ceremony": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "deployment_preference",
+            "would_install_oss_inspectable_host_agent",
+            "rejects_daemon_without_soc2",
+            "approval_ceremony_reaction"
+          ],
+          "properties": {
+            "deployment_preference": {
+              "type": "string",
+              "enum": [
+                "self_hosted_local_first_only",
+                "hosted_ui_with_private_execution_authority",
+                "either_self_hosted_or_hybrid",
+                "saas_only",
+                "indifferent",
+                "unknown"
+              ]
+            },
+            "would_install_oss_inspectable_host_agent": {
+              "type": "string",
+              "enum": ["yes", "conditional_read_only_first", "no", "unknown"]
+            },
+            "rejects_daemon_without_soc2": { "type": ["boolean", "null"] },
+            "approval_ceremony_reaction": {
+              "type": "string",
+              "enum": [
+                "values_strict_decoupled_split",
+                "accepts_selective_consequential_approval",
+                "prefers_passive_observability_only",
+                "rejects_ceremony",
+                "unknown"
+              ]
+            }
+          }
+        },
+        "pricing_and_packaging": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "currency",
+            "pricing_unit",
+            "vw_too_cheap",
+            "vw_bargain",
+            "vw_expensive",
+            "vw_too_expensive",
+            "vw_monotonic_valid",
+            "normalized_acceptable_monthly_usd",
+            "preferred_packaging"
+          ],
+          "properties": {
+            "currency": {
+              "type": "string",
+              "enum": ["USD", "EUR", "unknown"]
+            },
+            "pricing_unit": {
+              "type": "string",
+              "enum": ["solo_monthly", "team_monthly", "team_annual_self_hosted", "unknown"]
+            },
+            "vw_too_cheap": { "type": ["number", "null"], "minimum": 0 },
+            "vw_bargain": { "type": ["number", "null"], "minimum": 0 },
+            "vw_expensive": { "type": ["number", "null"], "minimum": 0 },
+            "vw_too_expensive": { "type": ["number", "null"], "minimum": 0 },
+            "vw_monotonic_valid": { "type": ["boolean", "null"] },
+            "normalized_acceptable_monthly_usd": {
+              "type": ["number", "null"],
+              "minimum": 0,
+              "description": "Derived USD/month equivalent of vw_expensive (annual / 12, EUR * fx_usd_per_eur_at_eval) when vw_monotonic_valid is true; null if unknown or invalid."
+            },
+            "preferred_packaging": {
+              "type": "string",
+              "enum": [
+                "open_core_free_solo_paid_team",
+                "commercial_annual_self_hosted_team",
+                "flat_monthly_team_plus_nodes",
+                "per_seat_monthly",
+                "usage_metered",
+                "zero_dollar_oss_only",
+                "unknown"
+              ]
+            }
+          }
+        },
+        "pilot_readiness": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pilot_interest_signal",
+            "accepts_narrow_single_org_beta_without_enterprise_sso_soc2"
+          ],
+          "properties": {
+            "pilot_interest_signal": {
+              "type": "string",
+              "enum": [
+                "no_interest",
+                "wait_for_maturity",
+                "polite_notify_me_l0",
+                "offered_concrete_nonprod_workflow_or_buyer_intro_l4",
+                "unknown"
+              ],
+              "description": "Behavioral beta signal only. Never treated as a contract or paid sale."
+            },
+            "accepts_narrow_single_org_beta_without_enterprise_sso_soc2": { "type": ["boolean", "null"] }
+          }
+        },
+        "highest_evidence_level": {
+          "type": "string",
+          "enum": ["L0", "L1", "L2", "L3", "L4"]
+        },
+        "l2plus_core_capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Core Rialu capabilities with verified L2+ behavioral evidence in this interview (empty array if highest_evidence_level is L0 or L1).",
+          "items": {
+            "type": "string",
+            "enum": [
+              "multi_provider_governance",
+              "execution_approval",
+              "fleet_abandoned_job_visibility",
+              "decision_lineage_negative_results"
+            ]
+          }
+        },
+        "key_objections": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Controlled-vocabulary adverse signals and objections (no distinctive verbatim quotes).",
+          "items": {
+            "type": "string",
+            "enum": [
+              "host_agent_trust_gap",
+              "approval_ceremony_friction",
+              "oss_zero_dollar_floor",
+              "soc2_required",
+              "setup_complexity",
+              "subscription_fatigue",
+              "incumbent_bundle_sufficient",
+              "vendor_longevity_concern",
+              "pricing_too_high",
+              "no_multi_host_pain",
+              "single_provider_only",
+              "open_core_licence_sensitivity",
+              "needs_enterprise_sso_scim",
+              "none_identified"
+            ]
+          }
+        },
+        "hypothesis_outcomes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "H-S1", "H-S2", "H-S3", "H-S4", "H-S5", "H-S6",
+            "H-P1", "H-P2", "H-P3", "H-P4", "H-P5", "H-D1"
+          ],
+          "properties": {
+            "H-S1": { "$ref": "#/$defs/hypothesisVerdict" },
+            "H-S2": { "$ref": "#/$defs/hypothesisVerdict" },
+            "H-S3": { "$ref": "#/$defs/hypothesisVerdict" },
+            "H-S4": { "$ref": "#/$defs/hypothesisVerdict" },
+            "H-S5": { "$ref": "#/$defs/hypothesisVerdict" },
+            "H-S6": { "$ref": "#/$defs/hypothesisVerdict" },
+            "H-P1": { "$ref": "#/$defs/hypothesisVerdict" },
+            "H-P2": { "$ref": "#/$defs/hypothesisVerdict" },
+            "H-P3": { "$ref": "#/$defs/hypothesisVerdict" },
+            "H-P4": { "$ref": "#/$defs/hypothesisVerdict" },
+            "H-P5": { "$ref": "#/$defs/hypothesisVerdict" },
+            "H-D1": { "$ref": "#/$defs/hypothesisVerdict" }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,5 @@
 # RIALU-C002-R1 — Customer demand validation (owner-led)
-**Status:** ready
+**Status:** in-progress
 **Depends on:** owner-accepted C002 engineering preparation `aac61503db20f7e567ff75ca33ba49f17ff904de` (commercial/c002), and owner authorisation 2026-12-24 to proceed with customer discovery. Parallel with C001-A/B. Owner must review recruitment wording, incentive policy and private custody before outreach. AGY may prepare materials and analyse approved anonymised results; it must not autonomously contact prospects, spend money, access private transcripts or invent interviews.
  
 ## Objective
