@@ -1,0 +1,202 @@
+{
+  "brief": "RIALU-000-R1",
+  "title": "Dispatch, audit continuity and emergency recovery",
+  "date_utc": "2026-12-24",
+  "verdict_scope": "offline_model_only",
+  "engineering_verdict": "PASS_ENGINEERING",
+  "owner_review_status": "PENDING",
+  "historical_rialu_000": {
+    "commit_sha": "3439ae5c9df40600882784b0dfee4cf7d9f72713",
+    "historical_engineering_verdict": "PASS_ENGINEERING",
+    "owner_review_finding": "PARTIAL"
+  },
+  "git_references": {
+    "programme_registration_sha": "a796add59c205a4423d098c7b004fb133d94bafd",
+    "rialu_000_parent_sha": "3439ae5c9df40600882784b0dfee4cf7d9f72713",
+    "r1_registration_branch": "dev/v2.0-rialu-000-r1-spec",
+    "r1_registration_sha": "41656eb7551982f2c670ab9eac8bd67f6fd98980",
+    "execution_branch": "dev/v2.0-rialu-000-r1",
+    "tested_implementation_sha": "22b95ca2b080fd448133fe0435c12c36bcf4ed2d",
+    "tested_on_clean_tree": true
+  },
+  "policy_contract": {
+    "policy_id": "rialu-v2-authority-policy",
+    "schema_version": "2.1.0",
+    "policy_revision": "RIALU-000-R1",
+    "roles_count": 8,
+    "actions_count": 13,
+    "jsonschema_validator": "jsonschema.Draft202012Validator (4.26.0)",
+    "jsonschema_valid": true,
+    "stdlib_only_import_valid": true,
+    "revised_defaults": {
+      "max_auth_staleness_seconds": 60,
+      "revocation_propagation_target_seconds": 30,
+      "live_sla_claimed": false,
+      "max_grant_ttl_seconds": 900,
+      "max_interact_ttl_seconds": 900,
+      "max_runtime_seconds": 259200,
+      "default_cost_eur": 0.0,
+      "max_gpus_per_machine": 2,
+      "allow_arbitrary_shell": false
+    }
+  },
+  "tool_versions": {
+    "git": "2.43.0",
+    "python": "3.12.3",
+    "pytest": "9.2.0",
+    "pytest_asyncio": "1.5.0",
+    "fastapi": "0.168.4",
+    "httpx": "0.29.0",
+    "foxxe_mcp": "0.6.2",
+    "jsonschema": "4.26.0"
+  },
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS",
+    "G4": "PASS",
+    "G5": "PASS",
+    "G6": "PASS"
+  },
+  "baseline_vs_final": {
+    "commands": [
+      "RIALU_TEST=1 python -m pytest tests/v2/ -q",
+      "RIALU_TEST=1 python -m pytest tests/ -q",
+      "RIALU_TEST=1 python -m pytest tests/ -q --ignore=tests/test_cc_wrapper.py"
+    ],
+    "baseline_at_41656eb7": {
+      "v2_suite": { "passed": 37, "failed": 0, "skipped": 0, "exit_code": 0 },
+      "full_unfiltered": {
+        "collection_errors": 1,
+        "error_target": "tests/test_cc_wrapper.py",
+        "error_reason": "ModuleNotFoundError: No module named 'cc_wrapper'",
+        "exit_code": 2
+      },
+      "full_ignore_cc_wrapper": {
+        "passed": 439,
+        "failed": 6,
+        "skipped": 0,
+        "exit_code": 1,
+        "failure_ids": [
+          "tests/test_export.py::test_export_usage_with_data",
+          "tests/test_usage.py::test_import_csv_upserts",
+          "tests/test_usage.py::test_usage_summary",
+          "tests/test_usage.py::test_usage_by_model",
+          "tests/test_usage.py::test_usage_by_key",
+          "tests/test_usage.py::test_usage_daily"
+        ]
+      }
+    },
+    "final_at_22b95ca2": {
+      "v2_suite": { "passed": 64, "failed": 0, "skipped": 0, "exit_code": 0 },
+      "full_unfiltered": {
+        "collection_errors": 1,
+        "error_target": "tests/test_cc_wrapper.py",
+        "error_reason": "ModuleNotFoundError: No module named 'cc_wrapper'",
+        "exit_code": 2
+      },
+      "full_ignore_cc_wrapper": {
+        "passed": 466,
+        "failed": 6,
+        "skipped": 0,
+        "exit_code": 1,
+        "failure_ids": [
+          "tests/test_export.py::test_export_usage_with_data",
+          "tests/test_usage.py::test_import_csv_upserts",
+          "tests/test_usage.py::test_usage_summary",
+          "tests/test_usage.py::test_usage_by_model",
+          "tests/test_usage.py::test_usage_by_key",
+          "tests/test_usage.py::test_usage_daily"
+        ]
+      },
+      "new_regressions": 0,
+      "delta_passed": 27
+    }
+  },
+  "before_after_probes": {
+    "probe_1_recovery_claims_vs_starts": {
+      "before": {
+        "auth_during_lock_allowed": true,
+        "exec_after_resume_allowed": true,
+        "consumed_grants_count": 0,
+        "executed_grants_count": 1,
+        "linked_claims_for_start": 0
+      },
+      "after": {
+        "auth_during_lock_allowed": false,
+        "auth_during_lock_reason": "LOCKDOWN_ACTIVE",
+        "worker_gamma_job3_after_reconnect": "stopped",
+        "consumed_grants_count": 0,
+        "executed_grants_count": 0,
+        "worker_gamma_side_effects": 0
+      }
+    },
+    "probe_2_snapshot_evaluator_recreation": {
+      "before": {
+        "res1_decision": "allow",
+        "res2_decision": "deny",
+        "receipt_id_collided": true,
+        "persisted_count_for_req": 1,
+        "persisted_decisions": ["allow"],
+        "returned_res2_matches_persisted": false
+      },
+      "after": {
+        "res1_decision": "allow",
+        "res2_decision": "deny",
+        "receipt_id_collided": false,
+        "persisted_count_for_req": 2,
+        "persisted_decisions": ["allow", "deny"],
+        "returned_res2_matches_persisted": true
+      }
+    },
+    "probe_3_failed_approval_provisional_receipt": {
+      "before": {
+        "returned_allowed": false,
+        "returned_reason": "GRANT_TTL_EXCEEDS_POLICY",
+        "persisted_decisions_for_req": ["allow", "deny"]
+      },
+      "after": {
+        "returned_allowed": false,
+        "returned_reason": "GRANT_TTL_EXCEEDS_POLICY",
+        "persisted_decisions_for_req": ["deny"]
+      }
+    }
+  },
+  "contention_evidence": {
+    "concurrency_boundary": "in-process multi-threaded contention over one shared DurablePolicyStore guarded by stdlib threading.RLock; no distributed consensus, multi-host locking, or OS crash durability claimed",
+    "scheduler_consumers": {
+      "rounds": 100,
+      "participants_per_round": 2,
+      "total_wins": 100,
+      "total_denials": 100,
+      "total_claims": 100,
+      "missing_or_duplicate_events": 0,
+      "exceptions": 0,
+      "timeouts": 0
+    },
+    "worker_deliveries": {
+      "rounds": 100,
+      "participants_per_round": 2,
+      "total_wins": 100,
+      "total_denials": 100,
+      "total_starts": 100,
+      "total_side_effects": 100,
+      "missing_or_duplicate_events": 0,
+      "exceptions": 0,
+      "timeouts": 0
+    },
+    "distinct_request_control_passed": true,
+    "restart_replay_check_passed": true,
+    "deterministic_restriction_ordering_passed": true,
+    "accidental_disconnect_preservation_passed": true
+  },
+  "limitations": [
+    "Offline simulation only; SHA-256 canonical digest rather than live asymmetric signatures or hardware device keys.",
+    "In-process threading.RLock concurrency boundary only; no distributed consensus or cross-process locking claimed.",
+    "JSON snapshot and disposable temp-file atomic replace only; no OS/power-loss filesystem crash durability claimed.",
+    "30-second revocation propagation is a target only; no live SLA claimed.",
+    "Local safety interlocks use dimensionless synthetic telemetry; no real hardware thermal thresholds selected.",
+    "Inherited v1 hosted machine-authority routes remain active and untouched; remain v2 release blockers."
+  ]
+}
