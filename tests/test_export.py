@@ -94,7 +94,7 @@ def test_export_usage_with_data():
     with db() as conn:
         conn.execute("""
             INSERT INTO anthropic_usage (usage_date, model, api_key_name, input_tokens, output_tokens, cost_usd)
-            VALUES ('2026-03-24', 'claude-sonnet-4-6', 'test-key', 50000, 2000, 0.45)
+            VALUES (date('now'), 'claude-sonnet-4-6', 'test-key', 50000, 2000, 0.45)
         """)
     resp = client.get("/api/export/usage.csv")
     rows = _parse_csv(resp.text)

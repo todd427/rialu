@@ -1,5 +1,5 @@
 # RIALU-C001-B — Security remediation plan and baseline assurance
-**Status:** ready
+**Status:** done
 **Depends on:** owner-accepted C001 engineering report `5ead813d8c4d9adb77c8dfe75b26f8da38011c20`; v2 architecture work is a dependency to align with, not authority to replace or preempt it.
 **Execution:** CPU-only isolated worktree; parallel with C001-A and C002-R1. No access to live control endpoints, existing deployments, private topology, credentials, other worktrees or actual customer/workload data.
 
