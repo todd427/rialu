@@ -1,0 +1,39 @@
+{
+  "key": "glicra.finance.preseed.target",
+  "value": 500000,
+  "currency": "EUR",
+  "status": "owner_confirmed_for_registration",
+  "confirmed_on": "2026-12-26",
+  "original_effective_at": null,
+  "supersedes": [
+    {
+      "value": 250000,
+      "currency": "EUR",
+      "status": "superseded"
+    }
+  ],
+  "scope": "Glicra pre-seed new cash",
+  "source": "Owner explicitly corrected pre-seed target in conversation on 2026-12-26; original approval date not recovered",
+  "distinct_values": [
+    {
+      "key": "glicra.step.qualifying_funding",
+      "value": 50000,
+      "currency": "EUR",
+      "note": "Requirement, not secured funds"
+    },
+    {
+      "key": "glicra.founder.hardware_estimate",
+      "value": 40000,
+      "currency": "EUR",
+      "note": "Estimate, separate from raise"
+    }
+  ],
+  "impacted": [
+    "business plan",
+    "pitch deck",
+    "financial model",
+    "fundraising roadmap",
+    "HPSU/STEP documentation"
+  ],
+  "note": "Private regression fixture; not a signed production authority record or funding commitment. 18-month runway proposed, not approved."
+}

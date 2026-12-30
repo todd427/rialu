@@ -1,0 +1,17 @@
+# RIALU-DEC-001 — Authoritative decision register
+Status: owner-approved requirement; implementation and release pending. Addendum to docs/rialu-prd-v2.md P05 and Contracts and ownership. Preserve the existing private decision authority and Timire execution boundaries; do not introduce a competing authority.
+
+## Problem
+Semantic relevance is not decision authority. An old approved plan may be superseded, while later drafts may be unapproved. Recall is not resolution.
+
+## Contract
+One stable decision key per scope and subject (e.g. glicra.finance.preseed.target), typed value/unit, immutable revision ID, state (proposal, approved, superseded, revoked, disputed), authenticated approver and authority scope, source/evidence references, effective and recorded UTC times, predecessor/supersedes edges, reason and affected document references. Distinguish effective time from recording time and allow as-of queries. No invented approval date: unknown original effective date remains unknown. Only authorised private service may approve/revoke; hosted/UI/MCP agents propose only. Compare-and-swap expected revision, idempotency, append-only audit, explicit conflict handling, access scope and tenant isolation. Never last-writer-wins, latest timestamp alone, or semantic similarity. Corrections preserve original history. One active approved value per key and effective interval, else explicit disputed/unknown. No fallback to a superseded value on authority service failure; return unavailable/stale with provenance. No decision implies execution permission.
+
+## Work packages
+W0 inventory existing decision model, private approval paths, commercial security contracts and migration constraints; map changes, stop if a competing authority would be required.
+W1 versioned contract and migration with rollback, deterministic resolution, as-of and supersession, audited permissions, offline/stale handling.
+W2 authenticated scoped read API/MCP (resolve_decision, list_history, list_impacts), proposal interface and separate existing private approval workflow. Return typed value, status, scope, revision, effective/recorded timestamps, citations and freshness. Agent handover retrieves authoritative values before drafting consequential material.
+W3 UI current vs historical view, comparison, conflict queue and impact ledger: affected documents, expected revision, proposed amendment, owner review, reconciled state; no silent automatic edits or publication.
+W4 seed owner-confirmed funding decision via existing authenticated approval workflow only; fixture is evidence, not a production permission. Verify impact on business plan, deck, budgets, models and STEP/HPSU docs; separate STEP EUR50k and hardware EUR40k estimate. Do not change those documents under this brief.
+W5 freeze tests: older EUR250k plan outranks current EUR500k in semantic retrieval; later unapproved EUR750k draft; out-of-order delivery, conflicting approved revisions, scoped unauthorised write, replay, revocation, offline service, historical query, restart, cross-tenant read, document reconciliation. All critical integrity/security tests must pass. Report failures, migration and rollback, private review only.
+No production deployment, merge or active work interruption. Use separate worktree and push evidence for owner review. Coordinate shared read contract with AIRE-DEC-001; no requirement that Aire use Rialú as its own learner's storage.
