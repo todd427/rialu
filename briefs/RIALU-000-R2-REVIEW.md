@@ -1,5 +1,5 @@
 # RIALU-000-R2-REVIEW — Independent offline authority security qualification
-**Status:** ready
+**Status:** done
 **Priority:** P0
 **Authored:** 2026-12-30
 **Execution:** Lily CPU-only isolated worktree; branch dev/v2.0-rialu-000-r2-review. Fresh non-author reviewer, not R2 implementation session. Read docs/v2/wave4-execution.md and Wave 3 owner disposition.
