@@ -1,0 +1,5600 @@
+{
+  "schema_version": "1.0.0",
+  "audit_id": "RIALU-AUDIT-001",
+  "audit_date": "2026-12-24",
+  "epistemic_notice": "Source-presence inventory at pinned commits. Source presence is not runtime or live verification.",
+  "repositories": {
+    "rialu": {
+      "commit": "fd6522ad2e159dde22369f55580bbd8d0f72e3fe",
+      "total_tracked_files": 128,
+      "unresolved_files": 0,
+      "counts_by_category": {
+        "agent_memory": 3,
+        "config_manifest": 7,
+        "documentation": 24,
+        "worker_agent": 8,
+        "core_backend": 9,
+        "brief": 14,
+        "script_cli": 4,
+        "test": 37,
+        "router": 20,
+        "frontend_ui": 2
+      },
+      "counts_by_audit_status": {
+        "reviewed": 128
+      },
+      "files": [
+        {
+          "path": ".claude/projects/-home-Projects-rialu/memory/MEMORY.md",
+          "category": "agent_memory",
+          "lines": 4,
+          "bytes": 278,
+          "binary": false,
+          "blob_sha": "de0be2c578c7ccfc7b72671d0b2682dc2ed3ec91",
+          "audit_status": "reviewed",
+          "audit_note": "Tracked assistant memory note accounted for in inventory (no private data republished)."
+        },
+        {
+          "path": ".claude/projects/-home-Projects-rialu/memory/feedback_clarity.md",
+          "category": "agent_memory",
+          "lines": 10,
+          "bytes": 632,
+          "binary": false,
+          "blob_sha": "f0f68c7e00bc7ef356854debe3965aaad03c3382",
+          "audit_status": "reviewed",
+          "audit_note": "Tracked assistant memory note accounted for in inventory (no private data republished)."
+        },
+        {
+          "path": ".claude/projects/-home-Projects-rialu/memory/project_billing.md",
+          "category": "agent_memory",
+          "lines": 15,
+          "bytes": 1018,
+          "binary": false,
+          "blob_sha": "286ce91c48a11c83e3347b7a82f74b9cc3ca9526",
+          "audit_status": "reviewed",
+          "audit_note": "Tracked assistant memory note accounted for in inventory (no private data republished)."
+        },
+        {
+          "path": ".env.example",
+          "category": "config_manifest",
+          "lines": 29,
+          "bytes": 906,
+          "binary": false,
+          "blob_sha": "1b439076afb6a1a38bdb220709d3fa28cb6cebfe",
+          "audit_status": "reviewed",
+          "audit_note": "Build, deployment, environment template, or repository configuration file reviewed."
+        },
+        {
+          "path": ".gitignore",
+          "category": "config_manifest",
+          "lines": 41,
+          "bytes": 341,
+          "binary": false,
+          "blob_sha": "3fe8dab68f3142fb9a095259c0623ee88cf561c5",
+          "audit_status": "reviewed",
+          "audit_note": "Build, deployment, environment template, or repository configuration file reviewed."
+        },
+        {
+          "path": "CLAUDE.md",
+          "category": "documentation",
+          "lines": 130,
+          "bytes": 17426,
+          "binary": false,
+          "blob_sha": "c013258d9ca76f571e74fdfb691487e8f68d83b7",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "Dockerfile",
+          "category": "config_manifest",
+          "lines": 14,
+          "bytes": 223,
+          "binary": false,
+          "blob_sha": "0c73cadbd3794aceed3381461a20a4be901c7fd5",
+          "audit_status": "reviewed",
+          "audit_note": "Build, deployment, environment template, or repository configuration file reviewed."
+        },
+        {
+          "path": "README.md",
+          "category": "documentation",
+          "lines": 97,
+          "bytes": 2742,
+          "binary": false,
+          "blob_sha": "4f1379dd0725742071ce77a187ba7fd0897c0c74",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "agent/ADDING-A-MACHINE.md",
+          "category": "worker_agent",
+          "lines": 129,
+          "bytes": 4945,
+          "binary": false,
+          "blob_sha": "6adcf875864782dcb6eaad9fe1c98af3304a992e",
+          "audit_status": "reviewed",
+          "audit_note": "Worker agent source, systemd unit, or bootstrap script reviewed."
+        },
+        {
+          "path": "agent/fix-service.sh",
+          "category": "worker_agent",
+          "lines": 9,
+          "bytes": 350,
+          "binary": false,
+          "blob_sha": "572542592f517ff783185d39231636f2653289a3",
+          "audit_status": "reviewed",
+          "audit_note": "Worker agent source, systemd unit, or bootstrap script reviewed."
+        },
+        {
+          "path": "agent/requirements.txt",
+          "category": "worker_agent",
+          "lines": 4,
+          "bytes": 163,
+          "binary": false,
+          "blob_sha": "3e80f3d3ce6a90e09b6d983167fa28561952f709",
+          "audit_status": "reviewed",
+          "audit_note": "Worker agent source, systemd unit, or bootstrap script reviewed."
+        },
+        {
+          "path": "agent/rialu-agent.example.json",
+          "category": "worker_agent",
+          "lines": 12,
+          "bytes": 171,
+          "binary": false,
+          "blob_sha": "2a13ee225bc6f92b5c2e5402db50ea7b7118dcc2",
+          "audit_status": "reviewed",
+          "audit_note": "Worker agent source, systemd unit, or bootstrap script reviewed."
+        },
+        {
+          "path": "agent/rialu-agent.py",
+          "category": "worker_agent",
+          "lines": 1240,
+          "bytes": 45957,
+          "binary": false,
+          "blob_sha": "19a23e124eae60b8a299f5d4ee6e26cc620862e2",
+          "audit_status": "reviewed",
+          "audit_note": "Worker agent source, systemd unit, or bootstrap script reviewed."
+        },
+        {
+          "path": "agent/rialu-agent.service",
+          "category": "worker_agent",
+          "lines": 31,
+          "bytes": 878,
+          "binary": false,
+          "blob_sha": "5fd49cebcca8c0124b85696fff4a8d155ee4b32a",
+          "audit_status": "reviewed",
+          "audit_note": "Worker agent source, systemd unit, or bootstrap script reviewed."
+        },
+        {
+          "path": "agent/setup-agent-taisce.sh",
+          "category": "worker_agent",
+          "lines": 127,
+          "bytes": 5222,
+          "binary": false,
+          "blob_sha": "1b4709b0d14d2d635d57aa8d06821573f7a9bcaf",
+          "audit_status": "reviewed",
+          "audit_note": "Worker agent source, systemd unit, or bootstrap script reviewed."
+        },
+        {
+          "path": "agent/setup-agent.sh",
+          "category": "worker_agent",
+          "lines": 29,
+          "bytes": 969,
+          "binary": false,
+          "blob_sha": "406b2648bfc54c80c1e01652c5f270fc45729a15",
+          "audit_status": "reviewed",
+          "audit_note": "Worker agent source, systemd unit, or bootstrap script reviewed."
+        },
+        {
+          "path": "auth.py",
+          "category": "core_backend",
+          "lines": 28,
+          "bytes": 965,
+          "binary": false,
+          "blob_sha": "37597276d501f478413cbb0151b7a37a875486be",
+          "audit_status": "reviewed",
+          "audit_note": "Core backend Python module read line-by-line."
+        },
+        {
+          "path": "briefs/RIALU-000.md",
+          "category": "brief",
+          "lines": 44,
+          "bytes": 5847,
+          "binary": false,
+          "blob_sha": "e67fc29710465861cf7964b05b895fce0d09c932",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "briefs/RIALU-001.md",
+          "category": "brief",
+          "lines": 24,
+          "bytes": 2584,
+          "binary": false,
+          "blob_sha": "77c6a28d6d1b7efa49d82f8252763940302ee8be",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "briefs/RIALU-002.md",
+          "category": "brief",
+          "lines": 24,
+          "bytes": 2249,
+          "binary": false,
+          "blob_sha": "9a92419b36dfafec7b18332c5d201c0d59e62164",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "briefs/RIALU-003.md",
+          "category": "brief",
+          "lines": 24,
+          "bytes": 2293,
+          "binary": false,
+          "blob_sha": "0dfa1af677c695dab6bf68cad436d075f010e7e1",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "briefs/RIALU-004.md",
+          "category": "brief",
+          "lines": 24,
+          "bytes": 2346,
+          "binary": false,
+          "blob_sha": "244aeda1bc3b924865e0c26cb52dc7fbff56126a",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "briefs/RIALU-005.md",
+          "category": "brief",
+          "lines": 36,
+          "bytes": 6250,
+          "binary": false,
+          "blob_sha": "8389b0de4ab0123783ed9078cf7772108b0d5410",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "briefs/RIALU-006.md",
+          "category": "brief",
+          "lines": 28,
+          "bytes": 4566,
+          "binary": false,
+          "blob_sha": "b7ae6478344443fbc7826d55d67650946f17d25d",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "briefs/RIALU-007.md",
+          "category": "brief",
+          "lines": 24,
+          "bytes": 2407,
+          "binary": false,
+          "blob_sha": "fc72b08cb8c8ab2e8550367a945896555a06f4db",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "briefs/RIALU-008.md",
+          "category": "brief",
+          "lines": 36,
+          "bytes": 6061,
+          "binary": false,
+          "blob_sha": "37377251a5e178dcab99505c8344bf064d1195ea",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "briefs/RIALU-009.md",
+          "category": "brief",
+          "lines": 24,
+          "bytes": 2515,
+          "binary": false,
+          "blob_sha": "32298b3aaaccbe677d576ff90ee152277b1d24ae",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "briefs/RIALU-010.md",
+          "category": "brief",
+          "lines": 27,
+          "bytes": 3831,
+          "binary": false,
+          "blob_sha": "4f6c1122306399dccdec23a9c70704ac7efacd69",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "briefs/RIALU-AUDIT-001.md",
+          "category": "brief",
+          "lines": 18,
+          "bytes": 3798,
+          "binary": false,
+          "blob_sha": "0779b9738090a6ffa7d15482a5f711db2c06a346",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "briefs/RIALU-COST-001.md",
+          "category": "brief",
+          "lines": 37,
+          "bytes": 10027,
+          "binary": false,
+          "blob_sha": "4afae142b23c957f51ffb601e8b8fd36baf59b71",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "briefs/RIALU-PROD-001.md",
+          "category": "brief",
+          "lines": 46,
+          "bytes": 8986,
+          "binary": false,
+          "blob_sha": "e3455de6e6a57fb3b0004f8908dfcbbeb9d307d4",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "cf_access.py",
+          "category": "core_backend",
+          "lines": 144,
+          "bytes": 5071,
+          "binary": false,
+          "blob_sha": "b4e88c86bdcfc5a1e14e93ab1ad71fc1a9aa606e",
+          "audit_status": "reviewed",
+          "audit_note": "Core backend Python module read line-by-line."
+        },
+        {
+          "path": "cli/rialu",
+          "category": "script_cli",
+          "lines": 83,
+          "bytes": 3426,
+          "binary": false,
+          "blob_sha": "fb54379886205c64a81e9f394911bf328f9ac6bc",
+          "audit_status": "reviewed",
+          "audit_note": "CLI utility, cron helper, or operational script reviewed."
+        },
+        {
+          "path": "commit_worklog.py",
+          "category": "core_backend",
+          "lines": 187,
+          "bytes": 7167,
+          "binary": false,
+          "blob_sha": "b6b939c063f960a8434fbb90aea1234fe0c88636",
+          "audit_status": "reviewed",
+          "audit_note": "Core backend Python module read line-by-line."
+        },
+        {
+          "path": "conftest.py",
+          "category": "test",
+          "lines": 38,
+          "bytes": 1239,
+          "binary": false,
+          "blob_sha": "f06a2d9bcb3140420a7db39f4be62a7e9563ff4d",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "db.py",
+          "category": "core_backend",
+          "lines": 453,
+          "bytes": 19244,
+          "binary": false,
+          "blob_sha": "3a65f5fef18d4669e8ab9804c83f16cb1e1a7cef",
+          "audit_status": "reviewed",
+          "audit_note": "Core backend Python module read line-by-line."
+        },
+        {
+          "path": "docs/cc-brief-list-projects-truncation.md",
+          "category": "documentation",
+          "lines": 51,
+          "bytes": 3021,
+          "binary": false,
+          "blob_sha": "83218769db3b44fa3b84baa05e1772f7025486f5",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/cc-brief-narrative-staleness.md",
+          "category": "documentation",
+          "lines": 130,
+          "bytes": 10378,
+          "binary": false,
+          "blob_sha": "4e46d7d4d4e17eb075f2e4c42107471509e27bb3",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/cc-brief-outstanding-briefs.md",
+          "category": "documentation",
+          "lines": 115,
+          "bytes": 5202,
+          "binary": false,
+          "blob_sha": "eee27a3b483e05db5ee208028b787a3ee2cc8a30",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/cc-brief-project-slug-edit.md",
+          "category": "documentation",
+          "lines": 183,
+          "bytes": 15891,
+          "binary": false,
+          "blob_sha": "0cec274aefee5635c88a16644a54e7c0b649af6c",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/cc-brief-teas-load-1m.md",
+          "category": "documentation",
+          "lines": 28,
+          "bytes": 1101,
+          "binary": false,
+          "blob_sha": "7190e965c8658df22cbb99648cb7fcdf87cb3f1e",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/cc-brief-teas-per-die-telemetry.md",
+          "category": "documentation",
+          "lines": 168,
+          "bytes": 12419,
+          "binary": false,
+          "blob_sha": "f56509ca3b7fae96a019fb6baea82b3b340f433a",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/cc-brief-terminal-popout-windows.md",
+          "category": "documentation",
+          "lines": 158,
+          "bytes": 10543,
+          "binary": false,
+          "blob_sha": "90ce4cb70729d267f5e3e1e7ecd66b57bc7b5c93",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/commit-graph-cards-prd.md",
+          "category": "documentation",
+          "lines": 239,
+          "bytes": 9305,
+          "binary": false,
+          "blob_sha": "62ad016cef376bea2f5f0f7693f04d8f343c2a9c",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/divergence-digest-prd.md",
+          "category": "documentation",
+          "lines": 327,
+          "bytes": 16174,
+          "binary": false,
+          "blob_sha": "4c06c2c39827bf703ac09bdd574c07be07b0cdae",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/faire-security-handoff.md",
+          "category": "documentation",
+          "lines": 258,
+          "bytes": 8942,
+          "binary": false,
+          "blob_sha": "8f5221157730621ae80fc6328f168375dd521b5e",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/incident-2026-08-21-access-bypass.md",
+          "category": "documentation",
+          "lines": 261,
+          "bytes": 12810,
+          "binary": false,
+          "blob_sha": "bbe7361ba760ea9903297e74510daabaff5637ca",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/mcp-projects-crud-prd.md",
+          "category": "documentation",
+          "lines": 211,
+          "bytes": 6067,
+          "binary": false,
+          "blob_sha": "01f1ccd5e07ec6aa6aa8e72da1c103ebca0a4e8d",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/mcp-update-project-prd.md",
+          "category": "documentation",
+          "lines": 144,
+          "bytes": 4254,
+          "binary": false,
+          "blob_sha": "2b7945e8c10051dabbafc8e000286c1385a4f088",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/phase2-handoff.md",
+          "category": "documentation",
+          "lines": 194,
+          "bytes": 5941,
+          "binary": false,
+          "blob_sha": "7014d754234c0990e56d4cf4c9d2e21954da5a2d",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/phase3-handoff.md",
+          "category": "documentation",
+          "lines": 95,
+          "bytes": 2863,
+          "binary": false,
+          "blob_sha": "941180d500e8a344ede688b7c1f1ecc6377adfdb",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/rialu-phase2-terminal-prd.md",
+          "category": "documentation",
+          "lines": 345,
+          "bytes": 14458,
+          "binary": false,
+          "blob_sha": "cdc3f4d9136f3a341b67e527f3535453d4ce4393",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/rialu-prd-v1.md",
+          "category": "documentation",
+          "lines": 347,
+          "bytes": 14570,
+          "binary": false,
+          "blob_sha": "042f76a5788f670c127b6cd8dee65cabca82cb84",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/rialu-prd-v2.md",
+          "category": "documentation",
+          "lines": 84,
+          "bytes": 12636,
+          "binary": false,
+          "blob_sha": "8d8953c7758079087975780204e4bf4608953c97",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/rian-lifecycle-sync-prd.md",
+          "category": "documentation",
+          "lines": 175,
+          "bytes": 8353,
+          "binary": false,
+          "blob_sha": "4449b69b8fe4c6090b61ac259dd2a1d05bb1e420",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/secrets-wizard-handoff.md",
+          "category": "documentation",
+          "lines": 233,
+          "bytes": 8612,
+          "binary": false,
+          "blob_sha": "008936435044df6d32c8ebf2a920703f9a037618",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/suim-spend-rollup-receiver-prd.md",
+          "category": "documentation",
+          "lines": 134,
+          "bytes": 6309,
+          "binary": false,
+          "blob_sha": "9d5df6f6885b6014005c19fa9a4356787c72c92f",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/v2-capability-audit-2026-12-24.md",
+          "category": "documentation",
+          "lines": 31,
+          "bytes": 6976,
+          "binary": false,
+          "blob_sha": "573129ae1371ee5c33877e51df3b80df97277403",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "domains.txt",
+          "category": "config_manifest",
+          "lines": 16,
+          "bytes": 202,
+          "binary": false,
+          "blob_sha": "31979b8845204531cbdff097eceaa76ddfca41f7",
+          "audit_status": "reviewed",
+          "audit_note": "Build, deployment, environment template, or repository configuration file reviewed."
+        },
+        {
+          "path": "faire_hub.py",
+          "category": "core_backend",
+          "lines": 58,
+          "bytes": 1780,
+          "binary": false,
+          "blob_sha": "72c61bbb4795baaf8bd02548361489089607d48a",
+          "audit_status": "reviewed",
+          "audit_note": "Core backend Python module read line-by-line."
+        },
+        {
+          "path": "fly.toml",
+          "category": "config_manifest",
+          "lines": 48,
+          "bytes": 1622,
+          "binary": false,
+          "blob_sha": "3fa6b19625c3e9cc3d3c8ad09dc1f96c2ea99b71",
+          "audit_status": "reviewed",
+          "audit_note": "Build, deployment, environment template, or repository configuration file reviewed."
+        },
+        {
+          "path": "main.py",
+          "category": "core_backend",
+          "lines": 376,
+          "bytes": 14228,
+          "binary": false,
+          "blob_sha": "534c968fbcc9b2472ee275245a64900eeb8729af",
+          "audit_status": "reviewed",
+          "audit_note": "Core backend Python module read line-by-line."
+        },
+        {
+          "path": "mcp_server.py",
+          "category": "core_backend",
+          "lines": 414,
+          "bytes": 16906,
+          "binary": false,
+          "blob_sha": "7b2276673d931b63a358d081d2e5793fa4f39fe1",
+          "audit_status": "reviewed",
+          "audit_note": "Core backend Python module read line-by-line."
+        },
+        {
+          "path": "poller.py",
+          "category": "core_backend",
+          "lines": 623,
+          "bytes": 26132,
+          "binary": false,
+          "blob_sha": "3f672f97e7bb4960b3e86877fe1af472a999a385",
+          "audit_status": "reviewed",
+          "audit_note": "Core backend Python module read line-by-line."
+        },
+        {
+          "path": "requirements-test.txt",
+          "category": "config_manifest",
+          "lines": 3,
+          "bytes": 51,
+          "binary": false,
+          "blob_sha": "4c80523aaa2cdd6378ef3c3be48c662ab69688ae",
+          "audit_status": "reviewed",
+          "audit_note": "Build, deployment, environment template, or repository configuration file reviewed."
+        },
+        {
+          "path": "requirements.txt",
+          "category": "config_manifest",
+          "lines": 23,
+          "bytes": 1057,
+          "binary": false,
+          "blob_sha": "0d69aae1a9b346ddd03c5956010f45d23acda09c",
+          "audit_status": "reviewed",
+          "audit_note": "Build, deployment, environment template, or repository configuration file reviewed."
+        },
+        {
+          "path": "routers/__init__.py",
+          "category": "router",
+          "lines": 1,
+          "bytes": 18,
+          "binary": false,
+          "blob_sha": "9c8ddfabfb23c8f7b325f718143677f533d9e43c",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/agents.py",
+          "category": "router",
+          "lines": 188,
+          "bytes": 6797,
+          "binary": false,
+          "blob_sha": "c9ace57e4eea921f4621d721a7e41a8d668ccf48",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/briefs.py",
+          "category": "router",
+          "lines": 332,
+          "bytes": 13772,
+          "binary": false,
+          "blob_sha": "45b3970a1c1fd92500a5f53c246394b283d40764",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/budget.py",
+          "category": "router",
+          "lines": 250,
+          "bytes": 9176,
+          "binary": false,
+          "blob_sha": "a8df6821a968f1c9e80393e0c7353b7a5aff3175",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/commits.py",
+          "category": "router",
+          "lines": 193,
+          "bytes": 6584,
+          "binary": false,
+          "blob_sha": "e6c37e346fa0f8536a08d5ee34797d4e669d9c17",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/decisions.py",
+          "category": "router",
+          "lines": 156,
+          "bytes": 5387,
+          "binary": false,
+          "blob_sha": "8f12e03192023ca85c3d224cf20933644947cada",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/deployments.py",
+          "category": "router",
+          "lines": 35,
+          "bytes": 924,
+          "binary": false,
+          "blob_sha": "66e2926591a4bdb48a25c984d4b8dffa5f93ccc3",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/divergence.py",
+          "category": "router",
+          "lines": 355,
+          "bytes": 14665,
+          "binary": false,
+          "blob_sha": "49944032612189163846387ec850e9c1298b9800",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/export.py",
+          "category": "router",
+          "lines": 125,
+          "bytes": 4233,
+          "binary": false,
+          "blob_sha": "f7f596248dbbc76c939a2fe249001bf4c811929d",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/github.py",
+          "category": "router",
+          "lines": 179,
+          "bytes": 6433,
+          "binary": false,
+          "blob_sha": "cba86f19c13dede7f88b87d84dd175dcf8266c70",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/lifecycle.py",
+          "category": "router",
+          "lines": 290,
+          "bytes": 11865,
+          "binary": false,
+          "blob_sha": "5a8476f67e6d462e2e8e54c6eb6751baecc49e29",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/machines.py",
+          "category": "router",
+          "lines": 367,
+          "bytes": 14170,
+          "binary": false,
+          "blob_sha": "670f46ec90448f7744880271487c1a3161ba9895",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/mcp_status.py",
+          "category": "router",
+          "lines": 186,
+          "bytes": 6315,
+          "binary": false,
+          "blob_sha": "ef84a95417fc6678781dd59bc485aa669fda3da0",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/milestone_review.py",
+          "category": "router",
+          "lines": 280,
+          "bytes": 10225,
+          "binary": false,
+          "blob_sha": "4d1e1ec8b6ca9d2111a0e5a9f8c3b57fdadb3098",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/mnemos.py",
+          "category": "router",
+          "lines": 136,
+          "bytes": 4178,
+          "binary": false,
+          "blob_sha": "7b62a6788f2749761c34e6a3c3452feda0472d66",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/projects.py",
+          "category": "router",
+          "lines": 495,
+          "bytes": 19315,
+          "binary": false,
+          "blob_sha": "950a8b6f6e8922859847ffa8722c0307cae1f5b8",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/sentinel.py",
+          "category": "router",
+          "lines": 115,
+          "bytes": 3704,
+          "binary": false,
+          "blob_sha": "694c8be1fd14aa2352a269ea1c3d5c5621197613",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/spend.py",
+          "category": "router",
+          "lines": 156,
+          "bytes": 6307,
+          "binary": false,
+          "blob_sha": "d3e1310dd1fd1ac2ef466fe8634fd54eca260834",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/usage.py",
+          "category": "router",
+          "lines": 170,
+          "bytes": 7186,
+          "binary": false,
+          "blob_sha": "ff567ddca510867bee81e709b1a72f1960adfc3f",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "routers/worklog.py",
+          "category": "router",
+          "lines": 122,
+          "bytes": 3982,
+          "binary": false,
+          "blob_sha": "74b99cd7d27205a7d9238396f52955017ada2495",
+          "audit_status": "reviewed",
+          "audit_note": "FastAPI router read line-by-line; routes, auth dependencies, and DB/egress operations catalogued."
+        },
+        {
+          "path": "scripts/accept_load_1m.sh",
+          "category": "script_cli",
+          "lines": 78,
+          "bytes": 2995,
+          "binary": false,
+          "blob_sha": "516175168e2143d49666dba8a05ca566eb925338",
+          "audit_status": "reviewed",
+          "audit_note": "CLI utility, cron helper, or operational script reviewed."
+        },
+        {
+          "path": "scripts/divergence_selfcall.py",
+          "category": "script_cli",
+          "lines": 56,
+          "bytes": 1957,
+          "binary": false,
+          "blob_sha": "5a66e68b2be4d7c419865d9f5212407b5b2873a8",
+          "audit_status": "reviewed",
+          "audit_note": "CLI utility, cron helper, or operational script reviewed."
+        },
+        {
+          "path": "seed_config.py",
+          "category": "script_cli",
+          "lines": 214,
+          "bytes": 8786,
+          "binary": false,
+          "blob_sha": "20e5cd651b5b640f406dff0bd3541602cb3f9ea3",
+          "audit_status": "reviewed",
+          "audit_note": "CLI utility, cron helper, or operational script reviewed."
+        },
+        {
+          "path": "static/index.html",
+          "category": "frontend_ui",
+          "lines": 2170,
+          "bytes": 118974,
+          "binary": false,
+          "blob_sha": "f1e4bb2b4bbd8a95f4c1c84ebfd28475793853cb",
+          "audit_status": "reviewed",
+          "audit_note": "Browser or desktop frontend HTML/CSS/JS source reviewed."
+        },
+        {
+          "path": "static/term.html",
+          "category": "frontend_ui",
+          "lines": 52,
+          "bytes": 2786,
+          "binary": false,
+          "blob_sha": "77f1820da9c638625de7e29114afbcd3ba421ab3",
+          "audit_status": "reviewed",
+          "audit_note": "Browser or desktop frontend HTML/CSS/JS source reviewed."
+        },
+        {
+          "path": "tests/test_agent.py",
+          "category": "test",
+          "lines": 266,
+          "bytes": 9729,
+          "binary": false,
+          "blob_sha": "8866d3520e78bddda260ccfdde581791b073155f",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_auth.py",
+          "category": "test",
+          "lines": 60,
+          "bytes": 1626,
+          "binary": false,
+          "blob_sha": "de11065d72ead6ccfd8dc5ccae66eeeb3572ee62",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_briefs.py",
+          "category": "test",
+          "lines": 241,
+          "bytes": 10014,
+          "binary": false,
+          "blob_sha": "ffcd4b832673418ba85765b53d71ae8bb36bc628",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_budget.py",
+          "category": "test",
+          "lines": 141,
+          "bytes": 4266,
+          "binary": false,
+          "blob_sha": "d9a84220cb5b03133d47cccf514da860c4fc8a21",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_cc_wrapper.py",
+          "category": "test",
+          "lines": 198,
+          "bytes": 5498,
+          "binary": false,
+          "blob_sha": "eb2e57da41a889f8e9fdba4ecb4d7afb69d91ab4",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_cf_access.py",
+          "category": "test",
+          "lines": 101,
+          "bytes": 3750,
+          "binary": false,
+          "blob_sha": "a998fdb5205e101bfff617182f9773b5dca9ec94",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_commit_worklog.py",
+          "category": "test",
+          "lines": 289,
+          "bytes": 10192,
+          "binary": false,
+          "blob_sha": "e7db773192c4e174c17a6db777bc3986d828a302",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_commits.py",
+          "category": "test",
+          "lines": 256,
+          "bytes": 8704,
+          "binary": false,
+          "blob_sha": "f08a35f2bcfcf7dc06e04c2e897edf687ae61e73",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_constellations.py",
+          "category": "test",
+          "lines": 95,
+          "bytes": 2860,
+          "binary": false,
+          "blob_sha": "d200f0527a910ef91015d5aa0c1d77d2407f70c9",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_db.py",
+          "category": "test",
+          "lines": 101,
+          "bytes": 2889,
+          "binary": false,
+          "blob_sha": "275cbba12d51809e0b3bcd9a23cbacd0cdd70433",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_decisions.py",
+          "category": "test",
+          "lines": 176,
+          "bytes": 5753,
+          "binary": false,
+          "blob_sha": "31aa970963e829a30ad4815e3d68c25f0c1759af",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_deployments.py",
+          "category": "test",
+          "lines": 75,
+          "bytes": 2088,
+          "binary": false,
+          "blob_sha": "b8988440e6351bfc928950d70e055795159395d5",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_divergence.py",
+          "category": "test",
+          "lines": 462,
+          "bytes": 17505,
+          "binary": false,
+          "blob_sha": "45876e18b5a5cdd51d085693d08f6bf26c1e6056",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_export.py",
+          "category": "test",
+          "lines": 121,
+          "bytes": 4596,
+          "binary": false,
+          "blob_sha": "80609037df9730e60a4a7f8e07628c586f4be27b",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_faire_hub.py",
+          "category": "test",
+          "lines": 104,
+          "bytes": 3474,
+          "binary": false,
+          "blob_sha": "601c6e4568730d43173626a8dc4942d94b67465c",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_github.py",
+          "category": "test",
+          "lines": 130,
+          "bytes": 4102,
+          "binary": false,
+          "blob_sha": "a5840d0d6367578368568ff3efad6dcc0aa5cd81",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_lifecycle.py",
+          "category": "test",
+          "lines": 299,
+          "bytes": 12789,
+          "binary": false,
+          "blob_sha": "2f7a35ebd385464b0dadc8bb3f62603ee6a4d853",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_machines.py",
+          "category": "test",
+          "lines": 52,
+          "bytes": 1555,
+          "binary": false,
+          "blob_sha": "cbdb5f65aa13b4499d660af5d75254f3cf88e5e2",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_mcp_oauth.py",
+          "category": "test",
+          "lines": 320,
+          "bytes": 10802,
+          "binary": false,
+          "blob_sha": "e522a7c7396d4c3bb7e2473c23c94478b3b8c5eb",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_mcp_projects_crud.py",
+          "category": "test",
+          "lines": 80,
+          "bytes": 2631,
+          "binary": false,
+          "blob_sha": "bc8151a75a77ce0e52b22166891bc0e5f2295159",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_mcp_status.py",
+          "category": "test",
+          "lines": 44,
+          "bytes": 1021,
+          "binary": false,
+          "blob_sha": "647b7e9087b98d409e980f00ef2d61208dc42aa7",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_mcp_update_project.py",
+          "category": "test",
+          "lines": 58,
+          "bytes": 1586,
+          "binary": false,
+          "blob_sha": "e232cb47ba8bfef90994ce9d8332eb2375596196",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_milestone_review.py",
+          "category": "test",
+          "lines": 98,
+          "bytes": 3173,
+          "binary": false,
+          "blob_sha": "37c11f6829279af7def944b65a361d6cfb1030e7",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_mnemos.py",
+          "category": "test",
+          "lines": 121,
+          "bytes": 5427,
+          "binary": false,
+          "blob_sha": "3105ef10dca83f25acded61460a27c88cf203309",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_mnemos_proxy.py",
+          "category": "test",
+          "lines": 48,
+          "bytes": 1323,
+          "binary": false,
+          "blob_sha": "72ea2964a61ab5de0ecd3e26ad65f0fd2e06b8a6",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_origin_guard.py",
+          "category": "test",
+          "lines": 219,
+          "bytes": 7128,
+          "binary": false,
+          "blob_sha": "304e2f146dd60f624cbb7efb4742392bcaf85b27",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_project_dashboard.py",
+          "category": "test",
+          "lines": 78,
+          "bytes": 2359,
+          "binary": false,
+          "blob_sha": "b0a71e0e36fef069eafd3f971eafba7a8b49f482",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_projects.py",
+          "category": "test",
+          "lines": 282,
+          "bytes": 10233,
+          "binary": false,
+          "blob_sha": "3fdfd0622eb85db5540b7cfb808c7ce7325a4e4b",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_pty_terminal.py",
+          "category": "test",
+          "lines": 143,
+          "bytes": 4847,
+          "binary": false,
+          "blob_sha": "46ca285a193470724bcccdf271c6e7d9ab86ecec",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_sentinel.py",
+          "category": "test",
+          "lines": 42,
+          "bytes": 1093,
+          "binary": false,
+          "blob_sha": "5f8e2f670a61fdf4e48c8ab2607cea67777eb1e4",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_spend.py",
+          "category": "test",
+          "lines": 138,
+          "bytes": 4991,
+          "binary": false,
+          "blob_sha": "bd957fb4a459e78f23a4873c15213def7acd0d81",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_status_sync.py",
+          "category": "test",
+          "lines": 174,
+          "bytes": 5696,
+          "binary": false,
+          "blob_sha": "2900e09cd2b50a40bcddf694af4b12e43b94c6fd",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_teas_telemetry.py",
+          "category": "test",
+          "lines": 340,
+          "bytes": 13474,
+          "binary": false,
+          "blob_sha": "337fd8caae8cf7b2944a67656c3108e2012ccba1",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_usage.py",
+          "category": "test",
+          "lines": 81,
+          "bytes": 2926,
+          "binary": false,
+          "blob_sha": "c21ff87c2d5cae7be60102c99b8b23f5b038bac7",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_worklog.py",
+          "category": "test",
+          "lines": 89,
+          "bytes": 2335,
+          "binary": false,
+          "blob_sha": "fda3ba16355f93620b8ae1bc766eb0329d3dfaf2",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_worklog_loc.py",
+          "category": "test",
+          "lines": 74,
+          "bytes": 2091,
+          "binary": false,
+          "blob_sha": "01f134ac5dc33e457710ad0e7ffc49bd4910cc23",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "ws_hub.py",
+          "category": "core_backend",
+          "lines": 637,
+          "bytes": 26934,
+          "binary": false,
+          "blob_sha": "8124d20b5796be8b54f32c28dfec9ce795564ab1",
+          "audit_status": "reviewed",
+          "audit_note": "Core backend Python module read line-by-line."
+        }
+      ]
+    },
+    "faire": {
+      "commit": "2aefa83fb66853562435bccf430a5443f96bf8fd",
+      "total_tracked_files": 86,
+      "unresolved_files": 0,
+      "counts_by_category": {
+        "config_manifest": 4,
+        "documentation": 7,
+        "agent_memory": 2,
+        "script_cli": 6,
+        "lockfile": 1,
+        "desktop_native": 8,
+        "binary_asset": 50,
+        "frontend_ui": 7,
+        "test": 1
+      },
+      "counts_by_audit_status": {
+        "reviewed": 35,
+        "excluded_lockfile": 1,
+        "excluded_binary": 50
+      },
+      "files": [
+        {
+          "path": ".env.example",
+          "category": "config_manifest",
+          "lines": 5,
+          "bytes": 149,
+          "binary": false,
+          "blob_sha": "73db86cc9eabd03cc50da8490ac9e8e1ba89a370",
+          "audit_status": "reviewed",
+          "audit_note": "Build, deployment, environment template, or repository configuration file reviewed."
+        },
+        {
+          "path": ".gitignore",
+          "category": "config_manifest",
+          "lines": 17,
+          "bytes": 200,
+          "binary": false,
+          "blob_sha": "9b124f3cea26d0d8837ef07a1004cbe1c95814c3",
+          "audit_status": "reviewed",
+          "audit_note": "Build, deployment, environment template, or repository configuration file reviewed."
+        },
+        {
+          "path": "CLAUDE.md",
+          "category": "documentation",
+          "lines": 239,
+          "bytes": 8578,
+          "binary": false,
+          "blob_sha": "6c260d2bbc02af3817d30f958e37037ec64c810c",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "README.md",
+          "category": "documentation",
+          "lines": 62,
+          "bytes": 1972,
+          "binary": false,
+          "blob_sha": "bc332520cbd73a7441c630a8114ea2e0f6467f6d",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/cf-access-migration.md",
+          "category": "documentation",
+          "lines": 141,
+          "bytes": 4285,
+          "binary": false,
+          "blob_sha": "d598f5583bc0625ed9e1fb85c3b0826cf2a8ea70",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/faire-prd.md",
+          "category": "documentation",
+          "lines": 353,
+          "bytes": 16872,
+          "binary": false,
+          "blob_sha": "e27f27836f1e1af9e6d981926e2ea291ca2ab2e7",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/faire-wireframe.html",
+          "category": "documentation",
+          "lines": 328,
+          "bytes": 23814,
+          "binary": false,
+          "blob_sha": "a5ec50c08a84ddd6245a7467614aea8b7b17bb5d",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/test-plan.md",
+          "category": "documentation",
+          "lines": 146,
+          "bytes": 5578,
+          "binary": false,
+          "blob_sha": "437b1b00895ac5f37af286577f37a4d3c3953568",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "docs/test-results.md",
+          "category": "documentation",
+          "lines": 111,
+          "bytes": 3710,
+          "binary": false,
+          "blob_sha": "289cd6a6aa0da61029fc54b3bb745bca1ab2a728",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "memory/MEMORY.md",
+          "category": "agent_memory",
+          "lines": 3,
+          "bytes": 177,
+          "binary": false,
+          "blob_sha": "065fe0a28731babee61c753020103579b5bfb3ac",
+          "audit_status": "reviewed",
+          "audit_note": "Tracked assistant memory note accounted for in inventory (no private data republished)."
+        },
+        {
+          "path": "memory/project_god_mode.md",
+          "category": "agent_memory",
+          "lines": 28,
+          "bytes": 1913,
+          "binary": false,
+          "blob_sha": "bb1f1f6aab85239e946e37fd3206785172135c01",
+          "audit_status": "reviewed",
+          "audit_note": "Tracked assistant memory note accounted for in inventory (no private data republished)."
+        },
+        {
+          "path": "package.json",
+          "category": "config_manifest",
+          "lines": 19,
+          "bytes": 378,
+          "binary": false,
+          "blob_sha": "1e70433b0e65ba53c9d5a9abb6f726d9b933b5b7",
+          "audit_status": "reviewed",
+          "audit_note": "Build, deployment, environment template, or repository configuration file reviewed."
+        },
+        {
+          "path": "playwright.config.js",
+          "category": "config_manifest",
+          "lines": 15,
+          "bytes": 329,
+          "binary": false,
+          "blob_sha": "16ddb15f802ecdea1efdc5fb1f8409e6d0273986",
+          "audit_status": "reviewed",
+          "audit_note": "Build, deployment, environment template, or repository configuration file reviewed."
+        },
+        {
+          "path": "scripts/dev.sh",
+          "category": "script_cli",
+          "lines": 8,
+          "bytes": 378,
+          "binary": false,
+          "blob_sha": "431d3c5bf4d16738389e52cc71b9a9597c00910a",
+          "audit_status": "reviewed",
+          "audit_note": "CLI utility, cron helper, or operational script reviewed."
+        },
+        {
+          "path": "scripts/faire.desktop",
+          "category": "script_cli",
+          "lines": 9,
+          "bytes": 276,
+          "binary": false,
+          "blob_sha": "51988fbc4d7977827f5799b2b1962a399b2a626a",
+          "audit_status": "reviewed",
+          "audit_note": "CLI utility, cron helper, or operational script reviewed."
+        },
+        {
+          "path": "scripts/install-deps.sh",
+          "category": "script_cli",
+          "lines": 10,
+          "bytes": 246,
+          "binary": false,
+          "blob_sha": "345c4a9ff380bd60a5413d9af15ffc1bc94aff21",
+          "audit_status": "reviewed",
+          "audit_note": "CLI utility, cron helper, or operational script reviewed."
+        },
+        {
+          "path": "scripts/run.sh",
+          "category": "script_cli",
+          "lines": 31,
+          "bytes": 1179,
+          "binary": false,
+          "blob_sha": "95609271f101b00ad631ff9a326e52f5a59c2033",
+          "audit_status": "reviewed",
+          "audit_note": "CLI utility, cron helper, or operational script reviewed."
+        },
+        {
+          "path": "scripts/seed-constellations.sh",
+          "category": "script_cli",
+          "lines": 42,
+          "bytes": 1235,
+          "binary": false,
+          "blob_sha": "64481d19d43b61b059637827f3cb3671976a5e3d",
+          "audit_status": "reviewed",
+          "audit_note": "CLI utility, cron helper, or operational script reviewed."
+        },
+        {
+          "path": "scripts/test-decision.sh",
+          "category": "script_cli",
+          "lines": 25,
+          "bytes": 880,
+          "binary": false,
+          "blob_sha": "9de416c773efa27991b9fa3672c5829686e3425f",
+          "audit_status": "reviewed",
+          "audit_note": "CLI utility, cron helper, or operational script reviewed."
+        },
+        {
+          "path": "src-tauri/Cargo.lock",
+          "category": "lockfile",
+          "lines": 4899,
+          "bytes": 118809,
+          "binary": false,
+          "blob_sha": "9ba945eee37b023a0d12d1b4d916c65184bd826d",
+          "audit_status": "excluded_lockfile",
+          "audit_note": "Auto-generated dependency lockfile; excluded from line-by-line review; manifest reviewed in Cargo.toml."
+        },
+        {
+          "path": "src-tauri/Cargo.toml",
+          "category": "desktop_native",
+          "lines": 17,
+          "bytes": 348,
+          "binary": false,
+          "blob_sha": "bba7d0a715eeefc910bda55ce7c7bf4752865cde",
+          "audit_status": "reviewed",
+          "audit_note": "Tauri Rust command handler, manifest, or capability config reviewed."
+        },
+        {
+          "path": "src-tauri/build.rs",
+          "category": "desktop_native",
+          "lines": 3,
+          "bytes": 39,
+          "binary": false,
+          "blob_sha": "d860e1e6a7cac333c3cc0bc9cb67faf286b07d69",
+          "audit_status": "reviewed",
+          "audit_note": "Tauri Rust command handler, manifest, or capability config reviewed."
+        },
+        {
+          "path": "src-tauri/capabilities/default.json",
+          "category": "desktop_native",
+          "lines": 15,
+          "bytes": 425,
+          "binary": false,
+          "blob_sha": "457e2828a1d78961ceb0083b2e1b8805c4e84f7a",
+          "audit_status": "reviewed",
+          "audit_note": "Tauri Rust command handler, manifest, or capability config reviewed."
+        },
+        {
+          "path": "src-tauri/icons/128x128.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 5866,
+          "binary": true,
+          "blob_sha": "581589ccfd452fb5153b91b853246240e7d91e34",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/128x128@2x.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 11856,
+          "binary": true,
+          "blob_sha": "509662e1a416e10b28cce848c3ffa1736c36020c",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/32x32.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 1219,
+          "binary": true,
+          "blob_sha": "de1f9b815c5a984c8ac9f7400106040e3cab372d",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/64x64.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 2810,
+          "binary": true,
+          "blob_sha": "05a40a582e4c804b3f20e8fed7ae64b3b82b1f50",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/Square107x107Logo.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 4839,
+          "binary": true,
+          "blob_sha": "f5a111b06b94d2452499db81525a8a4d32346749",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/Square142x142Logo.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 6542,
+          "binary": true,
+          "blob_sha": "aa170512b62a6ad050b7ce7ebace99e78d977f7d",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/Square150x150Logo.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 6847,
+          "binary": true,
+          "blob_sha": "4aae06632f27ce0b2e6503024476a7ab15e14413",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/Square284x284Logo.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 13214,
+          "binary": true,
+          "blob_sha": "7c90aecdfc32a299053a893da7f1be8e748d9154",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/Square30x30Logo.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 1104,
+          "binary": true,
+          "blob_sha": "ccf2da5cafa0eb2134a71296aedfa194f6960276",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/Square310x310Logo.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 14440,
+          "binary": true,
+          "blob_sha": "6436e7366395f3f05940a18719c5de27c1eea053",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/Square44x44Logo.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 1802,
+          "binary": true,
+          "blob_sha": "1256edb28d0aa260597f59d1617fafcbec1555e1",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/Square71x71Logo.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 3199,
+          "binary": true,
+          "blob_sha": "2815541029cf4b9d9dd4c79527ec37c53a56e531",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/Square89x89Logo.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 3922,
+          "binary": true,
+          "blob_sha": "62995cffef01c22aa970449ebdc9a22917fa4955",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/StoreLogo.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 2139,
+          "binary": true,
+          "blob_sha": "0d202083c5fedb11867163a05b02c0940974ac90",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/android/mipmap-anydpi-v26/ic_launcher.xml",
+          "category": "desktop_native",
+          "lines": 5,
+          "bytes": 261,
+          "binary": false,
+          "blob_sha": "2ffbf24b68988bd935f5c695a59753fcb1a5de0e",
+          "audit_status": "reviewed",
+          "audit_note": "Tauri Rust command handler, manifest, or capability config reviewed."
+        },
+        {
+          "path": "src-tauri/icons/android/mipmap-hdpi/ic_launcher.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 1901,
+          "binary": true,
+          "blob_sha": "aa11b15610ea01c64a3a15800f329553c014607d",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/android/mipmap-hdpi/ic_launcher_foreground.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 7435,
+          "binary": true,
+          "blob_sha": "7a82df3688a112ca24c3eb5b2505a8199dafe783",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/android/mipmap-hdpi/ic_launcher_round.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 2204,
+          "binary": true,
+          "blob_sha": "18e87bfe77a55ca3c0218fb77715dfe02e854ffb",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/android/mipmap-mdpi/ic_launcher.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 1871,
+          "binary": true,
+          "blob_sha": "c788e89bd058162cea8e379949551a93a50c2f25",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/android/mipmap-mdpi/ic_launcher_foreground.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 4890,
+          "binary": true,
+          "blob_sha": "91af5276bb255951532bd746bec8cf339b1c39f2",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/android/mipmap-mdpi/ic_launcher_round.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 2100,
+          "binary": true,
+          "blob_sha": "0000d0a9b1053f069feaa341c592300111184d0d",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/android/mipmap-xhdpi/ic_launcher.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 4130,
+          "binary": true,
+          "blob_sha": "ffca36f7e5fd3c36169a363ed5865c1c7c0cb8c1",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/android/mipmap-xhdpi/ic_launcher_foreground.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 9981,
+          "binary": true,
+          "blob_sha": "3b8b6918fa5313179678f35310cd812c1de6d60b",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/android/mipmap-xhdpi/ic_launcher_round.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 4898,
+          "binary": true,
+          "blob_sha": "d2751008b1d06b08a5a6c4c063aef5137af54c88",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/android/mipmap-xxhdpi/ic_launcher.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 6443,
+          "binary": true,
+          "blob_sha": "adcdf46d7774dc1f1e906bd7888a5561adead265",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/android/mipmap-xxhdpi/ic_launcher_foreground.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 15023,
+          "binary": true,
+          "blob_sha": "2c2c4d7a267e4f8938bbcbf98bd06c5a20fe0030",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/android/mipmap-xxhdpi/ic_launcher_round.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 7433,
+          "binary": true,
+          "blob_sha": "c5d622c72005d9772f9a8b9cc764b7281f298c30",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/android/mipmap-xxxhdpi/ic_launcher.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 8824,
+          "binary": true,
+          "blob_sha": "cbccd08fed6a979afacb05b6ef1359279e3087d8",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/android/mipmap-xxxhdpi/ic_launcher_foreground.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 20181,
+          "binary": true,
+          "blob_sha": "0e69d20de66f400d0885609d5081cf339ebae134",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/android/mipmap-xxxhdpi/ic_launcher_round.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 10094,
+          "binary": true,
+          "blob_sha": "66b3e5eca8b6ccb1e7a7efb4653a62cf2afe4f42",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/android/values/ic_launcher_background.xml",
+          "category": "desktop_native",
+          "lines": 4,
+          "bytes": 115,
+          "binary": false,
+          "blob_sha": "ea9c223a6cbab0465000584a9d5dd052adffe3c2",
+          "audit_status": "reviewed",
+          "audit_note": "Tauri Rust command handler, manifest, or capability config reviewed."
+        },
+        {
+          "path": "src-tauri/icons/icon.icns",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 87588,
+          "binary": true,
+          "blob_sha": "7b1efdf02aa8d66efb4cc2ab055707b409532a93",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/icon.ico",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 20276,
+          "binary": true,
+          "blob_sha": "28feee7a9fffc07333b6f1f2f83036e92e3a4fb2",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/icon.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 21039,
+          "binary": true,
+          "blob_sha": "5a9a046f35b9d10f7c3e2777eedbfcdfb69078fc",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-20x20@1x.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 692,
+          "binary": true,
+          "blob_sha": "e98553c5eb26a68506b28814b221f75b3aea6a14",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-20x20@2x-1.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 1651,
+          "binary": true,
+          "blob_sha": "460ccdd9b92c21792daf71e6ca5f365e7d031fcd",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-20x20@2x.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 1651,
+          "binary": true,
+          "blob_sha": "460ccdd9b92c21792daf71e6ca5f365e7d031fcd",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-20x20@3x.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 2572,
+          "binary": true,
+          "blob_sha": "db23ae2fd2aa8927412195de301de799a595d28c",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-29x29@1x.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 1126,
+          "binary": true,
+          "blob_sha": "4d84535d82a05b4b48c8d951773a9907b5157e27",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-29x29@2x-1.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 2506,
+          "binary": true,
+          "blob_sha": "fc035652a7d64d83cde6607e2d618b49c734335c",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-29x29@2x.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 2506,
+          "binary": true,
+          "blob_sha": "fc035652a7d64d83cde6607e2d618b49c734335c",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-29x29@3x.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 4021,
+          "binary": true,
+          "blob_sha": "847f36c6b4c8d169d6b0886b79f3e577bad80cfc",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-40x40@1x.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 1651,
+          "binary": true,
+          "blob_sha": "460ccdd9b92c21792daf71e6ca5f365e7d031fcd",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-40x40@2x-1.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 3710,
+          "binary": true,
+          "blob_sha": "c995a1cbee72e1b2ab3ee566e0ada470abb2f2f0",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-40x40@2x.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 3710,
+          "binary": true,
+          "blob_sha": "c995a1cbee72e1b2ab3ee566e0ada470abb2f2f0",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-40x40@3x.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 5368,
+          "binary": true,
+          "blob_sha": "172c8f6d8abf8d2c880f577cd22a8e16227f81a4",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-512@2x.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 8630,
+          "binary": true,
+          "blob_sha": "5288c8255b8887b142865c477168379b846aa74d",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-60x60@2x.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 5368,
+          "binary": true,
+          "blob_sha": "172c8f6d8abf8d2c880f577cd22a8e16227f81a4",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-60x60@3x.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 8174,
+          "binary": true,
+          "blob_sha": "d1971f33784345fd2ac72cce4dc91bfc242b7dc4",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-76x76@1x.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 3451,
+          "binary": true,
+          "blob_sha": "c25d1bddc97e02e2eae2e30aa79ca0896e093c17",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-76x76@2x.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 6872,
+          "binary": true,
+          "blob_sha": "a7f02346eaa140632a3467d9ade1e50d0801db17",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/icons/ios/AppIcon-83.5x83.5@2x.png",
+          "category": "binary_asset",
+          "lines": 0,
+          "bytes": 7662,
+          "binary": true,
+          "blob_sha": "6a397939e1f9ec5c07fce4041743ad9eec7f74d7",
+          "audit_status": "excluded_binary",
+          "audit_note": "Binary icon/image asset; excluded from line-by-line review (verified non-executable static asset)."
+        },
+        {
+          "path": "src-tauri/src/lib.rs",
+          "category": "desktop_native",
+          "lines": 304,
+          "bytes": 11454,
+          "binary": false,
+          "blob_sha": "a0beac0362e1eacee6f0064115a8a0f92c8a9c11",
+          "audit_status": "reviewed",
+          "audit_note": "Tauri Rust command handler, manifest, or capability config reviewed."
+        },
+        {
+          "path": "src-tauri/src/main.rs",
+          "category": "desktop_native",
+          "lines": 5,
+          "bytes": 103,
+          "binary": false,
+          "blob_sha": "542c147a471bc20ba56c57f6b9664bca96fb1240",
+          "audit_status": "reviewed",
+          "audit_note": "Tauri Rust command handler, manifest, or capability config reviewed."
+        },
+        {
+          "path": "src-tauri/tauri.conf.json",
+          "category": "desktop_native",
+          "lines": 48,
+          "bytes": 1566,
+          "binary": false,
+          "blob_sha": "7f5ed69deab4d36bdc280aef8eff30db6f1a0138",
+          "audit_status": "reviewed",
+          "audit_note": "Tauri Rust command handler, manifest, or capability config reviewed."
+        },
+        {
+          "path": "src/cc-terminal.html",
+          "category": "frontend_ui",
+          "lines": 189,
+          "bytes": 8381,
+          "binary": false,
+          "blob_sha": "4aa543b6aeee513de9f6ac79a2df43ba7d810426",
+          "audit_status": "reviewed",
+          "audit_note": "Browser or desktop frontend HTML/CSS/JS source reviewed."
+        },
+        {
+          "path": "src/config.js.example",
+          "category": "frontend_ui",
+          "lines": 8,
+          "bytes": 348,
+          "binary": false,
+          "blob_sha": "106e0a893f59b33562ff2d78645fa01a56a88ff0",
+          "audit_status": "reviewed",
+          "audit_note": "Browser or desktop frontend HTML/CSS/JS source reviewed."
+        },
+        {
+          "path": "src/decision-popup.html",
+          "category": "frontend_ui",
+          "lines": 298,
+          "bytes": 14358,
+          "binary": false,
+          "blob_sha": "258377d78c2a3c57dd2e0fe89b138d6b410fb37c",
+          "audit_status": "reviewed",
+          "audit_note": "Browser or desktop frontend HTML/CSS/JS source reviewed."
+        },
+        {
+          "path": "src/index.html",
+          "category": "frontend_ui",
+          "lines": 167,
+          "bytes": 6579,
+          "binary": false,
+          "blob_sha": "20b76165173ed9dec2a624e1c0a7a6ef70702986",
+          "audit_status": "reviewed",
+          "audit_note": "Browser or desktop frontend HTML/CSS/JS source reviewed."
+        },
+        {
+          "path": "src/main.js",
+          "category": "frontend_ui",
+          "lines": 1585,
+          "bytes": 62317,
+          "binary": false,
+          "blob_sha": "0c4af6b7a4c454b3aee2427b956c686dbb081cb9",
+          "audit_status": "reviewed",
+          "audit_note": "Browser or desktop frontend HTML/CSS/JS source reviewed."
+        },
+        {
+          "path": "src/rialu-frame.html",
+          "category": "frontend_ui",
+          "lines": 72,
+          "bytes": 3399,
+          "binary": false,
+          "blob_sha": "db2a7f319e5d2e14851a2d3b98aa8af246985a0d",
+          "audit_status": "reviewed",
+          "audit_note": "Browser or desktop frontend HTML/CSS/JS source reviewed."
+        },
+        {
+          "path": "src/styles.css",
+          "category": "frontend_ui",
+          "lines": 260,
+          "bytes": 19429,
+          "binary": false,
+          "blob_sha": "94ed4716e8a55e41366d34d369531c73402a5d42",
+          "audit_status": "reviewed",
+          "audit_note": "Browser or desktop frontend HTML/CSS/JS source reviewed."
+        },
+        {
+          "path": "tests/faire.spec.js",
+          "category": "test",
+          "lines": 211,
+          "bytes": 7541,
+          "binary": false,
+          "blob_sha": "ccb7e85874fb5b4221365e05d24c3502a9c8be2b",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        }
+      ]
+    },
+    "timire": {
+      "commit": "2cee19fcaa45b3bfb99b5e7002542e90b86163cd",
+      "total_tracked_files": 20,
+      "unresolved_files": 0,
+      "counts_by_category": {
+        "config_manifest": 3,
+        "documentation": 3,
+        "brief": 3,
+        "script_cli": 6,
+        "test": 3,
+        "core_backend": 2
+      },
+      "counts_by_audit_status": {
+        "reviewed": 20
+      },
+      "files": [
+        {
+          "path": ".gitignore",
+          "category": "config_manifest",
+          "lines": 7,
+          "bytes": 128,
+          "binary": false,
+          "blob_sha": "5fd78aa22880e678fdbb13965db92ba37fccc379",
+          "audit_status": "reviewed",
+          "audit_note": "Build, deployment, environment template, or repository configuration file reviewed."
+        },
+        {
+          "path": "PRD.md",
+          "category": "documentation",
+          "lines": 194,
+          "bytes": 11318,
+          "binary": false,
+          "blob_sha": "afde9c2db619b025710aac1d411aa409ddb73cb1",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "README.md",
+          "category": "documentation",
+          "lines": 119,
+          "bytes": 5914,
+          "binary": false,
+          "blob_sha": "6861b19cc304e8adb258e146bf12f532b7529aeb",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "briefs/measure-gleas-adapter.md",
+          "category": "brief",
+          "lines": 30,
+          "bytes": 1144,
+          "binary": false,
+          "blob_sha": "0a7c7e21dbc85f72050fc2051ec33f0af8fb22a1",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "briefs/standup-outstanding-briefs.md",
+          "category": "brief",
+          "lines": 77,
+          "bytes": 4053,
+          "binary": false,
+          "blob_sha": "70213cd5fdccd2c68910b97b047553886128e011",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "briefs/timire-mcp-surface.md",
+          "category": "brief",
+          "lines": 83,
+          "bytes": 4363,
+          "binary": false,
+          "blob_sha": "f7e42015f99ff742bf3e2b64aa21fb7faddeb690",
+          "audit_status": "reviewed",
+          "audit_note": "Programme/work brief read in full for G3 traceability and reconciliation."
+        },
+        {
+          "path": "docs/garden-70b-bench.md",
+          "category": "documentation",
+          "lines": 246,
+          "bytes": 11115,
+          "binary": false,
+          "blob_sha": "d46375624f3067570eb102a2a4be35bc1af9d452",
+          "audit_status": "reviewed",
+          "audit_note": "Architecture, PRD, handoff, or operational document reviewed."
+        },
+        {
+          "path": "examples/hello-job.sh",
+          "category": "config_manifest",
+          "lines": 29,
+          "bytes": 990,
+          "binary": false,
+          "blob_sha": "a1f41625f8d30d23c42ed57a2d290c082726ae6f",
+          "audit_status": "reviewed",
+          "audit_note": "Build, deployment, environment template, or repository configuration file reviewed."
+        },
+        {
+          "path": "pyproject.toml",
+          "category": "config_manifest",
+          "lines": 27,
+          "bytes": 697,
+          "binary": false,
+          "blob_sha": "3312ade187bcedd5a8c13cb75ef22b23dfa1c778",
+          "audit_status": "reviewed",
+          "audit_note": "Build, deployment, environment template, or repository configuration file reviewed."
+        },
+        {
+          "path": "scripts/README.md",
+          "category": "script_cli",
+          "lines": 61,
+          "bytes": 2489,
+          "binary": false,
+          "blob_sha": "80ec4334f1bb46ee881326b8c1ed8f254331cc64",
+          "audit_status": "reviewed",
+          "audit_note": "CLI utility, cron helper, or operational script reviewed."
+        },
+        {
+          "path": "scripts/gpu-lane.sh",
+          "category": "script_cli",
+          "lines": 250,
+          "bytes": 8676,
+          "binary": false,
+          "blob_sha": "da09ef9e66b9893c836d8d1961c5b8103e191cb4",
+          "audit_status": "reviewed",
+          "audit_note": "CLI utility, cron helper, or operational script reviewed."
+        },
+        {
+          "path": "scripts/roll-agent.sh",
+          "category": "script_cli",
+          "lines": 40,
+          "bytes": 1754,
+          "binary": false,
+          "blob_sha": "38f991e33e95ab4311cbd42330e1af3cd313d01b",
+          "audit_status": "reviewed",
+          "audit_note": "CLI utility, cron helper, or operational script reviewed."
+        },
+        {
+          "path": "scripts/timire-mcp-run.sh",
+          "category": "script_cli",
+          "lines": 8,
+          "bytes": 460,
+          "binary": false,
+          "blob_sha": "b4d42e012279ded7114dcfe932d410d90cfb3c72",
+          "audit_status": "reviewed",
+          "audit_note": "CLI utility, cron helper, or operational script reviewed."
+        },
+        {
+          "path": "scripts/timire-mcp.service",
+          "category": "script_cli",
+          "lines": 31,
+          "bytes": 1135,
+          "binary": false,
+          "blob_sha": "c14efafee99c8048965075c4a0adcb63e2bbcf3e",
+          "audit_status": "reviewed",
+          "audit_note": "CLI utility, cron helper, or operational script reviewed."
+        },
+        {
+          "path": "seed.sh",
+          "category": "script_cli",
+          "lines": 36,
+          "bytes": 1685,
+          "binary": false,
+          "blob_sha": "bdb6bf0449df8dd04ac26c44066d6a91052ada53",
+          "audit_status": "reviewed",
+          "audit_note": "CLI utility, cron helper, or operational script reviewed."
+        },
+        {
+          "path": "tests/scenario.sh",
+          "category": "test",
+          "lines": 114,
+          "bytes": 4005,
+          "binary": false,
+          "blob_sha": "e41c9726c8ff8f8c1c973433666d5539408930f1",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_timire.py",
+          "category": "test",
+          "lines": 305,
+          "bytes": 10772,
+          "binary": false,
+          "blob_sha": "9acd4437de71f0ba4d15178420a4b75f5115cca0",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "tests/test_timire_mcp.py",
+          "category": "test",
+          "lines": 228,
+          "bytes": 8544,
+          "binary": false,
+          "blob_sha": "35e7b7adeaef2c54de3babc5da4ff7e45fc4cea5",
+          "audit_status": "reviewed",
+          "audit_note": "Test module/fixture audited for coverage, assertions, and offline isolation."
+        },
+        {
+          "path": "timire.py",
+          "category": "core_backend",
+          "lines": 693,
+          "bytes": 26111,
+          "binary": false,
+          "blob_sha": "9cfa972f703f04daeb58345bd6b221024208d325",
+          "audit_status": "reviewed",
+          "audit_note": "Core backend Python module read line-by-line."
+        },
+        {
+          "path": "timire_mcp.py",
+          "category": "core_backend",
+          "lines": 178,
+          "bytes": 5998,
+          "binary": false,
+          "blob_sha": "e94a95fcbc10fdbe493bf77f5e44f072c0081659",
+          "audit_status": "reviewed",
+          "audit_note": "Core backend Python module read line-by-line."
+        }
+      ]
+    }
+  },
+  "rialu_capabilities": {
+    "pinned_commit": "fd6522ad2e159dde22369f55580bbd8d0f72e3fe",
+    "http_routes_count": 99,
+    "ws_routes_count": 5,
+    "mounts": [
+      {
+        "path": "/static",
+        "target": "StaticFiles(directory=STATIC_DIR)",
+        "file": "main.py",
+        "line": 360
+      },
+      {
+        "path": "/",
+        "target": "Mount('/', app=_mcp.get_asgi_app()) [serves /mcp, /.well-known/*, /authorize, /token, /register, /revoke]",
+        "file": "main.py",
+        "line": 368
+      }
+    ],
+    "routes": [
+      {
+        "method": "WEBSOCKET",
+        "path": "/ws/agent",
+        "file": "main.py",
+        "symbol": "ws_agent",
+        "line": 284,
+        "decorator_line": 283,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "WEBSOCKET",
+        "path": "/ws/terminal/{machine}",
+        "file": "main.py",
+        "symbol": "ws_terminal",
+        "line": 290,
+        "decorator_line": 289,
+        "route_dependencies": [],
+        "hosted_privileged_control": true
+      },
+      {
+        "method": "WEBSOCKET",
+        "path": "/ws/pane/{machine}/{pane_id:path}",
+        "file": "main.py",
+        "symbol": "ws_pane",
+        "line": 296,
+        "decorator_line": 295,
+        "route_dependencies": [],
+        "hosted_privileged_control": true
+      },
+      {
+        "method": "WEBSOCKET",
+        "path": "/ws/viewer",
+        "file": "main.py",
+        "symbol": "ws_viewer",
+        "line": 302,
+        "decorator_line": 301,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "WEBSOCKET",
+        "path": "/ws/{token}",
+        "file": "main.py",
+        "symbol": "ws_faire",
+        "line": 312,
+        "decorator_line": 311,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/health",
+        "file": "main.py",
+        "symbol": "health",
+        "line": 328,
+        "decorator_line": 327,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/version",
+        "file": "main.py",
+        "symbol": "version",
+        "line": 333,
+        "decorator_line": 332,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/test-broadcast",
+        "file": "main.py",
+        "symbol": "test_broadcast",
+        "line": 341,
+        "decorator_line": 340,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/",
+        "file": "main.py",
+        "symbol": "index",
+        "line": 361,
+        "decorator_line": 360,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents",
+        "file": "routers/agents.py",
+        "symbol": "list_agents",
+        "line": 35,
+        "decorator_line": 34,
+        "route_dependencies": [
+          "[Depends(verify_faire_token)]"
+        ],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/agents/{agent_id}/event",
+        "file": "routers/agents.py",
+        "symbol": "ingest_event",
+        "line": 50,
+        "decorator_line": 49,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/events",
+        "file": "routers/agents.py",
+        "symbol": "list_agent_events",
+        "line": 94,
+        "decorator_line": 93,
+        "route_dependencies": [
+          "[Depends(verify_faire_token)]"
+        ],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/agents/timeline",
+        "file": "routers/agents.py",
+        "symbol": "get_timeline",
+        "line": 119,
+        "decorator_line": 118,
+        "route_dependencies": [
+          "[Depends(verify_faire_token)]"
+        ],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/briefs",
+        "file": "routers/briefs.py",
+        "symbol": "get_briefs",
+        "line": 321,
+        "decorator_line": 320,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/briefs/scan",
+        "file": "routers/briefs.py",
+        "symbol": "scan_now",
+        "line": 330,
+        "decorator_line": 329,
+        "route_dependencies": [
+          "[Depends(verify_faire_token)]"
+        ],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/budget",
+        "file": "routers/budget.py",
+        "symbol": "list_budget",
+        "line": 67,
+        "decorator_line": 66,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/budget/summary",
+        "file": "routers/budget.py",
+        "symbol": "budget_summary",
+        "line": 76,
+        "decorator_line": 75,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/budget/refresh",
+        "file": "routers/budget.py",
+        "symbol": "refresh_budget",
+        "line": 99,
+        "decorator_line": 98,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/budget",
+        "file": "routers/budget.py",
+        "symbol": "create_budget",
+        "line": 105,
+        "decorator_line": 104,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "PUT",
+        "path": "/api/budget/{entry_id}",
+        "file": "routers/budget.py",
+        "symbol": "update_budget",
+        "line": 116,
+        "decorator_line": 115,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/budget/{entry_id}",
+        "file": "routers/budget.py",
+        "symbol": "delete_budget",
+        "line": 132,
+        "decorator_line": 131,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/apis",
+        "file": "routers/budget.py",
+        "symbol": "list_apis",
+        "line": 140,
+        "decorator_line": 139,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/apis",
+        "file": "routers/budget.py",
+        "symbol": "create_api",
+        "line": 149,
+        "decorator_line": 148,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "PUT",
+        "path": "/api/apis/{api_id}",
+        "file": "routers/budget.py",
+        "symbol": "update_api",
+        "line": 164,
+        "decorator_line": 163,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/apis/{api_id}",
+        "file": "routers/budget.py",
+        "symbol": "delete_api",
+        "line": 180,
+        "decorator_line": 179,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/apis/{api_id}/projects",
+        "file": "routers/budget.py",
+        "symbol": "api_projects",
+        "line": 188,
+        "decorator_line": 187,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/apis/costs-by-project",
+        "file": "routers/budget.py",
+        "symbol": "api_costs_by_project",
+        "line": 200,
+        "decorator_line": 199,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/apis/map",
+        "file": "routers/budget.py",
+        "symbol": "map_api_project",
+        "line": 239,
+        "decorator_line": 238,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/projects/{project_id}/commits",
+        "file": "routers/commits.py",
+        "symbol": "project_commits",
+        "line": 60,
+        "decorator_line": 59,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/commits",
+        "file": "routers/commits.py",
+        "symbol": "global_commits",
+        "line": 125,
+        "decorator_line": 124,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/decisions",
+        "file": "routers/decisions.py",
+        "symbol": "list_decisions",
+        "line": 24,
+        "decorator_line": 23,
+        "route_dependencies": [
+          "[Depends(verify_faire_token)]"
+        ],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/decisions/{decision_id}",
+        "file": "routers/decisions.py",
+        "symbol": "get_decision",
+        "line": 41,
+        "decorator_line": 40,
+        "route_dependencies": [
+          "[Depends(verify_faire_token)]"
+        ],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/decisions",
+        "file": "routers/decisions.py",
+        "symbol": "create_decision",
+        "line": 66,
+        "decorator_line": 65,
+        "route_dependencies": [
+          "[Depends(verify_faire_token)]"
+        ],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/decisions/{decision_id}/respond",
+        "file": "routers/decisions.py",
+        "symbol": "respond_decision",
+        "line": 111,
+        "decorator_line": 110,
+        "route_dependencies": [
+          "[Depends(verify_faire_token)]"
+        ],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/deployments",
+        "file": "routers/deployments.py",
+        "symbol": "list_deployments",
+        "line": 13,
+        "decorator_line": 12,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/deployments/history",
+        "file": "routers/deployments.py",
+        "symbol": "deploy_history",
+        "line": 22,
+        "decorator_line": 21,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/deployments/refresh",
+        "file": "routers/deployments.py",
+        "symbol": "refresh_deployments",
+        "line": 33,
+        "decorator_line": 32,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/divergence/run",
+        "file": "routers/divergence.py",
+        "symbol": "run",
+        "line": 276,
+        "decorator_line": 275,
+        "route_dependencies": [
+          "[Depends(verify_faire_token)]"
+        ],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/divergence/latest",
+        "file": "routers/divergence.py",
+        "symbol": "latest",
+        "line": 285,
+        "decorator_line": 284,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/divergence/log",
+        "file": "routers/divergence.py",
+        "symbol": "divergence_log",
+        "line": 348,
+        "decorator_line": 347,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/export/projects.csv",
+        "file": "routers/export.py",
+        "symbol": "export_projects",
+        "line": 43,
+        "decorator_line": 42,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/export/worklog.csv",
+        "file": "routers/export.py",
+        "symbol": "export_worklog",
+        "line": 55,
+        "decorator_line": 54,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/export/budget.csv",
+        "file": "routers/export.py",
+        "symbol": "export_budget",
+        "line": 70,
+        "decorator_line": 69,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/export/usage.csv",
+        "file": "routers/export.py",
+        "symbol": "export_usage",
+        "line": 81,
+        "decorator_line": 80,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/export/sentinel.csv",
+        "file": "routers/export.py",
+        "symbol": "export_sentinel",
+        "line": 96,
+        "decorator_line": 95,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/github/repos",
+        "file": "routers/github.py",
+        "symbol": "list_repos",
+        "line": 37,
+        "decorator_line": 36,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/github/untracked",
+        "file": "routers/github.py",
+        "symbol": "untracked_repos",
+        "line": 47,
+        "decorator_line": 46,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/github/adopt",
+        "file": "routers/github.py",
+        "symbol": "adopt_repo",
+        "line": 75,
+        "decorator_line": 74,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/github/create",
+        "file": "routers/github.py",
+        "symbol": "create_repo",
+        "line": 114,
+        "decorator_line": 113,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/github/refresh",
+        "file": "routers/github.py",
+        "symbol": "refresh_repos",
+        "line": 175,
+        "decorator_line": 174,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/lifecycle",
+        "file": "routers/lifecycle.py",
+        "symbol": "receive_lifecycle",
+        "line": 117,
+        "decorator_line": 116,
+        "route_dependencies": [
+          "[Depends(verify_faire_token)]"
+        ],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/lifecycle/github",
+        "file": "routers/lifecycle.py",
+        "symbol": "lifecycle_github",
+        "line": 241,
+        "decorator_line": 240,
+        "route_dependencies": [
+          "[Depends(verify_faire_token)]"
+        ],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/machines",
+        "file": "routers/machines.py",
+        "symbol": "list_machines",
+        "line": 109,
+        "decorator_line": 108,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/agent/heartbeat",
+        "file": "routers/machines.py",
+        "symbol": "agent_heartbeat",
+        "line": 142,
+        "decorator_line": 141,
+        "route_dependencies": [
+          "[Depends(verify_hmac)]"
+        ],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/agent/result",
+        "file": "routers/machines.py",
+        "symbol": "agent_result",
+        "line": 194,
+        "decorator_line": 193,
+        "route_dependencies": [
+          "[Depends(verify_hmac)]"
+        ],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/agent/action",
+        "file": "routers/machines.py",
+        "symbol": "agent_action",
+        "line": 213,
+        "decorator_line": 212,
+        "route_dependencies": [
+          "[Depends(verify_hmac)]"
+        ],
+        "hosted_privileged_control": true
+      },
+      {
+        "method": "GET",
+        "path": "/api/machines/{machine}/tmux",
+        "file": "routers/machines.py",
+        "symbol": "get_tmux",
+        "line": 238,
+        "decorator_line": 237,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/machines/claude",
+        "file": "routers/machines.py",
+        "symbol": "get_claude_sessions",
+        "line": 247,
+        "decorator_line": 246,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/machines/{machine}/send",
+        "file": "routers/machines.py",
+        "symbol": "send_keys",
+        "line": 258,
+        "decorator_line": 257,
+        "route_dependencies": [],
+        "hosted_privileged_control": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/machines/{machine}/cc-session/start",
+        "file": "routers/machines.py",
+        "symbol": "cc_session_start_remote",
+        "line": 281,
+        "decorator_line": 280,
+        "route_dependencies": [],
+        "hosted_privileged_control": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/machines/{machine}/cc-session/stop",
+        "file": "routers/machines.py",
+        "symbol": "cc_session_stop_remote",
+        "line": 296,
+        "decorator_line": 295,
+        "route_dependencies": [],
+        "hosted_privileged_control": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/machines/{machine}/init-repo",
+        "file": "routers/machines.py",
+        "symbol": "init_repo_remote",
+        "line": 316,
+        "decorator_line": 315,
+        "route_dependencies": [],
+        "hosted_privileged_control": true
+      },
+      {
+        "method": "GET",
+        "path": "/api/machines/status",
+        "file": "routers/machines.py",
+        "symbol": "machines_status",
+        "line": 331,
+        "decorator_line": 330,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/machines/{machine}",
+        "file": "routers/machines.py",
+        "symbol": "remove_machine",
+        "line": 352,
+        "decorator_line": 351,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/mcp",
+        "file": "routers/mcp_status.py",
+        "symbol": "mcp_status",
+        "line": 167,
+        "decorator_line": 166,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/mcp/servers",
+        "file": "routers/mcp_status.py",
+        "symbol": "list_servers",
+        "line": 184,
+        "decorator_line": 183,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/milestones/review",
+        "file": "routers/milestone_review.py",
+        "symbol": "review_milestones",
+        "line": 187,
+        "decorator_line": 186,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/milestones/review/log",
+        "file": "routers/milestone_review.py",
+        "symbol": "review_log",
+        "line": 272,
+        "decorator_line": 271,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/mnemos/stats",
+        "file": "routers/mnemos.py",
+        "symbol": "stats",
+        "line": 59,
+        "decorator_line": 58,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/mnemos/search",
+        "file": "routers/mnemos.py",
+        "symbol": "search",
+        "line": 76,
+        "decorator_line": 75,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/mnemos/ingest",
+        "file": "routers/mnemos.py",
+        "symbol": "ingest",
+        "line": 98,
+        "decorator_line": 97,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/projects",
+        "file": "routers/projects.py",
+        "symbol": "list_projects",
+        "line": 93,
+        "decorator_line": 92,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/projects",
+        "file": "routers/projects.py",
+        "symbol": "create_project",
+        "line": 166,
+        "decorator_line": 165,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/projects/census",
+        "file": "routers/projects.py",
+        "symbol": "census",
+        "line": 192,
+        "decorator_line": 191,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/projects/{project_id}",
+        "file": "routers/projects.py",
+        "symbol": "get_project",
+        "line": 203,
+        "decorator_line": 202,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "PUT",
+        "path": "/api/projects/{project_id}",
+        "file": "routers/projects.py",
+        "symbol": "update_project",
+        "line": 214,
+        "decorator_line": 213,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/projects/{project_id}/refresh",
+        "file": "routers/projects.py",
+        "symbol": "refresh_project_status",
+        "line": 247,
+        "decorator_line": 246,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/projects/{project_id}",
+        "file": "routers/projects.py",
+        "symbol": "delete_project",
+        "line": 333,
+        "decorator_line": 332,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/projects/{project_id}/dashboard",
+        "file": "routers/projects.py",
+        "symbol": "project_dashboard",
+        "line": 342,
+        "decorator_line": 341,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/projects/{project_id}/milestones",
+        "file": "routers/projects.py",
+        "symbol": "list_milestones",
+        "line": 402,
+        "decorator_line": 401,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/projects/{project_id}/milestones",
+        "file": "routers/projects.py",
+        "symbol": "create_milestone",
+        "line": 412,
+        "decorator_line": 411,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "PUT",
+        "path": "/api/projects/milestones/{milestone_id}",
+        "file": "routers/projects.py",
+        "symbol": "update_milestone",
+        "line": 425,
+        "decorator_line": 424,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/projects/milestones/{milestone_id}",
+        "file": "routers/projects.py",
+        "symbol": "delete_milestone",
+        "line": 455,
+        "decorator_line": 454,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/projects/{project_id}/sessions",
+        "file": "routers/projects.py",
+        "symbol": "create_session",
+        "line": 463,
+        "decorator_line": 462,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/sentinel/overview",
+        "file": "routers/sentinel.py",
+        "symbol": "overview",
+        "line": 61,
+        "decorator_line": 60,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/sentinel/events",
+        "file": "routers/sentinel.py",
+        "symbol": "recent_events",
+        "line": 73,
+        "decorator_line": 72,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/sentinel/ip/{ip}",
+        "file": "routers/sentinel.py",
+        "symbol": "ip_detail",
+        "line": 79,
+        "decorator_line": 78,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/sentinel/stats",
+        "file": "routers/sentinel.py",
+        "symbol": "stats",
+        "line": 85,
+        "decorator_line": 84,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/sentinel/blocklist",
+        "file": "routers/sentinel.py",
+        "symbol": "blocklist",
+        "line": 90,
+        "decorator_line": 89,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/sentinel/settings",
+        "file": "routers/sentinel.py",
+        "symbol": "get_settings",
+        "line": 101,
+        "decorator_line": 100,
+        "route_dependencies": [],
+        "hosted_privileged_control": true
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/sentinel/settings",
+        "file": "routers/sentinel.py",
+        "symbol": "update_settings",
+        "line": 110,
+        "decorator_line": 109,
+        "route_dependencies": [],
+        "hosted_privileged_control": true
+      },
+      {
+        "method": "POST",
+        "path": "/api/spend",
+        "file": "routers/spend.py",
+        "symbol": "receive_spend",
+        "line": 70,
+        "decorator_line": 69,
+        "route_dependencies": [
+          "[Depends(verify_faire_token)]"
+        ],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/spend/summary",
+        "file": "routers/spend.py",
+        "symbol": "summary",
+        "line": 99,
+        "decorator_line": 98,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/spend/recent",
+        "file": "routers/spend.py",
+        "symbol": "recent",
+        "line": 149,
+        "decorator_line": 148,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/usage/import",
+        "file": "routers/usage.py",
+        "symbol": "import_csv",
+        "line": 43,
+        "decorator_line": 42,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/usage/summary",
+        "file": "routers/usage.py",
+        "symbol": "usage_summary",
+        "line": 95,
+        "decorator_line": 94,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/usage/daily",
+        "file": "routers/usage.py",
+        "symbol": "usage_daily",
+        "line": 122,
+        "decorator_line": 121,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/usage/by-model",
+        "file": "routers/usage.py",
+        "symbol": "usage_by_model",
+        "line": 140,
+        "decorator_line": 139,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/usage/by-key",
+        "file": "routers/usage.py",
+        "symbol": "usage_by_key",
+        "line": 157,
+        "decorator_line": 156,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/worklog/stats",
+        "file": "routers/worklog.py",
+        "symbol": "worklog_stats",
+        "line": 25,
+        "decorator_line": 24,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "GET",
+        "path": "/api/worklog",
+        "file": "routers/worklog.py",
+        "symbol": "list_worklog",
+        "line": 80,
+        "decorator_line": 79,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/worklog",
+        "file": "routers/worklog.py",
+        "symbol": "create_entry",
+        "line": 92,
+        "decorator_line": 91,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "POST",
+        "path": "/api/worklog/refresh-loc",
+        "file": "routers/worklog.py",
+        "symbol": "refresh_loc",
+        "line": 113,
+        "decorator_line": 112,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/worklog/{entry_id}",
+        "file": "routers/worklog.py",
+        "symbol": "delete_entry",
+        "line": 120,
+        "decorator_line": 119,
+        "route_dependencies": [],
+        "hosted_privileged_control": false
+      }
+    ],
+    "mcp_tools": [
+      {
+        "tool": "list_projects",
+        "file": "mcp_server.py",
+        "line": 181,
+        "parameters": [],
+        "mutates_state": false
+      },
+      {
+        "tool": "update_project",
+        "file": "mcp_server.py",
+        "line": 215,
+        "parameters": [
+          "project_id",
+          "status",
+          "platform",
+          "site_url",
+          "phase",
+          "machine",
+          "notes",
+          "repo_url",
+          "name"
+        ],
+        "mutates_state": true
+      },
+      {
+        "tool": "create_project",
+        "file": "mcp_server.py",
+        "line": 268,
+        "parameters": [
+          "name",
+          "status",
+          "phase",
+          "platform",
+          "repo_url",
+          "site_url",
+          "machine",
+          "notes"
+        ],
+        "mutates_state": true
+      },
+      {
+        "tool": "get_project",
+        "file": "mcp_server.py",
+        "line": 316,
+        "parameters": [
+          "project_id"
+        ],
+        "mutates_state": false
+      },
+      {
+        "tool": "briefs",
+        "file": "mcp_server.py",
+        "line": 335,
+        "parameters": [
+          "status",
+          "limit"
+        ],
+        "mutates_state": false
+      },
+      {
+        "tool": "project_census",
+        "file": "mcp_server.py",
+        "line": 358,
+        "parameters": [
+          "year"
+        ],
+        "mutates_state": false
+      },
+      {
+        "tool": "machine_loads",
+        "file": "mcp_server.py",
+        "line": 379,
+        "parameters": [],
+        "mutates_state": false
+      }
+    ],
+    "database": {
+      "active_tables_count": 23,
+      "active_tables": [
+        {
+          "table": "projects",
+          "file": "db.py",
+          "line": 46
+        },
+        {
+          "table": "milestones",
+          "file": "db.py",
+          "line": 61
+        },
+        {
+          "table": "sessions",
+          "file": "db.py",
+          "line": 72
+        },
+        {
+          "table": "worklog",
+          "file": "db.py",
+          "line": 83
+        },
+        {
+          "table": "budget",
+          "file": "db.py",
+          "line": 94
+        },
+        {
+          "table": "api_registry",
+          "file": "db.py",
+          "line": 106
+        },
+        {
+          "table": "api_project_map",
+          "file": "db.py",
+          "line": 122
+        },
+        {
+          "table": "api_usage",
+          "file": "db.py",
+          "line": 132
+        },
+        {
+          "table": "deployments_cache",
+          "file": "db.py",
+          "line": 148
+        },
+        {
+          "table": "deploy_history",
+          "file": "db.py",
+          "line": 162
+        },
+        {
+          "table": "machine_heartbeats",
+          "file": "db.py",
+          "line": 174
+        },
+        {
+          "table": "agent_actions",
+          "file": "db.py",
+          "line": 186
+        },
+        {
+          "table": "terminal_sessions",
+          "file": "db.py",
+          "line": 198
+        },
+        {
+          "table": "milestone_review_log",
+          "file": "db.py",
+          "line": 217
+        },
+        {
+          "table": "anthropic_usage",
+          "file": "db.py",
+          "line": 233
+        },
+        {
+          "table": "agents",
+          "file": "db.py",
+          "line": 254
+        },
+        {
+          "table": "decisions",
+          "file": "db.py",
+          "line": 266
+        },
+        {
+          "table": "agent_events",
+          "file": "db.py",
+          "line": 285
+        },
+        {
+          "table": "github_repos",
+          "file": "db.py",
+          "line": 304
+        },
+        {
+          "table": "divergence_log",
+          "file": "db.py",
+          "line": 333
+        },
+        {
+          "table": "project_spend",
+          "file": "db.py",
+          "line": 354
+        },
+        {
+          "table": "briefs",
+          "file": "db.py",
+          "line": 397
+        },
+        {
+          "table": "lifecycle_runs",
+          "file": "db.py",
+          "line": 425
+        }
+      ],
+      "dropped_legacy_tables": [
+        {
+          "table": "key_audit_log",
+          "file": "db.py",
+          "line": 327
+        },
+        {
+          "table": "key_store",
+          "file": "db.py",
+          "line": 328
+        },
+        {
+          "table": "credential_audit_log",
+          "file": "db.py",
+          "line": 329
+        },
+        {
+          "table": "credential_store",
+          "file": "db.py",
+          "line": 330
+        }
+      ],
+      "alter_columns_count": 20,
+      "alter_columns": [
+        {
+          "table": "worklog",
+          "column": "lines_added",
+          "spec": "INTEGER DEFAULT 0",
+          "file": "db.py",
+          "line": 229
+        },
+        {
+          "table": "worklog",
+          "column": "lines_removed",
+          "spec": "INTEGER DEFAULT 0",
+          "file": "db.py",
+          "line": 230
+        },
+        {
+          "table": "projects",
+          "column": "site_url",
+          "spec": "TEXT",
+          "file": "db.py",
+          "line": 251
+        },
+        {
+          "table": "projects",
+          "column": "cc_session_id",
+          "spec": "TEXT",
+          "file": "db.py",
+          "line": 295
+        },
+        {
+          "table": "projects",
+          "column": "cost_limit_hr",
+          "spec": "REAL DEFAULT 1.0",
+          "file": "db.py",
+          "line": 296
+        },
+        {
+          "table": "projects",
+          "column": "auto_approve_rules",
+          "spec": "TEXT",
+          "file": "db.py",
+          "line": 297
+        },
+        {
+          "table": "projects",
+          "column": "constellation",
+          "spec": "TEXT",
+          "file": "db.py",
+          "line": 321
+        },
+        {
+          "table": "projects",
+          "column": "runtime",
+          "spec": "TEXT",
+          "file": "db.py",
+          "line": 324
+        },
+        {
+          "table": "projects",
+          "column": "health",
+          "spec": "TEXT",
+          "file": "db.py",
+          "line": 345
+        },
+        {
+          "table": "projects",
+          "column": "health_checked_at",
+          "spec": "TEXT",
+          "file": "db.py",
+          "line": 346
+        },
+        {
+          "table": "projects",
+          "column": "revisit_trigger",
+          "spec": "TEXT",
+          "file": "db.py",
+          "line": 348
+        },
+        {
+          "table": "projects",
+          "column": "narrative_written_at",
+          "spec": "TEXT",
+          "file": "db.py",
+          "line": 373
+        },
+        {
+          "table": "projects",
+          "column": "narrative_health",
+          "spec": "TEXT",
+          "file": "db.py",
+          "line": 374
+        },
+        {
+          "table": "machine_heartbeats",
+          "column": "cpu_temp_c",
+          "spec": "REAL",
+          "file": "db.py",
+          "line": 388
+        },
+        {
+          "table": "machine_heartbeats",
+          "column": "gpus_json",
+          "spec": "TEXT",
+          "file": "db.py",
+          "line": 389
+        },
+        {
+          "table": "projects",
+          "column": "first_seen",
+          "spec": "TEXT",
+          "file": "db.py",
+          "line": 417
+        },
+        {
+          "table": "projects",
+          "column": "last_seen",
+          "spec": "TEXT",
+          "file": "db.py",
+          "line": 418
+        },
+        {
+          "table": "projects",
+          "column": "started_at",
+          "spec": "TEXT",
+          "file": "db.py",
+          "line": 419
+        },
+        {
+          "table": "projects",
+          "column": "started_at_source",
+          "spec": "TEXT",
+          "file": "db.py",
+          "line": 421
+        },
+        {
+          "table": "machine_heartbeats",
+          "column": "load_1m",
+          "spec": "REAL",
+          "file": "db.py",
+          "line": 437
+        }
+      ],
+      "indexes_count": 12,
+      "indexes": [
+        {
+          "index": "idx_worklog_date",
+          "table": "worklog",
+          "columns": "date",
+          "file": "db.py",
+          "line": 208
+        },
+        {
+          "index": "idx_worklog_project",
+          "table": "worklog",
+          "columns": "project_id",
+          "file": "db.py",
+          "line": 209
+        },
+        {
+          "index": "idx_milestones_project",
+          "table": "milestones",
+          "columns": "project_id",
+          "file": "db.py",
+          "line": 210
+        },
+        {
+          "index": "idx_heartbeats_machine",
+          "table": "machine_heartbeats",
+          "columns": "machine_name, received_at",
+          "file": "db.py",
+          "line": 211
+        },
+        {
+          "index": "idx_worklog_autogit",
+          "table": "worklog",
+          "columns": "project_id, date, session_type",
+          "file": "db.py",
+          "line": 213
+        },
+        {
+          "index": "idx_milestone_review",
+          "table": "milestone_review_log",
+          "columns": "reviewed_at",
+          "file": "db.py",
+          "line": 227
+        },
+        {
+          "index": "idx_anthropic_usage_date",
+          "table": "anthropic_usage",
+          "columns": "usage_date",
+          "file": "db.py",
+          "line": 249
+        },
+        {
+          "index": "idx_decisions_status",
+          "table": "decisions",
+          "columns": "status, created_at",
+          "file": "db.py",
+          "line": 299
+        },
+        {
+          "index": "idx_decisions_project",
+          "table": "decisions",
+          "columns": "project_id",
+          "file": "db.py",
+          "line": 300
+        },
+        {
+          "index": "idx_agent_events_agent",
+          "table": "agent_events",
+          "columns": "agent_id, created_at",
+          "file": "db.py",
+          "line": 301
+        },
+        {
+          "index": "idx_divergence_checked",
+          "table": "divergence_log",
+          "columns": "checked_at",
+          "file": "db.py",
+          "line": 343
+        },
+        {
+          "index": "idx_spend_project",
+          "table": "project_spend",
+          "columns": "project_id, window_start",
+          "file": "db.py",
+          "line": 365
+        }
+      ],
+      "schema_version_table_present": false,
+      "dead_write_tables": [
+        {
+          "table": "deploy_history",
+          "reason": "Created in db.py:162 and queried in routers/deployments.py:22, but zero INSERT statements exist in the codebase."
+        }
+      ]
+    },
+    "pollers": [
+      {
+        "job_id": "fly",
+        "function": "poll_flyio",
+        "interval_s": 60,
+        "file": "poller.py",
+        "line": 88
+      },
+      {
+        "job_id": "railway",
+        "function": "poll_railway",
+        "interval_s": 60,
+        "file": "poller.py",
+        "line": 161
+      },
+      {
+        "job_id": "fly_billing",
+        "function": "poll_fly_billing",
+        "interval_s": 3600,
+        "file": "poller.py",
+        "line": 245
+      },
+      {
+        "job_id": "github_loc",
+        "function": "poll_github_loc",
+        "interval_s": 21600,
+        "file": "poller.py",
+        "line": 324
+      },
+      {
+        "job_id": "github_repos",
+        "function": "poll_github_repos",
+        "interval_s": 21600,
+        "file": "poller.py",
+        "line": 414
+      },
+      {
+        "job_id": "briefs",
+        "function": "poll_briefs",
+        "interval_s": 21600,
+        "file": "poller.py",
+        "line": 465
+      },
+      {
+        "job_id": "status_sync",
+        "function": "sync_project_status",
+        "interval_s": 120,
+        "file": "poller.py",
+        "line": 478
+      }
+    ],
+    "worker_agent": {
+      "file": "agent/rialu-agent.py",
+      "lines": 1240,
+      "inbound_ws_commands": [
+        "terminal_open",
+        "terminal_data",
+        "terminal_close",
+        "terminal_resize",
+        "pane_attach",
+        "pane_detach",
+        "send_keys",
+        "tmux_list",
+        "action"
+      ],
+      "action_types": [
+        "git_pull",
+        "process_kill",
+        "start_cc_session",
+        "stop_cc_session",
+        "init_repo"
+      ],
+      "telemetry_fields": [
+        "cpu.load_pct",
+        "cpu.temp_c",
+        "gpus[].{i,name,load_pct,temp_c,mem_used_mb,mem_total_mb}",
+        "cpu_pct",
+        "ram_pct",
+        "load_1m",
+        "gpu_pct",
+        "processes",
+        "repos",
+        "api_scan"
+      ],
+      "symbols": [
+        {
+          "symbol": "ws_url",
+          "kind": "fn",
+          "line": 58
+        },
+        {
+          "symbol": "load_config",
+          "kind": "fn",
+          "line": 64
+        },
+        {
+          "symbol": "make_auth_message",
+          "kind": "fn",
+          "line": 102
+        },
+        {
+          "symbol": "HeartbeatPacer",
+          "kind": "class",
+          "line": 111
+        },
+        {
+          "symbol": "get_cpu_pct",
+          "kind": "fn",
+          "line": 170
+        },
+        {
+          "symbol": "prime_cpu_pct",
+          "kind": "fn",
+          "line": 181
+        },
+        {
+          "symbol": "get_ram_pct",
+          "kind": "fn",
+          "line": 186
+        },
+        {
+          "symbol": "get_load_1m",
+          "kind": "fn",
+          "line": 190
+        },
+        {
+          "symbol": "get_cpu_temp_c",
+          "kind": "fn",
+          "line": 206
+        },
+        {
+          "symbol": "get_gpus",
+          "kind": "fn",
+          "line": 233
+        },
+        {
+          "symbol": "gpu_pct_from",
+          "kind": "fn",
+          "line": 277
+        },
+        {
+          "symbol": "hottest_die_c",
+          "kind": "fn",
+          "line": 286
+        },
+        {
+          "symbol": "get_filtered_processes",
+          "kind": "fn",
+          "line": 295
+        },
+        {
+          "symbol": "_run_git",
+          "kind": "fn",
+          "line": 331
+        },
+        {
+          "symbol": "_get_recent_commits",
+          "kind": "fn",
+          "line": 343
+        },
+        {
+          "symbol": "scan_repos",
+          "kind": "fn",
+          "line": 366
+        },
+        {
+          "symbol": "scan_repo_apis",
+          "kind": "fn",
+          "line": 500
+        },
+        {
+          "symbol": "scan_all_repo_apis",
+          "kind": "fn",
+          "line": 540
+        },
+        {
+          "symbol": "_run_cmd",
+          "kind": "fn",
+          "line": 563
+        },
+        {
+          "symbol": "enumerate_tmux",
+          "kind": "fn",
+          "line": 571
+        },
+        {
+          "symbol": "detect_claude_sessions",
+          "kind": "fn",
+          "line": 620
+        },
+        {
+          "symbol": "detect_claude_processes",
+          "kind": "fn",
+          "line": 673
+        },
+        {
+          "symbol": "open_terminal",
+          "kind": "async_fn",
+          "line": 741
+        },
+        {
+          "symbol": "pty_pump",
+          "kind": "async_fn",
+          "line": 793
+        },
+        {
+          "symbol": "write_terminal",
+          "kind": "fn",
+          "line": 838
+        },
+        {
+          "symbol": "resize_terminal",
+          "kind": "fn",
+          "line": 848
+        },
+        {
+          "symbol": "close_terminal",
+          "kind": "fn",
+          "line": 859
+        },
+        {
+          "symbol": "attach_pane",
+          "kind": "async_fn",
+          "line": 872
+        },
+        {
+          "symbol": "pane_streamer",
+          "kind": "async_fn",
+          "line": 879
+        },
+        {
+          "symbol": "detach_pane",
+          "kind": "fn",
+          "line": 900
+        },
+        {
+          "symbol": "send_tmux_keys",
+          "kind": "fn",
+          "line": 906
+        },
+        {
+          "symbol": "heartbeat_loop",
+          "kind": "async_fn",
+          "line": 917
+        },
+        {
+          "symbol": "tmux_monitor_loop",
+          "kind": "async_fn",
+          "line": 965
+        },
+        {
+          "symbol": "receive_loop",
+          "kind": "async_fn",
+          "line": 993
+        },
+        {
+          "symbol": "handle_action",
+          "kind": "async_fn",
+          "line": 1039
+        },
+        {
+          "symbol": "run",
+          "kind": "async_fn",
+          "line": 1175
+        },
+        {
+          "symbol": "main",
+          "kind": "fn",
+          "line": 1235
+        }
+      ]
+    },
+    "browser_spa": {
+      "files": [
+        "static/index.html",
+        "static/term.html"
+      ],
+      "tabs": [
+        {
+          "id": "projects",
+          "label": "Projects",
+          "file": "static/index.html",
+          "line": 196
+        },
+        {
+          "id": "worklog",
+          "label": "Work log",
+          "file": "static/index.html",
+          "line": 197
+        },
+        {
+          "id": "machines",
+          "label": "Machines",
+          "file": "static/index.html",
+          "line": 198
+        },
+        {
+          "id": "deployments",
+          "label": "Deployments",
+          "file": "static/index.html",
+          "line": 199
+        },
+        {
+          "id": "sentinel",
+          "label": "Sentinel",
+          "file": "static/index.html",
+          "line": 200
+        },
+        {
+          "id": "budget",
+          "label": "Budget &amp; APIs",
+          "file": "static/index.html",
+          "line": 201
+        },
+        {
+          "id": "mnemos",
+          "label": "Mnemos",
+          "file": "static/index.html",
+          "line": 202
+        },
+        {
+          "id": "mcp",
+          "label": "MCP",
+          "file": "static/index.html",
+          "line": 203
+        }
+      ],
+      "project_layouts": [
+        "cards",
+        "list",
+        "kanban",
+        "timeline"
+      ],
+      "themes": [
+        "dark",
+        "light",
+        "slate",
+        "terminal"
+      ],
+      "external_cdn_links": [
+        {
+          "file": "static/index.html",
+          "line": 202,
+          "package": "chart.js@4"
+        },
+        {
+          "file": "static/term.html",
+          "line": 4,
+          "package": "xterm@5.3.0 (css)"
+        },
+        {
+          "file": "static/term.html",
+          "line": 11,
+          "package": "xterm@5.3.0 (js)"
+        },
+        {
+          "file": "static/term.html",
+          "line": 12,
+          "package": "xterm-addon-fit@0.8.0 (js)"
+        }
+      ],
+      "accessibility_audit": {
+        "aria_attributes_count": 0,
+        "role_attributes_count": 0,
+        "skip_links_count": 0,
+        "prefers_reduced_motion_rules": 0,
+        "prefers_color_scheme_rules": 0,
+        "forced_colors_rules": 0
+      },
+      "js_functions_count": 81,
+      "js_functions": [
+        {
+          "symbol": "setTheme",
+          "file": "static/index.html",
+          "line": 555
+        },
+        {
+          "symbol": "statusPill",
+          "file": "static/index.html",
+          "line": 624
+        },
+        {
+          "symbol": "healthPill",
+          "file": "static/index.html",
+          "line": 628
+        },
+        {
+          "symbol": "narrativeAge",
+          "file": "static/index.html",
+          "line": 632
+        },
+        {
+          "symbol": "loadDivergence",
+          "file": "static/index.html",
+          "line": 643
+        },
+        {
+          "symbol": "renderDivergenceStrip",
+          "file": "static/index.html",
+          "line": 648
+        },
+        {
+          "symbol": "toggleHealthFilter",
+          "file": "static/index.html",
+          "line": 665
+        },
+        {
+          "symbol": "loadBriefs",
+          "file": "static/index.html",
+          "line": 674
+        },
+        {
+          "symbol": "runtimeBadge",
+          "file": "static/index.html",
+          "line": 695
+        },
+        {
+          "symbol": "startedBadge",
+          "file": "static/index.html",
+          "line": 701
+        },
+        {
+          "symbol": "timeSince",
+          "file": "static/index.html",
+          "line": 708
+        },
+        {
+          "symbol": "loadProjects",
+          "file": "static/index.html",
+          "line": 723
+        },
+        {
+          "symbol": "filterProjects",
+          "file": "static/index.html",
+          "line": 762
+        },
+        {
+          "symbol": "renderProjectList",
+          "file": "static/index.html",
+          "line": 790
+        },
+        {
+          "symbol": "_cardHtml",
+          "file": "static/index.html",
+          "line": 812
+        },
+        {
+          "symbol": "renderProjectCards",
+          "file": "static/index.html",
+          "line": 837
+        },
+        {
+          "symbol": "openProjectFromCard",
+          "file": "static/index.html",
+          "line": 863
+        },
+        {
+          "symbol": "toggleProject",
+          "file": "static/index.html",
+          "line": 876
+        },
+        {
+          "symbol": "loadProjectDetail",
+          "file": "static/index.html",
+          "line": 886
+        },
+        {
+          "symbol": "refreshProjectStatus",
+          "file": "static/index.html",
+          "line": 1012
+        },
+        {
+          "symbol": "submitEditProject",
+          "file": "static/index.html",
+          "line": 1033
+        },
+        {
+          "symbol": "deleteProject",
+          "file": "static/index.html",
+          "line": 1053
+        },
+        {
+          "symbol": "toggleMilestone",
+          "file": "static/index.html",
+          "line": 1060
+        },
+        {
+          "symbol": "addMilestonePrompt",
+          "file": "static/index.html",
+          "line": 1072
+        },
+        {
+          "symbol": "toggleAddForm",
+          "file": "static/index.html",
+          "line": 1083
+        },
+        {
+          "symbol": "reviewMilestones",
+          "file": "static/index.html",
+          "line": 1088
+        },
+        {
+          "symbol": "submitAddProject",
+          "file": "static/index.html",
+          "line": 1126
+        },
+        {
+          "symbol": "renderKanban",
+          "file": "static/index.html",
+          "line": 1150
+        },
+        {
+          "symbol": "kanbanDrop",
+          "file": "static/index.html",
+          "line": 1172
+        },
+        {
+          "symbol": "renderTimeline",
+          "file": "static/index.html",
+          "line": 1188
+        },
+        {
+          "symbol": "toggleUntracked",
+          "file": "static/index.html",
+          "line": 1246
+        },
+        {
+          "symbol": "toggleCreateRepo",
+          "file": "static/index.html",
+          "line": 1254
+        },
+        {
+          "symbol": "loadUntracked",
+          "file": "static/index.html",
+          "line": 1260
+        },
+        {
+          "symbol": "adoptRepo",
+          "file": "static/index.html",
+          "line": 1286
+        },
+        {
+          "symbol": "refreshGithubRepos",
+          "file": "static/index.html",
+          "line": 1302
+        },
+        {
+          "symbol": "createGithubRepo",
+          "file": "static/index.html",
+          "line": 1309
+        },
+        {
+          "symbol": "_getThemeColor",
+          "file": "static/index.html",
+          "line": 1340
+        },
+        {
+          "symbol": "renderCommitChart",
+          "file": "static/index.html",
+          "line": 1344
+        },
+        {
+          "symbol": "renderStackedCommitChart",
+          "file": "static/index.html",
+          "line": 1374
+        },
+        {
+          "symbol": "loadGlobalCommitChart",
+          "file": "static/index.html",
+          "line": 1436
+        },
+        {
+          "symbol": "loadWorklog",
+          "file": "static/index.html",
+          "line": 1467
+        },
+        {
+          "symbol": "renderWorklogTable",
+          "file": "static/index.html",
+          "line": 1484
+        },
+        {
+          "symbol": "deleteWlEntry",
+          "file": "static/index.html",
+          "line": 1502
+        },
+        {
+          "symbol": "populateProjectDropdown",
+          "file": "static/index.html",
+          "line": 1508
+        },
+        {
+          "symbol": "toggleLogForm",
+          "file": "static/index.html",
+          "line": 1513
+        },
+        {
+          "symbol": "refreshLoc",
+          "file": "static/index.html",
+          "line": 1515
+        },
+        {
+          "symbol": "openLogForProject",
+          "file": "static/index.html",
+          "line": 1526
+        },
+        {
+          "symbol": "submitLogEntry",
+          "file": "static/index.html",
+          "line": 1538
+        },
+        {
+          "symbol": "loadDeployments",
+          "file": "static/index.html",
+          "line": 1559
+        },
+        {
+          "symbol": "renderDepCards",
+          "file": "static/index.html",
+          "line": 1569
+        },
+        {
+          "symbol": "renderDepHistory",
+          "file": "static/index.html",
+          "line": 1591
+        },
+        {
+          "symbol": "refreshDeploys",
+          "file": "static/index.html",
+          "line": 1603
+        },
+        {
+          "symbol": "loadMnemos",
+          "file": "static/index.html",
+          "line": 1615
+        },
+        {
+          "symbol": "refreshMnemos",
+          "file": "static/index.html",
+          "line": 1656
+        },
+        {
+          "symbol": "searchMnemos",
+          "file": "static/index.html",
+          "line": 1668
+        },
+        {
+          "symbol": "loadMcp",
+          "file": "static/index.html",
+          "line": 1699
+        },
+        {
+          "symbol": "mcpPill",
+          "file": "static/index.html",
+          "line": 1705
+        },
+        {
+          "symbol": "renderMcpCards",
+          "file": "static/index.html",
+          "line": 1714
+        },
+        {
+          "symbol": "refreshMcp",
+          "file": "static/index.html",
+          "line": 1737
+        },
+        {
+          "symbol": "loadSentinel",
+          "file": "static/index.html",
+          "line": 1748
+        },
+        {
+          "symbol": "refreshSentinel",
+          "file": "static/index.html",
+          "line": 1806
+        },
+        {
+          "symbol": "loadBudget",
+          "file": "static/index.html",
+          "line": 1817
+        },
+        {
+          "symbol": "fmtTokens",
+          "file": "static/index.html",
+          "line": 1890
+        },
+        {
+          "symbol": "uploadUsageCsv",
+          "file": "static/index.html",
+          "line": 1897
+        },
+        {
+          "symbol": "refreshBudget",
+          "file": "static/index.html",
+          "line": 1913
+        },
+        {
+          "symbol": "loadMachines",
+          "file": "static/index.html",
+          "line": 1927
+        },
+        {
+          "symbol": "hbAge",
+          "file": "static/index.html",
+          "line": 1951
+        },
+        {
+          "symbol": "fmtUptime",
+          "file": "static/index.html",
+          "line": 1960
+        },
+        {
+          "symbol": "rbar",
+          "file": "static/index.html",
+          "line": 1968
+        },
+        {
+          "symbol": "removeMachine",
+          "file": "static/index.html",
+          "line": 1976
+        },
+        {
+          "symbol": "renderMachineCards",
+          "file": "static/index.html",
+          "line": 1987
+        },
+        {
+          "symbol": "renderRepoTable",
+          "file": "static/index.html",
+          "line": 2017
+        },
+        {
+          "symbol": "renderClaudePanel",
+          "file": "static/index.html",
+          "line": 2042
+        },
+        {
+          "symbol": "claudeSend",
+          "file": "static/index.html",
+          "line": 2071
+        },
+        {
+          "symbol": "loadTmuxSessions",
+          "file": "static/index.html",
+          "line": 2082
+        },
+        {
+          "symbol": "openTermWindow",
+          "file": "static/index.html",
+          "line": 2117
+        },
+        {
+          "symbol": "openNewTerminal",
+          "file": "static/index.html",
+          "line": 2127
+        },
+        {
+          "symbol": "openTerminalFor",
+          "file": "static/index.html",
+          "line": 2132
+        },
+        {
+          "symbol": "openPaneTerminal",
+          "file": "static/index.html",
+          "line": 2133
+        },
+        {
+          "symbol": "esc",
+          "file": "static/index.html",
+          "line": 2136
+        },
+        {
+          "symbol": "hlesc",
+          "file": "static/index.html",
+          "line": 2137
+        }
+      ]
+    },
+    "dependencies_vs_usage": [
+      {
+        "package": "fastapi>=0.110.0",
+        "declared_in": "requirements.txt",
+        "used_by": "main.py, auth.py, faire_hub.py, ws_hub.py, all 19 routers",
+        "status": "used_unpinned"
+      },
+      {
+        "package": "uvicorn[standard]>=0.27.0",
+        "declared_in": "requirements.txt",
+        "used_by": "main.py (__main__), Dockerfile CMD",
+        "status": "used_unpinned"
+      },
+      {
+        "package": "apscheduler>=3.10.4",
+        "declared_in": "requirements.txt",
+        "used_by": "poller.py (AsyncIOScheduler)",
+        "status": "used_unpinned"
+      },
+      {
+        "package": "httpx>=0.27.0",
+        "declared_in": "requirements.txt",
+        "used_by": "cf_access.py, poller.py, 7 routers, tests",
+        "status": "used_unpinned"
+      },
+      {
+        "package": "python-multipart>=0.0.9",
+        "declared_in": "requirements.txt",
+        "used_by": "Implicit FastAPI UploadFile parsing in routers/usage.py:44",
+        "status": "used_implicit_unpinned"
+      },
+      {
+        "package": "psutil>=5.9.0",
+        "declared_in": "requirements.txt",
+        "used_by": "agent/rialu-agent.py only (unused by server process)",
+        "status": "server_unused_agent_only"
+      },
+      {
+        "package": "websockets>=12.0",
+        "declared_in": "requirements.txt",
+        "used_by": "agent/rialu-agent.py + uvicorn WS backend",
+        "status": "used_unpinned"
+      },
+      {
+        "package": "cryptography>=42.0",
+        "declared_in": "requirements.txt",
+        "used_by": "PyJWT RS256 backend (cf_access.py:67) + tests",
+        "status": "used_implicit_unpinned"
+      },
+      {
+        "package": "PyJWT>=2.8",
+        "declared_in": "requirements.txt",
+        "used_by": "cf_access.py",
+        "status": "used_unpinned"
+      },
+      {
+        "package": "foxxe-mcp==0.6.2",
+        "declared_in": "requirements.txt",
+        "used_by": "mcp_server.py, main.py (/version), conftest.py, tests/test_mcp_oauth.py",
+        "status": "pinned_api_gap_rfc8707",
+        "note": "FoxxeOAuthProvider.auth_settings() does not expose validate_token_resource; mcp 1.30.0 emits DeprecationWarning."
+      },
+      {
+        "package": "psutil==7.2.2",
+        "declared_in": "agent/requirements.txt",
+        "used_by": "agent/rialu-agent.py",
+        "status": "pinned_used"
+      },
+      {
+        "package": "websockets==16.0",
+        "declared_in": "agent/requirements.txt",
+        "used_by": "agent/rialu-agent.py",
+        "status": "pinned_used"
+      }
+    ]
+  },
+  "faire_capabilities": {
+    "pinned_commit": "2aefa83fb66853562435bccf430a5443f96bf8fd",
+    "tauri_commands": [
+      {
+        "command": "get_config",
+        "file": "src-tauri/src/lib.rs",
+        "line": 7,
+        "params": ""
+      },
+      {
+        "command": "api_proxy",
+        "file": "src-tauri/src/lib.rs",
+        "line": 40,
+        "params": "method: String, path: String, body: Option<String>"
+      },
+      {
+        "command": "kill_process",
+        "file": "src-tauri/src/lib.rs",
+        "line": 82,
+        "params": "pid: u32"
+      },
+      {
+        "command": "take_screenshot",
+        "file": "src-tauri/src/lib.rs",
+        "line": 97,
+        "params": ""
+      },
+      {
+        "command": "open_claude_code",
+        "file": "src-tauri/src/lib.rs",
+        "line": 135,
+        "params": "path: String, project_name: String"
+      },
+      {
+        "command": "cc_session_start",
+        "file": "src-tauri/src/lib.rs",
+        "line": 164,
+        "params": "project_slug: String, path: String"
+      },
+      {
+        "command": "cc_session_stop",
+        "file": "src-tauri/src/lib.rs",
+        "line": 199,
+        "params": "project_slug: String"
+      },
+      {
+        "command": "open_teas",
+        "file": "src-tauri/src/lib.rs",
+        "line": 216,
+        "params": "surface: Option<String>"
+      },
+      {
+        "command": "init_project_repo",
+        "file": "src-tauri/src/lib.rs",
+        "line": 250,
+        "params": "name: String, description: String"
+      }
+    ],
+    "ui_tabs_and_actions": [
+      {
+        "kind": "tab",
+        "id": "projects",
+        "label": "Projects",
+        "file": "src/index.html",
+        "line": 26
+      },
+      {
+        "kind": "tab",
+        "id": "decisions",
+        "label": "Decisions",
+        "file": "src/index.html",
+        "line": 27
+      },
+      {
+        "kind": "tab",
+        "id": "machines",
+        "label": "Machines",
+        "file": "src/index.html",
+        "line": 28
+      },
+      {
+        "kind": "tab",
+        "id": "timeline",
+        "label": "Timeline",
+        "file": "src/index.html",
+        "line": 29
+      },
+      {
+        "kind": "tab",
+        "id": "config",
+        "label": "Config",
+        "file": "src/index.html",
+        "line": 30
+      },
+      {
+        "kind": "action",
+        "id": "open-rialu",
+        "label": "Rial\u00fa",
+        "file": "src/index.html",
+        "line": 31
+      },
+      {
+        "kind": "action",
+        "id": "open-teas",
+        "label": "&#9832; Teas",
+        "file": "src/index.html",
+        "line": 32
+      }
+    ],
+    "html_surfaces": [
+      "src/index.html",
+      "src/decision-popup.html",
+      "src/cc-terminal.html",
+      "src/rialu-frame.html"
+    ],
+    "themes": [
+      "system",
+      "dark",
+      "light"
+    ],
+    "js_functions_count": 61,
+    "js_functions": [
+      {
+        "symbol": "cfHeaders",
+        "file": "src/main.js",
+        "line": 69
+      },
+      {
+        "symbol": "api",
+        "file": "src/main.js",
+        "line": 80
+      },
+      {
+        "symbol": "cfPreFlight",
+        "file": "src/main.js",
+        "line": 117
+      },
+      {
+        "symbol": "initWebSocket",
+        "file": "src/main.js",
+        "line": 153
+      },
+      {
+        "symbol": "handleWsMessage",
+        "file": "src/main.js",
+        "line": 200
+      },
+      {
+        "symbol": "statusClass",
+        "file": "src/main.js",
+        "line": 258
+      },
+      {
+        "symbol": "renderCard",
+        "file": "src/main.js",
+        "line": 268
+      },
+      {
+        "symbol": "toggleGodMode",
+        "file": "src/main.js",
+        "line": 295
+      },
+      {
+        "symbol": "renderGrid",
+        "file": "src/main.js",
+        "line": 311
+      },
+      {
+        "symbol": "renderGroupedGrid",
+        "file": "src/main.js",
+        "line": 331
+      },
+      {
+        "symbol": "connectedMachines",
+        "file": "src/main.js",
+        "line": 369
+      },
+      {
+        "symbol": "renderCtxActions",
+        "file": "src/main.js",
+        "line": 379
+      },
+      {
+        "symbol": "openContext",
+        "file": "src/main.js",
+        "line": 421
+      },
+      {
+        "symbol": "closeContext",
+        "file": "src/main.js",
+        "line": 477
+      },
+      {
+        "symbol": "loadDecisions",
+        "file": "src/main.js",
+        "line": 486
+      },
+      {
+        "symbol": "renderDecisions",
+        "file": "src/main.js",
+        "line": 496
+      },
+      {
+        "symbol": "updateDecisionBanner",
+        "file": "src/main.js",
+        "line": 529
+      },
+      {
+        "symbol": "openDecisionPopup",
+        "file": "src/main.js",
+        "line": 557
+      },
+      {
+        "symbol": "closeDecisionPopup",
+        "file": "src/main.js",
+        "line": 590
+      },
+      {
+        "symbol": "switchTab",
+        "file": "src/main.js",
+        "line": 607
+      },
+      {
+        "symbol": "setFilter",
+        "file": "src/main.js",
+        "line": 622
+      },
+      {
+        "symbol": "updateCounts",
+        "file": "src/main.js",
+        "line": 630
+      },
+      {
+        "symbol": "escHtml",
+        "file": "src/main.js",
+        "line": 639
+      },
+      {
+        "symbol": "tryParseJson",
+        "file": "src/main.js",
+        "line": 644
+      },
+      {
+        "symbol": "timeAgo",
+        "file": "src/main.js",
+        "line": 650
+      },
+      {
+        "symbol": "updateSyncTime",
+        "file": "src/main.js",
+        "line": 660
+      },
+      {
+        "symbol": "getZoom",
+        "file": "src/main.js",
+        "line": 729
+      },
+      {
+        "symbol": "setZoom",
+        "file": "src/main.js",
+        "line": 733
+      },
+      {
+        "symbol": "makeDropdown",
+        "file": "src/main.js",
+        "line": 750
+      },
+      {
+        "symbol": "getTheme",
+        "file": "src/main.js",
+        "line": 786
+      },
+      {
+        "symbol": "applyTheme",
+        "file": "src/main.js",
+        "line": 788
+      },
+      {
+        "symbol": "takeScreenshot",
+        "file": "src/main.js",
+        "line": 828
+      },
+      {
+        "symbol": "openTeas",
+        "file": "src/main.js",
+        "line": 857
+      },
+      {
+        "symbol": "loadMachines",
+        "file": "src/main.js",
+        "line": 886
+      },
+      {
+        "symbol": "checkAgentHealth",
+        "file": "src/main.js",
+        "line": 897
+      },
+      {
+        "symbol": "machineAge",
+        "file": "src/main.js",
+        "line": 920
+      },
+      {
+        "symbol": "machineStatus",
+        "file": "src/main.js",
+        "line": 927
+      },
+      {
+        "symbol": "updateMachinePills",
+        "file": "src/main.js",
+        "line": 934
+      },
+      {
+        "symbol": "goToMachine",
+        "file": "src/main.js",
+        "line": 977
+      },
+      {
+        "symbol": "gaugeClass",
+        "file": "src/main.js",
+        "line": 993
+      },
+      {
+        "symbol": "renderMachinesTab",
+        "file": "src/main.js",
+        "line": 999
+      },
+      {
+        "symbol": "projectForSession",
+        "file": "src/main.js",
+        "line": 1072
+      },
+      {
+        "symbol": "ccSessionLabel",
+        "file": "src/main.js",
+        "line": 1085
+      },
+      {
+        "symbol": "ccSessionRow",
+        "file": "src/main.js",
+        "line": 1094
+      },
+      {
+        "symbol": "renderCcInContextPane",
+        "file": "src/main.js",
+        "line": 1112
+      },
+      {
+        "symbol": "loadTimeline",
+        "file": "src/main.js",
+        "line": 1164
+      },
+      {
+        "symbol": "renderTimeline",
+        "file": "src/main.js",
+        "line": 1177
+      },
+      {
+        "symbol": "loadConfig",
+        "file": "src/main.js",
+        "line": 1217
+      },
+      {
+        "symbol": "addRule",
+        "file": "src/main.js",
+        "line": 1254
+      },
+      {
+        "symbol": "deleteRule",
+        "file": "src/main.js",
+        "line": 1281
+      },
+      {
+        "symbol": "openCcSession",
+        "file": "src/main.js",
+        "line": 1313
+      },
+      {
+        "symbol": "openCcMirror",
+        "file": "src/main.js",
+        "line": 1334
+      },
+      {
+        "symbol": "openClaudeCode",
+        "file": "src/main.js",
+        "line": 1356
+      },
+      {
+        "symbol": "openRialuProject",
+        "file": "src/main.js",
+        "line": 1371
+      },
+      {
+        "symbol": "initRepo",
+        "file": "src/main.js",
+        "line": 1391
+      },
+      {
+        "symbol": "openOrFocusWindow",
+        "file": "src/main.js",
+        "line": 1416
+      },
+      {
+        "symbol": "openRialu",
+        "file": "src/main.js",
+        "line": 1433
+      },
+      {
+        "symbol": "searchMnemos",
+        "file": "src/main.js",
+        "line": 1462
+      },
+      {
+        "symbol": "loadClaudeSessions",
+        "file": "src/main.js",
+        "line": 1504
+      },
+      {
+        "symbol": "loadCosts",
+        "file": "src/main.js",
+        "line": 1523
+      },
+      {
+        "symbol": "init",
+        "file": "src/main.js",
+        "line": 1537
+      }
+    ],
+    "broken_or_drifted_interfaces": [
+      {
+        "file": "src/cc-terminal.html",
+        "line": 119,
+        "issue": "Connects unauthenticated to /ws/pane/{machine}/{slug}; incompatible with Rial\u00fa 2026-08-21 security fix requiring CF Access JWT or HMAC handshake."
+      },
+      {
+        "file": "src/main.js",
+        "line": 120,
+        "issue": "Invokes unregistered Tauri command 'cf_preflight' (absent from src-tauri/src/lib.rs)."
+      },
+      {
+        "file": "src/main.js",
+        "line": 1272,
+        "issue": "Sends auto_approve_rules in PUT /api/projects/{id}, which routers/projects.py ProjectUpdate silently drops (400 No fields to update)."
+      },
+      {
+        "file": "src/decision-popup.html",
+        "line": 240,
+        "issue": "On timer expiry sends action='expired' to POST /api/decisions/{id}/respond, which only accepts approve|reject|defer (400)."
+      },
+      {
+        "file": "src/main.js",
+        "line": 1370,
+        "issue": "Opens #/projects/{id} deep link which Rial\u00fa static/index.html does not route."
+      },
+      {
+        "file": "tests/faire.spec.js",
+        "line": 206,
+        "issue": "Tests deleted src/dreaming.html and requires live network API."
+      }
+    ]
+  },
+  "timire_capabilities": {
+    "pinned_commit": "2cee19fcaa45b3bfb99b5e7002542e90b86163cd",
+    "schema_version": 2,
+    "tables": [
+      "jobs",
+      "machines",
+      "meta"
+    ],
+    "cli_subcommands": [
+      "add",
+      "run",
+      "status",
+      "standup",
+      "log",
+      "hold",
+      "release",
+      "set",
+      "done",
+      "fail",
+      "note"
+    ],
+    "mcp_tools": [
+      {
+        "tool": "status",
+        "file": "timire_mcp.py",
+        "line": 60,
+        "parameters": [
+          "all"
+        ],
+        "mutates_state": false
+      },
+      {
+        "tool": "job_detail",
+        "file": "timire_mcp.py",
+        "line": 71,
+        "parameters": [
+          "id"
+        ],
+        "mutates_state": false
+      },
+      {
+        "tool": "log",
+        "file": "timire_mcp.py",
+        "line": 78,
+        "parameters": [
+          "id",
+          "lines"
+        ],
+        "mutates_state": false
+      },
+      {
+        "tool": "standup",
+        "file": "timire_mcp.py",
+        "line": 91,
+        "parameters": [
+          "peek"
+        ],
+        "mutates_state": false
+      },
+      {
+        "tool": "add",
+        "file": "timire_mcp.py",
+        "line": 112,
+        "parameters": [
+          "project",
+          "type",
+          "payload",
+          "machine",
+          "after",
+          "priority",
+          "acceptance",
+          "note"
+        ],
+        "mutates_state": true
+      },
+      {
+        "tool": "release_job",
+        "file": "timire_mcp.py",
+        "line": 133,
+        "parameters": [
+          "id"
+        ],
+        "mutates_state": true
+      },
+      {
+        "tool": "hold_machine",
+        "file": "timire_mcp.py",
+        "line": 141,
+        "parameters": [
+          "name",
+          "note"
+        ],
+        "mutates_state": true
+      },
+      {
+        "tool": "release_machine",
+        "file": "timire_mcp.py",
+        "line": 149,
+        "parameters": [
+          "name"
+        ],
+        "mutates_state": true
+      },
+      {
+        "tool": "job_done",
+        "file": "timire_mcp.py",
+        "line": 157,
+        "parameters": [
+          "id",
+          "note"
+        ],
+        "mutates_state": true
+      },
+      {
+        "tool": "job_fail",
+        "file": "timire_mcp.py",
+        "line": 167,
+        "parameters": [
+          "id",
+          "note"
+        ],
+        "mutates_state": true
+      }
+    ],
+    "core_functions": [
+      {
+        "symbol": "now",
+        "line": 67
+      },
+      {
+        "symbol": "connect",
+        "line": 71
+      },
+      {
+        "symbol": "table_sql",
+        "line": 86
+      },
+      {
+        "symbol": "ensure_schema",
+        "line": 93
+      },
+      {
+        "symbol": "migrate",
+        "line": 99
+      },
+      {
+        "symbol": "meta_get",
+        "line": 127
+      },
+      {
+        "symbol": "meta_set",
+        "line": 132
+      },
+      {
+        "symbol": "job",
+        "line": 141
+      },
+      {
+        "symbol": "set_state",
+        "line": 148
+      },
+      {
+        "symbol": "die",
+        "line": 157
+      },
+      {
+        "symbol": "add_job",
+        "line": 167
+      },
+      {
+        "symbol": "release_job",
+        "line": 191
+      },
+      {
+        "symbol": "hold_machine",
+        "line": 200
+      },
+      {
+        "symbol": "release_machine",
+        "line": 209
+      },
+      {
+        "symbol": "job_done",
+        "line": 218
+      },
+      {
+        "symbol": "job_fail",
+        "line": 231
+      },
+      {
+        "symbol": "remote_argv",
+        "line": 240
+      },
+      {
+        "symbol": "reachable",
+        "line": 247
+      },
+      {
+        "symbol": "is_held",
+        "line": 260
+      },
+      {
+        "symbol": "acceptance_ok",
+        "line": 267
+      },
+      {
+        "symbol": "tail",
+        "line": 284
+      },
+      {
+        "symbol": "reconcile_stale",
+        "line": 292
+      },
+      {
+        "symbol": "block_dependents",
+        "line": 304
+      },
+      {
+        "symbol": "reconcile_deps",
+        "line": 318
+      },
+      {
+        "symbol": "claim_round",
+        "line": 330
+      },
+      {
+        "symbol": "execute_job",
+        "line": 366
+      },
+      {
+        "symbol": "dispatch",
+        "line": 402
+      },
+      {
+        "symbol": "line",
+        "line": 430
+      },
+      {
+        "symbol": "status_text",
+        "line": 441
+      },
+      {
+        "symbol": "cmd_status",
+        "line": 467
+      },
+      {
+        "symbol": "section",
+        "line": 471
+      },
+      {
+        "symbol": "standup_text",
+        "line": 485
+      },
+      {
+        "symbol": "cmd_standup",
+        "line": 527
+      },
+      {
+        "symbol": "cmd_add",
+        "line": 541
+      },
+      {
+        "symbol": "cmd_set",
+        "line": 550
+      },
+      {
+        "symbol": "cmd_done",
+        "line": 563
+      },
+      {
+        "symbol": "cmd_fail",
+        "line": 569
+      },
+      {
+        "symbol": "cmd_note",
+        "line": 574
+      },
+      {
+        "symbol": "cmd_log",
+        "line": 581
+      },
+      {
+        "symbol": "cmd_hold",
+        "line": 591
+      },
+      {
+        "symbol": "cmd_release",
+        "line": 596
+      },
+      {
+        "symbol": "cmd_run",
+        "line": 607
+      },
+      {
+        "symbol": "build_parser",
+        "line": 612
+      },
+      {
+        "symbol": "main",
+        "line": 679
+      }
+    ],
+    "dependencies": [
+      {
+        "package": "foxxe-mcp==0.5.2",
+        "optional_extra": "mcp",
+        "declared_in": "pyproject.toml",
+        "note": "Behind Rial\u00fa pin (0.6.2); core timire.py is stdlib-only."
+      }
+    ],
+    "spec_vs_impl_gaps": [
+      {
+        "spec": "PRD.md \u00a711 (P06a)",
+        "status": "spec_only_unimplemented",
+        "note": "No placement engine, resource/thermal checks, reservations, or DEFERRED decision records in timire.py."
+      },
+      {
+        "spec": "briefs/standup-outstanding-briefs.md",
+        "status": "not_started",
+        "note": "timire.py:standup_text() does not fetch Rial\u00fa GET /api/briefs yet (contrary to Rial\u00fa CLAUDE.md note)."
+      },
+      {
+        "spec": "briefs/TIMIRE-SEC-001.md (on security/timire-sec-001 @ 49dd3ab)",
+        "status": "w0_audit_done_g1_blocked",
+        "note": "MCP exposes release_job/release_machine/job_done/job_fail on same bearer token as add; claim_round is non-atomic without CAS."
+      }
+    ]
+  }
+}

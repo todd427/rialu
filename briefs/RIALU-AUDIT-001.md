@@ -1,5 +1,5 @@
 # RIALU-AUDIT-001 — Complete existing-capability audit and brief reconciliation
-**Status:** ready
+**Status:** done
 **Priority:** P0
 **Authored:** 2026-12-24
 **Scope:** read-only source audit and isolated offline tests; no production changes
