@@ -47,6 +47,10 @@ from v2_records import (
     rollback_v2_migrations,
     verify_schema_integrity,
 )
+from v2_records.ids import (
+    AliasAmbiguityError,
+    resolve_alias_detail,
+)
 from tools.v2_policy import Grant
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -352,9 +356,11 @@ def test_w4_int_04_non_privileged_005_observation_persistence_and_inert_control_
 def test_w4_int_05_remaining_holds_characterized_truthfully_without_silent_repair(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    """Verify known alias ambiguity (001-R2 in flight) and R2 unaccepted parity holds remain truthful."""
-    # 1. Known RIALU-001-R2 alias ambiguity is NOT silently patched here:
-    #    resolve_alias(..., at_utc=None) currently falls back to a closed alias when no open alias exists.
+    """Verify reconciled RIALU-001-R2 alias semantics and preserved R2 unaccepted parity holds."""
+    # 1. Reconciled in RIALU-W5-INTEGRATION-001 (after merging accepted RIALU-001-R2 0112d887):
+    #    Prior W4 diagnostic (preserved at 2d679605 / 1227ae0c) asserted the old closed-alias
+    #    fallback defect. Now verify corrected expired/future non-resolution, half-open
+    #    [from, to) historical bounds, and fail-closed ambiguity detection.
     db_path = tmp_path / "w4_alias_hold.db"
     monkeypatch.setenv("RIALU_DB", str(db_path))
     db_mod.init_db(include_v2=True)
@@ -368,15 +374,116 @@ def test_w4_int_05_remaining_holds_characterized_truthfully_without_silent_repai
             valid_from_utc="2026-01-01T00:00:00.000Z",
             valid_to_utc="2026-06-01T00:00:00.000Z",
         )
-        # Documented 001-R1 §6 / 001-R2 open defect: returns closed alias instead of None
-        fallback = resolve_alias(
+        # Expired alias no longer falls back on current lookup (at_utc=None)
+        assert (
+            resolve_alias(
+                conn,
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value="synth-closed-slug",
+                at_utc=None,
+            )
+            is None
+        )
+        expired_detail = resolve_alias_detail(
             conn,
             entity_type="project",
             alias_kind="legacy_slug",
             alias_value="synth-closed-slug",
             at_utc=None,
         )
-        assert fallback == "prj_synth_closed_only"
+        assert expired_detail.status == "expired"
+        assert expired_detail.entity_id is None
+
+        # Half-open [valid_from, valid_to) historical queries: inclusive start, exclusive end
+        assert (
+            resolve_alias(
+                conn,
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value="synth-closed-slug",
+                at_utc="2026-01-01T00:00:00.000Z",
+            )
+            == "prj_synth_closed_only"
+        )
+        assert (
+            resolve_alias(
+                conn,
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value="synth-closed-slug",
+                at_utc="2026-05-31T23:59:59.999Z",
+            )
+            == "prj_synth_closed_only"
+        )
+        assert (
+            resolve_alias(
+                conn,
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value="synth-closed-slug",
+                at_utc="2026-06-01T00:00:00.000Z",
+            )
+            is None
+        )
+
+        # Future-dated alias must NOT resolve as currently active
+        register_alias(
+            conn,
+            entity_type="project",
+            entity_id="prj_synth_future_only",
+            alias_kind="legacy_slug",
+            alias_value="synth-future-slug",
+            valid_from_utc="2099-01-01T00:00:00.000Z",
+            valid_to_utc=None,
+        )
+        assert (
+            resolve_alias(
+                conn,
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value="synth-future-slug",
+                at_utc=None,
+            )
+            is None
+        )
+        future_detail = resolve_alias_detail(
+            conn,
+            entity_type="project",
+            alias_kind="legacy_slug",
+            alias_value="synth-future-slug",
+            at_utc=None,
+        )
+        assert future_detail.status == "future"
+        assert (
+            resolve_alias(
+                conn,
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value="synth-future-slug",
+                at_utc="2099-01-01T00:00:00.000Z",
+            )
+            == "prj_synth_future_only"
+        )
+
+        # Overlapping rows injected into history must raise AliasAmbiguityError (no silent LIMIT 1)
+        conn.execute(
+            """
+            INSERT INTO v2_entity_aliases
+                (entity_type, entity_id, alias_kind, alias_value, valid_from_utc, valid_to_utc)
+            VALUES
+                ('project', 'prj_synth_ambig_a', 'legacy_slug', 'synth-ambig-slug', '2026-01-01T00:00:00.000Z', NULL),
+                ('project', 'prj_synth_ambig_b', 'legacy_slug', 'synth-ambig-slug', '2026-02-01T00:00:00.000Z', NULL)
+            """
+        )
+        with pytest.raises(AliasAmbiguityError):
+            resolve_alias(
+                conn,
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value="synth-ambig-slug",
+                at_utc=None,
+            )
 
     # 2. Unaccepted R2 authority contract remains at 2.2.0 (R3 2.3.0 is NOT merged here)
     contract = json.loads((REPO_ROOT / "docs/v2/contracts/policy-v2.json").read_text(encoding="utf-8"))
