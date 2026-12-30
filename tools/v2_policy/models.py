@@ -1,4 +1,4 @@
-"""Data models for the Rialú v2.0 (R4) offline policy reference evaluator."""
+"""Data models for the Rialú v2.0 (contract 2.4.0, revision RIALU-000-R5) offline policy reference evaluator."""
 
 from __future__ import annotations
 
@@ -1318,7 +1318,11 @@ def canonical_direct_evaluate_operation(
     op_kind = f"direct_evaluate_{req.action}"
     params: dict[str, Any] = {
         "payload": dict(req.payload),
-        "budget_approval_id": req.budget_approval.budget_approval_id if req.budget_approval else None,
+        "budget_approval_id": (
+            req.budget_approval.budget_approval_id
+            if isinstance(req.budget_approval, BudgetApproval)
+            else None
+        ),
         "grant_request_id": req.grant.request_id if req.grant else None,
     }
     if req.proposal is not None:
@@ -1366,16 +1370,23 @@ def canonical_direct_emergency_operation(
     publication_epoch: int = 1,
 ) -> CanonicalOperation:
     """Build the canonical operation for `issue_direct_emergency`."""
+    if not isinstance(target_workers, (list, tuple)) or any(
+        not is_valid_id(w) for w in target_workers
+    ):
+        raise ValueError(
+            "target_workers must be a list or tuple of valid non-empty worker alias strings"
+        )
+    targets = list(target_workers)
     return CanonicalOperation(
         operation_kind="direct_emergency",
         action=action,
         request_id=request_id,
         project_id=None,
         subject_id=f"emergency-{action}",
-        target_alias="fleet" if (activate_lockdown and not target_workers) else ",".join(target_workers),
+        target_alias="fleet" if (activate_lockdown and not targets) else ",".join(targets),
         surface=surface,
         parameters={
-            "target_workers": list(target_workers),
+            "target_workers": targets,
             "activate_lockdown": activate_lockdown,
         },
         approval_epoch=approval_epoch,

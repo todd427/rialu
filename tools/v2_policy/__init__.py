@@ -1,10 +1,13 @@
-"""Offline executable security policy model for Rialú v2.0 (RIALU-000-R4).
+"""Offline executable security policy model for Rialú v2.0 (contract 2.4.0, revision RIALU-000-R5).
 
 This package is a dependency-light reference specification (Python standard
 library only). It uses synthetic identities, fake time, and thread-safe
 simulated durable state with no network listeners, subprocess launches, real
 credentials, or custom cryptography.
 """
+
+IMPLEMENTATION_REVISION = "RIALU-000-R5"
+CONTRACT_SCHEMA_VERSION = "2.4.0"
 
 from .models import (
     ActionRequest,
@@ -57,6 +60,7 @@ __all__ = [
     "CanonicalOperation",
     "CapacityProfile",
     "ClaimRecord",
+    "CONTRACT_SCHEMA_VERSION",
     "DEFAULT_POLICY_PATH",
     "DecisionResult",
     "Device",
@@ -64,6 +68,7 @@ __all__ = [
     "EmergencyTargetStatus",
     "FakeClock",
     "Grant",
+    "IMPLEMENTATION_REVISION",
     "OutstandingOrder",
     "OwnerConfirmation",
     "PersistenceWriteError",

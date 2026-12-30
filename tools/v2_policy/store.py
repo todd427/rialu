@@ -1,4 +1,4 @@
-"""Thread-safe simulated durable state store for Rialú v2.0 (R4) offline policy model.
+"""Thread-safe simulated durable state store for Rialú v2.0 (contract 2.4.0, revision RIALU-000-R5) offline policy model.
 
 Concurrency and persistence boundary (documented explicitly):
 - Synchronisation uses Python standard-library `threading.RLock` around atomic
@@ -37,6 +37,7 @@ from .models import (
     SafetyInterlockPolicy,
     WorkerNode,
     is_valid_id,
+    is_valid_number_value,
 )
 
 
@@ -512,6 +513,7 @@ class DurablePolicyStore:
         run_id: Optional[str] = None,
         approval_epoch: int = 1,
         executor_role: str = "worker",
+        executed_by: Optional[str] = None,
         project_id: Optional[str] = None,
         subject_id: Optional[str] = None,
     ) -> bool:
@@ -527,6 +529,7 @@ class DurablePolicyStore:
                 "run_id": run_id,
                 "approval_epoch": approval_epoch,
                 "executor_role": executor_role,
+                "executed_by": executed_by,
                 "project_id": project_id,
                 "subject_id": subject_id,
             }
@@ -633,6 +636,11 @@ class DurablePolicyStore:
                 run["attempt_id"] = attempt_id
             if worker_alias and not run.get("worker_alias"):
                 run["worker_alias"] = worker_alias
+            if event_type == "started":
+                if actor_id and not run.get("executed_by"):
+                    run["executed_by"] = actor_id
+                if actor_role and not run.get("executor_role"):
+                    run["executor_role"] = actor_role
 
             event: dict[str, Any] = {"event_type": event_type, "occurrence_ts": float(occurrence_ts)}
             if actor_id is not None:
@@ -698,9 +706,10 @@ class DurablePolicyStore:
             "safety_interlock",
         }
         with self._lock:
-            pending_rcpt_ids = {
-                item.get("receipt_id") for item in self.pending_audit_reconciliation
-            }
+            pending_rcpts_by_id: dict[str, dict[str, Any]] = {}
+            for item in self.pending_audit_reconciliation:
+                if isinstance(item, dict) and is_valid_id(item.get("receipt_id")):
+                    pending_rcpts_by_id[item["receipt_id"]] = item
             for req_id, exec_rec in self.executed_grants.items():
                 grant_entry = self.issued_grants.get(req_id)
                 claim = self.claims.get(req_id)
@@ -728,6 +737,20 @@ class DurablePolicyStore:
                     errors.append(f"start {req_id} executor_role mismatch")
                 if exec_rec.get("executor_role") and exec_rec["executor_role"] != claim.executor_role:
                     errors.append(f"start {req_id} executed executor_role mismatch")
+                expected_role = exec_rec.get("executor_role") or claim.executor_role
+                exec_by = exec_rec.get("executed_by")
+                if not is_valid_id(exec_by):
+                    errors.append(f"start {req_id} missing valid executed_by principal")
+                else:
+                    worker_for_exec = self.workers.get(exec_rec["worker_alias"])
+                    if worker_for_exec is not None:
+                        if expected_role == "worker" and exec_by != worker_for_exec.principal_id:
+                            errors.append(f"start {req_id} executed_by worker principal mismatch")
+                        elif (
+                            expected_role == "coding_agent"
+                            and exec_by not in worker_for_exec.assigned_agent_ids
+                        ):
+                            errors.append(f"start {req_id} executed_by coding_agent principal mismatch")
                 g_bound_run = g.get("bound_run_id")
                 exec_run_id = exec_rec.get("run_id")
                 if not g_bound_run or not claim.run_id or not exec_run_id:
@@ -749,8 +772,17 @@ class DurablePolicyStore:
                     seen_attempt_ids.add(exec_attempt_id)
                 if claim.approval_epoch != g["approval_epoch"]:
                     errors.append(f"start {req_id} approval_epoch mismatch")
-                if not (g["issued_at"] <= claim.claimed_at <= exec_rec["executed_at"]):
-                    errors.append(f"start {req_id} non-monotonic timestamps")
+                if (
+                    not is_valid_number_value(g.get("issued_at"))
+                    or not is_valid_number_value(claim.claimed_at)
+                    or not is_valid_number_value(exec_rec.get("executed_at"))
+                ):
+                    errors.append(f"start {req_id} invalid execution timestamp type")
+                    exec_ts_val: Optional[float] = None
+                else:
+                    exec_ts_val = float(exec_rec["executed_at"])
+                    if not (float(g["issued_at"]) <= float(claim.claimed_at) <= exec_ts_val):
+                        errors.append(f"start {req_id} non-monotonic timestamps")
                 if exec_run_id:
                     run_rec = self.runs.get(exec_run_id)
                     if run_rec is None:
@@ -764,34 +796,73 @@ class DurablePolicyStore:
                             errors.append(f"start {req_id} run attempt_id mismatch")
                         if run_rec.get("worker_alias") and run_rec["worker_alias"] != exec_rec["worker_alias"]:
                             errors.append(f"start {req_id} run worker_alias mismatch")
+                        run_exec_by = run_rec.get("executed_by")
+                        if not is_valid_id(run_exec_by):
+                            errors.append(f"start {req_id} run record missing valid executed_by")
+                        elif is_valid_id(exec_by) and run_exec_by != exec_by:
+                            errors.append(f"start {req_id} run executed_by mismatch with executed_grants")
                         events = run_rec.get("events", [])
-                        term_events = [e for e in events if e.get("event_type") in terminal_states]
+                        start_events = [
+                            e for e in events
+                            if isinstance(e, dict) and e.get("event_type") == "started"
+                        ]
+                        for se in start_events:
+                            se_actor = se.get("actor_id")
+                            se_role = se.get("actor_role")
+                            if se_actor is not None and is_valid_id(exec_by) and se_actor != exec_by:
+                                errors.append(f"start {req_id} started event actor_id mismatch with executed_by")
+                            if se_role is not None and se_role != expected_role:
+                                errors.append(f"start {req_id} started event actor_role mismatch with executor_role")
+                        term_events = [
+                            e for e in events
+                            if isinstance(e, dict) and e.get("event_type") in terminal_states
+                        ]
                         if term_events or run_rec.get("state") in terminal_states:
+                            latest_term_ts: Optional[float] = None
                             if not term_events:
                                 errors.append(f"start {req_id} terminal run state missing terminal event")
                             else:
-                                latest_term = max(term_events, key=lambda e: e["occurrence_ts"])
                                 if run_rec.get("state") not in terminal_states:
                                     errors.append(f"start {req_id} terminal run reopened to {run_rec.get('state')!r}")
+                                valid_term_ts: list[float] = []
                                 for te in term_events:
-                                    if float(te["occurrence_ts"]) < float(exec_rec["executed_at"]):
-                                        errors.append(
-                                            f"start {req_id} terminal timestamp {te['occurrence_ts']} precedes execution start {exec_rec['executed_at']}"
-                                        )
-                                if float(run_rec.get("latest_ts", -1.0)) < float(latest_term["occurrence_ts"]):
-                                    errors.append(f"start {req_id} terminal timestamp regression")
-                                if float(run_rec.get("latest_ts", -1.0)) < float(exec_rec["executed_at"]):
-                                    errors.append(f"start {req_id} run latest_ts precedes execution start")
-                                if run_rec.get("terminal_ts") is not None:
-                                    if float(run_rec["terminal_ts"]) < float(exec_rec["executed_at"]):
-                                        errors.append(f"start {req_id} terminal_ts precedes execution start")
-                                    elif float(run_rec["terminal_ts"]) != float(latest_term["occurrence_ts"]):
-                                        errors.append(f"start {req_id} terminal_ts mismatch with latest terminal event")
+                                    te_ts = te.get("occurrence_ts")
+                                    if not is_valid_number_value(te_ts):
+                                        errors.append(f"start {req_id} terminal event has invalid timestamp {te_ts!r}")
+                                    else:
+                                        te_f = float(te_ts)
+                                        valid_term_ts.append(te_f)
+                                        if exec_ts_val is not None and te_f < exec_ts_val:
+                                            errors.append(
+                                                f"start {req_id} terminal timestamp {te_ts} precedes execution start {exec_rec['executed_at']}"
+                                            )
+                                if valid_term_ts:
+                                    latest_term_ts = max(valid_term_ts)
+                                    latest_rec_ts = run_rec.get("latest_ts")
+                                    if not is_valid_number_value(latest_rec_ts):
+                                        errors.append(f"start {req_id} run latest_ts invalid")
+                                    else:
+                                        if float(latest_rec_ts) < latest_term_ts:
+                                            errors.append(f"start {req_id} terminal timestamp regression")
+                                        if exec_ts_val is not None and float(latest_rec_ts) < exec_ts_val:
+                                            errors.append(f"start {req_id} run latest_ts precedes execution start")
 
-                            # Verify terminal identity, source, receipt, and allocation release
+                            # REV-R4-03c: Require presence, valid numeric type, and exact match of terminal_ts
+                            raw_term_ts = run_rec.get("terminal_ts")
+                            if "terminal_ts" not in run_rec or not is_valid_number_value(raw_term_ts):
+                                errors.append(f"start {req_id} terminal run missing valid terminal_ts")
+                            else:
+                                term_ts_val = float(raw_term_ts)
+                                if exec_ts_val is not None and term_ts_val < exec_ts_val:
+                                    errors.append(f"start {req_id} terminal_ts precedes execution start")
+                                elif latest_term_ts is not None and term_ts_val != latest_term_ts:
+                                    errors.append(f"start {req_id} terminal_ts mismatch with latest terminal event")
+
+                            # Verify terminal identity, source, genuine terminal receipt, and allocation release
                             t_source = run_rec.get("terminal_source")
                             c_by = run_rec.get("completed_by")
                             c_role = run_rec.get("completed_role")
+                            run_state = run_rec.get("state")
                             worker = self.workers.get(exec_rec["worker_alias"])
                             if (
                                 t_source not in valid_terminal_sources
@@ -800,10 +871,14 @@ class DurablePolicyStore:
                             ):
                                 errors.append(f"start {req_id} terminal run missing valid completion identity/source")
                             elif t_source == "authenticated_completion":
-                                expected_role = exec_rec.get("executor_role") or claim.executor_role
                                 if c_role != expected_role:
                                     errors.append(
                                         f"start {req_id} completion role {c_role!r} does not match executor_role {expected_role!r}"
+                                    )
+                                # REV-R4-01: Exact authenticated executing principal binding
+                                if is_valid_id(exec_by) and c_by != exec_by:
+                                    errors.append(
+                                        f"start {req_id} completed_by {c_by!r} does not match executing principal {exec_by!r}"
                                     )
                                 if worker is not None:
                                     if c_role == "worker" and c_by != worker.principal_id:
@@ -812,29 +887,133 @@ class DurablePolicyStore:
                                         errors.append(f"start {req_id} completed_by coding_agent principal mismatch")
                                 if run_rec.get("completed_attempt_id") != claim.attempt_id:
                                     errors.append(f"start {req_id} completed_attempt_id mismatch")
+                                # REV-R4-03a/b: Require genuine persisted RUN_COMPLETED allow receipt;
+                                # reject START receipt, DENY receipt, and uncommitted pending receipt.
                                 c_rcpt_id = run_rec.get("completion_receipt_id")
                                 if not is_valid_id(c_rcpt_id):
                                     errors.append(f"start {req_id} authenticated completion missing completion_receipt_id")
                                 elif c_rcpt_id in self.receipts:
                                     c_rcpt = self.receipts[c_rcpt_id]
+                                    if c_rcpt_id in pending_rcpts_by_id:
+                                        errors.append(
+                                            f"start {req_id} completion_receipt_id {c_rcpt_id!r} appears uncommitted in pending_audit_reconciliation"
+                                        )
                                     if (
                                         c_rcpt.decision != "allow"
+                                        or c_rcpt.action != "execute"
+                                        or c_rcpt.reason_code != "RUN_COMPLETED"
+                                        or c_rcpt.disposition != f"completed_{run_state}"
                                         or c_rcpt.run_id != exec_run_id
                                         or c_rcpt.attempt_id != claim.attempt_id
+                                        or c_rcpt.grant_id != req_id
+                                        or c_rcpt.claim_id != claim.claim_id
                                         or c_rcpt.actor_id != c_by
                                         or c_rcpt.actor_role != c_role
+                                        or c_rcpt.target_alias != exec_rec["worker_alias"]
+                                        or not is_valid_number_value(c_rcpt.occurrence_ts)
+                                        or (exec_ts_val is not None and float(c_rcpt.occurrence_ts) < exec_ts_val)
+                                        or c_rcpt.public_evidence.get("final_state") != run_state
                                     ):
                                         errors.append(f"start {req_id} completion receipt lineage mismatch")
-                                elif c_rcpt_id not in pending_rcpt_ids:
+                                elif c_rcpt_id in pending_rcpts_by_id:
+                                    errors.append(
+                                        f"start {req_id} completion_receipt_id {c_rcpt_id!r} is uncommitted in pending_audit_reconciliation"
+                                    )
+                                else:
                                     errors.append(f"start {req_id} completion_receipt_id {c_rcpt_id!r} not found in audit store")
                             elif t_source in ("direct_emergency", "emergency_order_reconciliation"):
-                                if c_role != "owner" or run_rec.get("state") != "stopped":
+                                if c_role != "owner" or run_state != "stopped":
                                     errors.append(f"start {req_id} invalid emergency terminal attribution/state")
+                                c_rcpt_id = run_rec.get("completion_receipt_id")
+                                if not is_valid_id(c_rcpt_id):
+                                    errors.append(f"start {req_id} emergency terminal run missing completion_receipt_id")
+                                elif c_rcpt_id not in self.receipts:
+                                    if c_rcpt_id in pending_rcpts_by_id:
+                                        errors.append(
+                                            f"start {req_id} emergency terminal receipt {c_rcpt_id!r} is uncommitted in pending_audit_reconciliation"
+                                        )
+                                    else:
+                                        errors.append(
+                                            f"start {req_id} emergency terminal receipt {c_rcpt_id!r} not found in audit store"
+                                        )
+                                else:
+                                    c_rcpt = self.receipts[c_rcpt_id]
+                                    if t_source == "direct_emergency":
+                                        valid_em = (
+                                            c_rcpt.decision == "allow"
+                                            and c_rcpt.action == "stop"
+                                            and c_rcpt.reason_code == "POLICY_ALLOW"
+                                            and c_rcpt.disposition == "allowed_stop"
+                                            and c_rcpt.actor_id == c_by
+                                            and c_rcpt.actor_role == "owner"
+                                            and c_rcpt.target_alias == exec_rec["worker_alias"]
+                                            and is_valid_number_value(c_rcpt.occurrence_ts)
+                                            and (exec_ts_val is None or float(c_rcpt.occurrence_ts) >= exec_ts_val)
+                                        )
+                                    else:
+                                        valid_em = (
+                                            c_rcpt.decision == "allow"
+                                            and c_rcpt.action == "quarantine"
+                                            and c_rcpt.reason_code == "RECONNECT_RECONCILED_QUARANTINE"
+                                            and c_rcpt.disposition == "reconciled_quarantine"
+                                            and c_rcpt.actor_role == "private_verifier"
+                                            and c_rcpt.target_alias == exec_rec["worker_alias"]
+                                            and is_valid_number_value(c_rcpt.occurrence_ts)
+                                            and (exec_ts_val is None or float(c_rcpt.occurrence_ts) >= exec_ts_val)
+                                        )
+                                    if not valid_em:
+                                        errors.append(f"start {req_id} emergency terminal receipt lineage mismatch")
+                                    elif c_rcpt_id in pending_rcpts_by_id:
+                                        p_item = pending_rcpts_by_id[c_rcpt_id]
+                                        if (
+                                            p_item.get("decision") != "allow"
+                                            or p_item.get("reason_code") != c_rcpt.reason_code
+                                            or p_item.get("disposition") != c_rcpt.disposition
+                                        ):
+                                            errors.append(
+                                                f"start {req_id} pending emergency terminal receipt mismatch"
+                                            )
                             elif t_source == "safety_interlock":
-                                if c_role != "worker" or run_rec.get("state") != "stopped":
+                                if c_role != "worker" or run_state != "stopped":
                                     errors.append(f"start {req_id} invalid safety_interlock terminal attribution/state")
                                 if worker is not None and c_by != worker.principal_id:
                                     errors.append(f"start {req_id} safety_interlock completed_by worker mismatch")
+                                c_rcpt_id = run_rec.get("completion_receipt_id")
+                                if not is_valid_id(c_rcpt_id):
+                                    errors.append(f"start {req_id} safety_interlock terminal run missing completion_receipt_id")
+                                elif c_rcpt_id not in self.receipts:
+                                    if c_rcpt_id in pending_rcpts_by_id:
+                                        errors.append(
+                                            f"start {req_id} safety_interlock receipt {c_rcpt_id!r} is uncommitted in pending_audit_reconciliation"
+                                        )
+                                    else:
+                                        errors.append(
+                                            f"start {req_id} safety_interlock receipt {c_rcpt_id!r} not found in audit store"
+                                        )
+                                else:
+                                    c_rcpt = self.receipts[c_rcpt_id]
+                                    if (
+                                        c_rcpt.decision != "allow"
+                                        or c_rcpt.action != "stop"
+                                        or c_rcpt.reason_code != "INTERLOCK_TRIGGERED_STOP"
+                                        or c_rcpt.disposition != "stopped_by_approved_interlock"
+                                        or c_rcpt.actor_id != c_by
+                                        or c_rcpt.actor_role != "worker"
+                                        or c_rcpt.target_alias != exec_rec["worker_alias"]
+                                        or not is_valid_number_value(c_rcpt.occurrence_ts)
+                                        or (exec_ts_val is not None and float(c_rcpt.occurrence_ts) < exec_ts_val)
+                                    ):
+                                        errors.append(f"start {req_id} safety_interlock receipt lineage mismatch")
+                                    elif c_rcpt_id in pending_rcpts_by_id:
+                                        p_item = pending_rcpts_by_id[c_rcpt_id]
+                                        if (
+                                            p_item.get("decision") != "allow"
+                                            or p_item.get("reason_code") != c_rcpt.reason_code
+                                            or p_item.get("disposition") != c_rcpt.disposition
+                                        ):
+                                            errors.append(
+                                                f"start {req_id} pending safety_interlock receipt mismatch"
+                                            )
 
                             if worker is not None:
                                 if exec_run_id in worker.active_allocations:
