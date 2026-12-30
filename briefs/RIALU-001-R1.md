@@ -1,5 +1,5 @@
 # RIALU-001-R1 — Explicit migration activation and persistence qualification
-**Status:** ready
+**Status:** done
 **Priority:** P0
 **Authored:** 2026-12-30
 **Execution:** Iris CPU-only on dev/v2.0-rialu-001-r1. Read docs/v2/wave4-execution.md and owner disposition. Pin 001 implementation/report 4ab4a5c4884540302a39e4627372139677859d91; use original 001 requirements and preserve evidence.
