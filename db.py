@@ -438,8 +438,8 @@ MIGRATIONS = [
 ]
 
 
-def init_db() -> None:
-    """Run all migrations idempotently. Safe to call on every startup."""
+def init_v1_db() -> None:
+    """Run only the 29 legacy v1 migrations idempotently (preserves all 23 v1 tables)."""
     with db() as conn:
         for sql in MIGRATIONS:
             try:
@@ -447,6 +447,29 @@ def init_db() -> None:
             except sqlite3.OperationalError as e:
                 if "duplicate column" not in str(e).lower():
                     raise
+
+
+def init_db(*, include_v2: bool = False) -> None:
+    """Initialise the SQLite database.
+
+    Ordinary startup (`init_db()` / `include_v2=False`) runs ONLY the 29 legacy
+    v1 migrations idempotently (`init_v1_db()`), preserving v1 startup behaviour
+    and creating zero v2 tables, migration ledger tables, or slug history rows.
+
+    Additive versioned v2 migrations are strictly opt-in via explicit
+    `init_db(include_v2=True)` or offline `v2_records.migrations.apply_v2_migrations(...)`.
+    No environment variable or implicit import/connection path activates v2.
+    Explicit opt-in is for disposable SQLite qualification only and does NOT
+    constitute owner approval for live/production migration (which requires
+    RIALU-009 qualification and separate owner authorisation).
+    """
+    if not isinstance(include_v2, bool):
+        raise TypeError(f"include_v2 must be a bool, got {type(include_v2).__name__}")
+    init_v1_db()
+    if include_v2:
+        from v2_records.migrations import apply_v2_migrations
+
+        apply_v2_migrations(_db_path(), legacy_migrations=MIGRATIONS)
 
 
 def row_to_dict(row: sqlite3.Row) -> dict:
