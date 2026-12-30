@@ -1,0 +1,727 @@
+{
+  "fixture_id": "COST-PREP-SYNTH-INVOICES-V1",
+  "schema_version": "1.0.0",
+  "frozen_date": "2026-12-30",
+  "synthetic_notice": "100% synthetic data. Zero real invoices, credentials, accounts, domains, or personal expenses.",
+  "rounding_policy": "ROUND_HALF_EVEN",
+  "fx_staleness_threshold_days": 30,
+  "taxonomy": {
+    "record_kinds": [
+      "billed_actual",
+      "accrued_estimate",
+      "budget",
+      "payment",
+      "run_rate",
+      "credits_tax",
+      "currency_fx",
+      "incomplete_unknown",
+      "allocation",
+      "historic_correction"
+    ],
+    "cost_domains": {
+      "hosting": "Cloud infrastructure providers (fly.io, railway, cloudflare, domains)",
+      "ai_api_account": "Account-wide AI token usage CSV imports (anthropic_usage)",
+      "ai_api_project_ground_truth": "Per-project windowed AI spend rollups from Suim (project_spend); complements ai_api_account, NEVER summed together",
+      "energy_and_capex": "Local Feith host electricity and hardware amortisation; separate from cloud invoices"
+    },
+    "non_double_counting_rules": [
+      "NEVER sum anthropic_usage (ai_api_account) with project_spend (ai_api_project_ground_truth) into one combined AI total.",
+      "NEVER sum accrued_estimate rows with billed_actual invoices for the same provider and billing period.",
+      "NEVER sum heterogeneous currencies (USD, EUR, GBP) without explicit dated FX conversion.",
+      "NEVER allocate >100% of a shared resource across projects; sum(split_pct) must equal 100 and sum(allocated_minor) + unallocated_minor must equal line_minor.",
+      "NEVER coerce unknown/incomplete billing or telemetry fields to 0."
+    ]
+  },
+  "projects": [
+    {
+      "stable_project_id": "proj-synth-alpha",
+      "slug": "synth-alpha",
+      "owner_scope": "company",
+      "cost_limit_hr_usd": 2.00
+    },
+    {
+      "stable_project_id": "proj-synth-beta",
+      "slug": "synth-beta",
+      "owner_scope": "company",
+      "cost_limit_hr_usd": 1.50
+    },
+    {
+      "stable_project_id": "proj-synth-archive",
+      "slug": "synth-archive",
+      "owner_scope": "personal",
+      "cost_limit_hr_usd": 0.50
+    }
+  ],
+  "allocation_rules": [
+    {
+      "rule_id": "alloc-rule-v1",
+      "version": 1,
+      "effective_from": "2026-09-01",
+      "resource_key": "fly.io:synth-shared-db",
+      "splits": [
+        {
+          "stable_project_id": "proj-synth-alpha",
+          "owner_scope": "shared",
+          "percentage": 60
+        },
+        {
+          "stable_project_id": "proj-synth-beta",
+          "owner_scope": "shared",
+          "percentage": 40
+        }
+      ]
+    }
+  ],
+  "resource_aliases": [
+    {
+      "provider": "fly.io",
+      "resource_name": "synth-api",
+      "stable_project_id": "proj-synth-alpha",
+      "valid_from": "2026-09-01",
+      "valid_to": "2026-09-30"
+    },
+    {
+      "provider": "fly.io",
+      "resource_name": "synth-api-v2",
+      "stable_project_id": "proj-synth-alpha",
+      "valid_from": "2026-10-01",
+      "valid_to": null,
+      "renamed_from": "synth-api"
+    }
+  ],
+  "fx_rates": [
+    {
+      "rate_id": "fx-usd-eur-2026-03-15-stale",
+      "base_currency": "USD",
+      "quote_currency": "EUR",
+      "rate": "0.9200",
+      "rate_date": "2026-03-15",
+      "source": "HARDCODED-MARCH-2026",
+      "stale_as_of_2026_12_30": true,
+      "age_days_as_of_2026_12_30": 290
+    },
+    {
+      "rate_id": "fx-usd-eur-2026-09-30",
+      "base_currency": "USD",
+      "quote_currency": "EUR",
+      "rate": "0.9000",
+      "rate_date": "2026-09-30",
+      "source": "ECB-SYNTH-REF",
+      "stale_as_of_2026_12_30": false
+    },
+    {
+      "rate_id": "fx-usd-eur-2026-10-31",
+      "base_currency": "USD",
+      "quote_currency": "EUR",
+      "rate": "0.8800",
+      "rate_date": "2026-10-31",
+      "source": "ECB-SYNTH-REF",
+      "stale_as_of_2026_12_30": false
+    },
+    {
+      "rate_id": "fx-usd-eur-2026-11-05",
+      "base_currency": "USD",
+      "quote_currency": "EUR",
+      "rate": "0.8800",
+      "rate_date": "2026-11-05",
+      "source": "ECB-SYNTH-REF",
+      "stale_as_of_2026_12_30": false
+    },
+    {
+      "rate_id": "fx-gbp-eur-2026-10-31",
+      "base_currency": "GBP",
+      "quote_currency": "EUR",
+      "rate": "1.1800",
+      "rate_date": "2026-10-31",
+      "source": "ECB-SYNTH-REF",
+      "stale_as_of_2026_12_30": false
+    },
+    {
+      "rate_id": "fx-eur-eur-identity",
+      "base_currency": "EUR",
+      "quote_currency": "EUR",
+      "rate": "1.0000",
+      "rate_date": "2026-10-31",
+      "source": "IDENTITY",
+      "stale_as_of_2026_12_30": false
+    }
+  ],
+  "invoices": [
+    {
+      "invoice_id": "INV-FLY-2026-09",
+      "record_kind": "billed_actual",
+      "cost_domain": "hosting",
+      "provider": "fly.io",
+      "organisation_id": "org-synth-labs",
+      "provider_account_id": "acct-fly-synth-01",
+      "billing_period": "2026-09",
+      "period_start_utc": "2026-09-01T00:00:00Z",
+      "period_end_utc": "2026-10-01T00:00:00Z",
+      "issued_at_utc": "2026-10-02T08:00:00Z",
+      "ingested_at_utc": "2026-10-02T09:15:00Z",
+      "source_revision": "rev-1",
+      "coverage": "complete",
+      "payment_status": "paid",
+      "currency": "USD",
+      "minor_unit_scale": 100,
+      "fx_rate_id": "fx-usd-eur-2026-09-30",
+      "line_items": [
+        {
+          "line_id": "FLY-2026-09-L1",
+          "resource_id": "fly:app:synth-api:mach-01",
+          "resource_name": "synth-api",
+          "resource_kind": "machine_compute",
+          "region": "iad",
+          "stable_project_id": "proj-synth-alpha",
+          "owner_scope": "company",
+          "attribution_confidence": "exact",
+          "usage_quantity": "720",
+          "usage_unit": "machine_hours",
+          "unit_rate_usd": "0.0125",
+          "amount_minor": 900
+        },
+        {
+          "line_id": "FLY-2026-09-L2",
+          "resource_id": "fly:app:synth-worker:mach-02",
+          "resource_name": "synth-worker",
+          "resource_kind": "machine_compute",
+          "region": "gru",
+          "stable_project_id": "proj-synth-beta",
+          "owner_scope": "company",
+          "attribution_confidence": "exact",
+          "usage_quantity": "180",
+          "usage_unit": "machine_hours",
+          "unit_rate_usd": "0.1750",
+          "amount_minor": 3150
+        },
+        {
+          "line_id": "FLY-2026-09-L3",
+          "resource_id": "fly:app:synth-archive:vol-01",
+          "resource_name": "synth-archive",
+          "resource_kind": "persistent_volume",
+          "app_runtime_state": "suspended",
+          "region": "iad",
+          "stable_project_id": "proj-synth-archive",
+          "owner_scope": "personal",
+          "attribution_confidence": "exact",
+          "usage_quantity": "50",
+          "usage_unit": "gb_month",
+          "unit_rate_usd": "0.1500",
+          "amount_minor": 750
+        },
+        {
+          "line_id": "FLY-2026-09-L4",
+          "resource_id": "fly:app:synth-archive:ipv4-01",
+          "resource_name": "synth-archive",
+          "resource_kind": "dedicated_ipv4",
+          "app_runtime_state": "suspended",
+          "region": "global",
+          "stable_project_id": "proj-synth-archive",
+          "owner_scope": "personal",
+          "attribution_confidence": "exact",
+          "usage_quantity": "1",
+          "usage_unit": "ip_month",
+          "unit_rate_usd": "2.0000",
+          "amount_minor": 200
+        },
+        {
+          "line_id": "FLY-2026-09-L5",
+          "resource_id": "fly:app:synth-shared-db:cluster-01",
+          "resource_name": "synth-shared-db",
+          "resource_kind": "shared_database",
+          "region": "iad",
+          "stable_project_id": null,
+          "allocation_rule_id": "alloc-rule-v1",
+          "owner_scope": "shared",
+          "attribution_confidence": "rule_allocated",
+          "usage_quantity": "1",
+          "usage_unit": "cluster_month",
+          "unit_rate_usd": "10.0000",
+          "amount_minor": 1000
+        },
+        {
+          "line_id": "FLY-2026-09-L6",
+          "resource_id": "fly:app:synth-orphan-staging:vol-99",
+          "resource_name": "synth-orphan-staging",
+          "resource_kind": "persistent_volume",
+          "region": "iad",
+          "stable_project_id": null,
+          "owner_scope": "unattributed",
+          "attribution_confidence": "unmapped",
+          "usage_quantity": "10",
+          "usage_unit": "gb_month",
+          "unit_rate_usd": "0.2000",
+          "amount_minor": 200
+        }
+      ],
+      "adjustments": [
+        {
+          "adjustment_id": "FLY-2026-09-ADJ1",
+          "kind": "credit",
+          "description": "Free-tier allowance credit",
+          "stable_project_id": "proj-synth-alpha",
+          "amount_minor": -200
+        }
+      ],
+      "taxes": [
+        {
+          "tax_id": "FLY-2026-09-TAX1",
+          "kind": "vat",
+          "rate_pct": "23.0",
+          "taxable_minor": 6000,
+          "amount_minor": 1380
+        }
+      ],
+      "declared_totals": {
+        "gross_subtotal_minor": 6200,
+        "adjustments_minor": -200,
+        "net_pre_tax_minor": 6000,
+        "tax_minor": 1380,
+        "invoice_total_minor": 7380
+      }
+    },
+    {
+      "invoice_id": "INV-FLY-2026-10",
+      "record_kind": "billed_actual",
+      "cost_domain": "hosting",
+      "provider": "fly.io",
+      "organisation_id": "org-synth-labs",
+      "provider_account_id": "acct-fly-synth-01",
+      "billing_period": "2026-10",
+      "period_start_utc": "2026-10-01T00:00:00Z",
+      "period_end_utc": "2026-11-01T00:00:00Z",
+      "issued_at_utc": "2026-11-02T08:00:00Z",
+      "ingested_at_utc": "2026-11-02T09:10:00Z",
+      "source_revision": "rev-1",
+      "coverage": "complete",
+      "payment_status": "paid",
+      "currency": "USD",
+      "minor_unit_scale": 100,
+      "fx_rate_id": "fx-usd-eur-2026-10-31",
+      "line_items": [
+        {
+          "line_id": "FLY-2026-10-L1",
+          "resource_id": "fly:app:synth-api-v2:mach-01",
+          "resource_name": "synth-api-v2",
+          "resource_kind": "machine_compute",
+          "region": "iad",
+          "stable_project_id": "proj-synth-alpha",
+          "owner_scope": "company",
+          "attribution_confidence": "alias_resolved",
+          "usage_quantity": "744",
+          "usage_unit": "machine_hours",
+          "unit_rate_usd": "0.0150",
+          "amount_minor": 1116
+        },
+        {
+          "line_id": "FLY-2026-10-L2",
+          "resource_id": "fly:app:synth-api-v2:vol-02",
+          "resource_name": "synth-api-v2",
+          "resource_kind": "persistent_volume",
+          "region": "iad",
+          "stable_project_id": "proj-synth-alpha",
+          "owner_scope": "company",
+          "attribution_confidence": "alias_resolved",
+          "usage_quantity": "20",
+          "usage_unit": "gb_month",
+          "unit_rate_usd": "0.1500",
+          "amount_minor": 300
+        },
+        {
+          "line_id": "FLY-2026-10-L3",
+          "resource_id": "fly:app:synth-worker:mach-02",
+          "resource_name": "synth-worker",
+          "resource_kind": "machine_compute",
+          "region": "gru",
+          "stable_project_id": "proj-synth-beta",
+          "owner_scope": "company",
+          "attribution_confidence": "exact",
+          "usage_quantity": "200",
+          "usage_unit": "machine_hours",
+          "unit_rate_usd": "0.1750",
+          "amount_minor": 3500
+        },
+        {
+          "line_id": "FLY-2026-10-L4",
+          "resource_id": "fly:app:synth-archive:vol-01",
+          "resource_name": "synth-archive",
+          "resource_kind": "persistent_volume",
+          "app_runtime_state": "suspended",
+          "region": "iad",
+          "stable_project_id": "proj-synth-archive",
+          "owner_scope": "personal",
+          "attribution_confidence": "exact",
+          "usage_quantity": "50",
+          "usage_unit": "gb_month",
+          "unit_rate_usd": "0.1500",
+          "amount_minor": 750
+        },
+        {
+          "line_id": "FLY-2026-10-L5",
+          "resource_id": "fly:app:synth-archive:ipv4-01",
+          "resource_name": "synth-archive",
+          "resource_kind": "dedicated_ipv4",
+          "app_runtime_state": "suspended",
+          "region": "global",
+          "stable_project_id": "proj-synth-archive",
+          "owner_scope": "personal",
+          "attribution_confidence": "exact",
+          "usage_quantity": "1",
+          "usage_unit": "ip_month",
+          "unit_rate_usd": "2.0000",
+          "amount_minor": 200
+        },
+        {
+          "line_id": "FLY-2026-10-L6",
+          "resource_id": "fly:app:synth-shared-db:cluster-01",
+          "resource_name": "synth-shared-db",
+          "resource_kind": "shared_database",
+          "region": "iad",
+          "stable_project_id": null,
+          "allocation_rule_id": "alloc-rule-v1",
+          "owner_scope": "shared",
+          "attribution_confidence": "rule_allocated",
+          "usage_quantity": "1",
+          "usage_unit": "cluster_month",
+          "unit_rate_usd": "10.0000",
+          "amount_minor": 1000
+        },
+        {
+          "line_id": "FLY-2026-10-L7",
+          "resource_id": "fly:app:synth-orphan-staging:vol-99",
+          "resource_name": "synth-orphan-staging",
+          "resource_kind": "persistent_volume",
+          "region": "iad",
+          "stable_project_id": null,
+          "owner_scope": "unattributed",
+          "attribution_confidence": "unmapped",
+          "usage_quantity": "10",
+          "usage_unit": "gb_month",
+          "unit_rate_usd": "0.1340",
+          "amount_minor": 134
+        }
+      ],
+      "adjustments": [],
+      "taxes": [
+        {
+          "tax_id": "FLY-2026-10-TAX1",
+          "kind": "vat",
+          "rate_pct": "23.0",
+          "taxable_minor": 7000,
+          "amount_minor": 1610
+        }
+      ],
+      "declared_totals": {
+        "gross_subtotal_minor": 7000,
+        "adjustments_minor": 0,
+        "net_pre_tax_minor": 7000,
+        "tax_minor": 1610,
+        "invoice_total_minor": 8610
+      }
+    },
+    {
+      "invoice_id": "INV-FLY-2026-10-CORR1",
+      "record_kind": "historic_correction",
+      "corrects_invoice_id": "INV-FLY-2026-10",
+      "cost_domain": "hosting",
+      "provider": "fly.io",
+      "organisation_id": "org-synth-labs",
+      "provider_account_id": "acct-fly-synth-01",
+      "billing_period": "2026-10",
+      "period_start_utc": "2026-10-01T00:00:00Z",
+      "period_end_utc": "2026-11-01T00:00:00Z",
+      "issued_at_utc": "2026-11-05T14:00:00Z",
+      "ingested_at_utc": "2026-11-05T14:30:00Z",
+      "source_revision": "rev-2-credit-memo",
+      "coverage": "complete",
+      "payment_status": "credited",
+      "currency": "USD",
+      "minor_unit_scale": 100,
+      "fx_rate_id": "fx-usd-eur-2026-11-05",
+      "line_items": [],
+      "adjustments": [
+        {
+          "adjustment_id": "FLY-2026-10-CM1",
+          "kind": "sla_credit_memo",
+          "description": "Retroactive SLA credit on synth-worker outage",
+          "stable_project_id": "proj-synth-beta",
+          "amount_minor": -500
+        }
+      ],
+      "taxes": [
+        {
+          "tax_id": "FLY-2026-10-CM1-TAX",
+          "kind": "vat_adjustment",
+          "rate_pct": "23.0",
+          "taxable_minor": -500,
+          "amount_minor": -115
+        }
+      ],
+      "declared_totals": {
+        "gross_subtotal_minor": 0,
+        "adjustments_minor": -500,
+        "net_pre_tax_minor": -500,
+        "tax_minor": -115,
+        "invoice_total_minor": -615
+      }
+    },
+    {
+      "invoice_id": "INV-DOM-2026-10",
+      "record_kind": "billed_actual",
+      "cost_domain": "hosting",
+      "provider": "domains",
+      "organisation_id": "org-synth-labs",
+      "provider_account_id": "acct-reg-synth-01",
+      "billing_period": "2026-10",
+      "period_start_utc": "2026-10-01T00:00:00Z",
+      "period_end_utc": "2026-11-01T00:00:00Z",
+      "issued_at_utc": "2026-10-15T10:00:00Z",
+      "ingested_at_utc": "2026-10-15T10:05:00Z",
+      "source_revision": "rev-1",
+      "coverage": "complete",
+      "payment_status": "paid",
+      "currency": "GBP",
+      "minor_unit_scale": 100,
+      "fx_rate_id": "fx-gbp-eur-2026-10-31",
+      "line_items": [
+        {
+          "line_id": "DOM-2026-10-L1",
+          "resource_id": "domain:synth-alpha.example",
+          "resource_name": "synth-alpha.example",
+          "resource_kind": "domain_renewal_annual",
+          "region": "global",
+          "stable_project_id": "proj-synth-alpha",
+          "owner_scope": "company",
+          "attribution_confidence": "exact",
+          "usage_quantity": "1",
+          "usage_unit": "year",
+          "unit_rate_gbp": "5.00",
+          "amount_minor": 500
+        },
+        {
+          "line_id": "DOM-2026-10-L2",
+          "resource_id": "domain:synth-beta.example",
+          "resource_name": "synth-beta.example",
+          "resource_kind": "domain_renewal_annual",
+          "region": "global",
+          "stable_project_id": "proj-synth-beta",
+          "owner_scope": "company",
+          "attribution_confidence": "exact",
+          "usage_quantity": "1",
+          "usage_unit": "year",
+          "unit_rate_gbp": "10.00",
+          "amount_minor": 1000
+        }
+      ],
+      "adjustments": [],
+      "taxes": [],
+      "declared_totals": {
+        "gross_subtotal_minor": 1500,
+        "adjustments_minor": 0,
+        "net_pre_tax_minor": 1500,
+        "tax_minor": 0,
+        "invoice_total_minor": 1500
+      }
+    },
+    {
+      "invoice_id": "INV-CF-2026-10",
+      "record_kind": "billed_actual",
+      "cost_domain": "hosting",
+      "provider": "cloudflare",
+      "organisation_id": "org-synth-labs",
+      "provider_account_id": "acct-cf-synth-01",
+      "billing_period": "2026-10",
+      "period_start_utc": "2026-10-01T00:00:00Z",
+      "period_end_utc": "2026-11-01T00:00:00Z",
+      "issued_at_utc": "2026-11-01T06:00:00Z",
+      "ingested_at_utc": "2026-11-01T06:05:00Z",
+      "source_revision": "rev-1",
+      "coverage": "complete",
+      "payment_status": "paid",
+      "currency": "EUR",
+      "minor_unit_scale": 100,
+      "fx_rate_id": "fx-eur-eur-identity",
+      "line_items": [
+        {
+          "line_id": "CF-2026-10-L1",
+          "resource_id": "cf:r2:synth-bucket-01",
+          "resource_name": "synth-r2-artifacts",
+          "resource_kind": "object_storage",
+          "region": "weur",
+          "stable_project_id": "proj-synth-alpha",
+          "owner_scope": "company",
+          "attribution_confidence": "exact",
+          "usage_quantity": "100",
+          "usage_unit": "gb_month",
+          "unit_rate_eur": "0.0150",
+          "amount_minor": 150
+        }
+      ],
+      "adjustments": [],
+      "taxes": [
+        {
+          "tax_id": "CF-2026-10-TAX1",
+          "kind": "vat",
+          "rate_pct": "23.0",
+          "taxable_minor": 150,
+          "amount_minor": 35
+        }
+      ],
+      "declared_totals": {
+        "gross_subtotal_minor": 150,
+        "adjustments_minor": 0,
+        "net_pre_tax_minor": 150,
+        "tax_minor": 35,
+        "invoice_total_minor": 185
+      }
+    },
+    {
+      "invoice_id": "INV-FLY-2026-11-INCOMPLETE",
+      "record_kind": "incomplete_unknown",
+      "cost_domain": "hosting",
+      "provider": "fly.io",
+      "organisation_id": "org-synth-labs",
+      "provider_account_id": "acct-fly-synth-01",
+      "billing_period": "2026-11",
+      "period_start_utc": "2026-11-01T00:00:00Z",
+      "period_end_utc": "2026-12-01T00:00:00Z",
+      "issued_at_utc": null,
+      "ingested_at_utc": "2026-11-20T12:00:00Z",
+      "source_revision": "partial-export-1",
+      "coverage": "incomplete",
+      "coverage_reason": "Volume and IPv4 billing lines absent from mid-month partial export; total is unknown (not zero).",
+      "payment_status": "open",
+      "currency": "USD",
+      "minor_unit_scale": 100,
+      "fx_rate_id": null,
+      "line_items": [
+        {
+          "line_id": "FLY-2026-11-L1",
+          "resource_id": "fly:app:synth-api-v2:mach-01",
+          "resource_name": "synth-api-v2",
+          "resource_kind": "machine_compute",
+          "region": "iad",
+          "stable_project_id": "proj-synth-alpha",
+          "owner_scope": "company",
+          "attribution_confidence": "alias_resolved",
+          "usage_quantity": "480",
+          "usage_unit": "machine_hours",
+          "unit_rate_usd": "0.0150",
+          "amount_minor": 720
+        }
+      ],
+      "adjustments": [],
+      "taxes": [],
+      "declared_totals": {
+        "gross_subtotal_minor": 720,
+        "adjustments_minor": 0,
+        "net_pre_tax_minor": 720,
+        "tax_minor": null,
+        "invoice_total_minor": null
+      }
+    }
+  ],
+  "payments": [
+    {
+      "payment_id": "PAY-2026-10-01",
+      "record_kind": "payment",
+      "invoice_id": "INV-FLY-2026-09",
+      "settled_at_utc": "2026-10-05T11:00:00Z",
+      "currency": "USD",
+      "amount_minor": 7380,
+      "status": "settled"
+    },
+    {
+      "payment_id": "PAY-2026-11-01",
+      "record_kind": "payment",
+      "invoice_id": "INV-FLY-2026-10",
+      "settled_at_utc": "2026-11-04T11:00:00Z",
+      "currency": "USD",
+      "amount_minor": 8610,
+      "status": "settled"
+    },
+    {
+      "payment_id": "PAY-2026-11-05-CR",
+      "record_kind": "payment",
+      "invoice_id": "INV-FLY-2026-10-CORR1",
+      "settled_at_utc": "2026-11-06T09:00:00Z",
+      "currency": "USD",
+      "amount_minor": -615,
+      "status": "credit_applied"
+    }
+  ],
+  "budgets": [
+    {
+      "budget_id": "BUD-ESTATE-HOSTING-MO",
+      "record_kind": "budget",
+      "scope": "hosting_estate",
+      "period": "monthly",
+      "currency": "EUR",
+      "cap_minor": 10000,
+      "alert_threshold_pct": 80
+    },
+    {
+      "budget_id": "BUD-ALPHA-AI-HR",
+      "record_kind": "budget",
+      "scope": "proj-synth-alpha:ai_api",
+      "period": "hourly",
+      "currency": "USD",
+      "cap_minor": 200
+    }
+  ],
+  "accrued_estimates": [
+    {
+      "estimate_id": "EST-FLY-2026-12-30",
+      "record_kind": "accrued_estimate",
+      "provider": "fly.io",
+      "observed_at_utc": "2026-12-30T12:00:00Z",
+      "currency": "USD",
+      "estimated_monthly_minor": 5420,
+      "coverage": "partial",
+      "coverage_reason": "Volume poll for synth-db returned HTTP 503; estimate excludes unpolled volumes."
+    }
+  ],
+  "expected_totals": {
+    "complete_invoices_native": {
+      "INV-FLY-2026-09": {"currency": "USD", "total_minor": 7380},
+      "INV-FLY-2026-10": {"currency": "USD", "total_minor": 8610},
+      "INV-FLY-2026-10-CORR1": {"currency": "USD", "total_minor": -615},
+      "INV-DOM-2026-10": {"currency": "GBP", "total_minor": 1500},
+      "INV-CF-2026-10": {"currency": "EUR", "total_minor": 185}
+    },
+    "complete_invoices_eur_minor": {
+      "INV-FLY-2026-09": 6642,
+      "INV-FLY-2026-10": 7577,
+      "INV-FLY-2026-10-CORR1": -541,
+      "INV-DOM-2026-10": 1770,
+      "INV-CF-2026-10": 185
+    },
+    "net_fly_2026_10_after_correction_usd_minor": 7995,
+    "net_fly_2026_10_after_correction_eur_minor": 7036,
+    "estate_complete_ytd_eur_minor": 15633,
+    "fly_complete_months_for_run_rate": {
+      "included_periods": ["2026-09", "2026-10"],
+      "excluded_incomplete_periods": ["2026-11"],
+      "complete_month_count": 2,
+      "warning_fewer_than_three_complete_months": true,
+      "two_month_net_eur_minor": 13678,
+      "monthly_average_eur_minor": 6839,
+      "annualised_run_rate_eur_minor": 82068
+    },
+    "inv_fly_2026_09_gross_allocation_usd_minor": {
+      "proj-synth-alpha": 1500,
+      "proj-synth-beta": 3550,
+      "proj-synth-archive": 950,
+      "unallocated": 200,
+      "reconciled_gross_subtotal_minor": 6200
+    },
+    "inv_fly_2026_10_gross_allocation_usd_minor": {
+      "proj-synth-alpha": 2016,
+      "proj-synth-beta": 3900,
+      "proj-synth-archive": 950,
+      "unallocated": 134,
+      "reconciled_gross_subtotal_minor": 7000
+    },
+    "incomplete_invoice_total_must_be_unknown": true
+  }
+}
