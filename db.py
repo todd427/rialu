@@ -438,8 +438,8 @@ MIGRATIONS = [
 ]
 
 
-def init_db() -> None:
-    """Run all migrations idempotently. Safe to call on every startup."""
+def init_v1_db() -> None:
+    """Run only the 29 legacy v1 migrations idempotently (preserves all 23 v1 tables)."""
     with db() as conn:
         for sql in MIGRATIONS:
             try:
@@ -447,6 +447,19 @@ def init_db() -> None:
             except sqlite3.OperationalError as e:
                 if "duplicate column" not in str(e).lower():
                     raise
+
+
+def init_db(*, include_v2: bool = True) -> None:
+    """Run all v1 and additive versioned v2 migrations idempotently.
+
+    Safe to call on every startup. Preserves all 23 legacy v1 tables, columns,
+    numeric IDs, slugs, and query semantics unchanged.
+    """
+    init_v1_db()
+    if include_v2:
+        from v2_records.migrations import apply_v2_migrations
+
+        apply_v2_migrations(_db_path(), legacy_migrations=MIGRATIONS)
 
 
 def row_to_dict(row: sqlite3.Row) -> dict:
