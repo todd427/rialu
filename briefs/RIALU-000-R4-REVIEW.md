@@ -1,5 +1,5 @@
 # RIALU-000-R4-REVIEW — Independent offline authority qualification (2.4.0)
-**Status:** ready
+**Status:** complete (REVISION_REQUIRED — stopped for owner decision)
 **Authored:** 2026-12-30
 **Host:** Lily (CPU-only, fresh non-author review session)
 **Execution branch:** dev/v2.0-rialu-000-r4-review

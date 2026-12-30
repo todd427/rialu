@@ -1,0 +1,279 @@
+{
+  "brief": "RIALU-000-R4-REVIEW",
+  "title": "Independent offline authority security qualification of RIALU-000-R4 (contract 2.4.0)",
+  "date_utc": "2026-12-30",
+  "reviewer": {
+    "role": "Independent non-author security reviewer",
+    "session_type": "fresh_independent_non_author",
+    "prior_r1_r2_r3_or_r4_authorship": false,
+    "self_certification": false,
+    "brief_listed_host": "Lily",
+    "owner_assigned_execution_host": "Iris",
+    "platform": "linux_x86_64",
+    "compute_mode": "cpu_only",
+    "cuda_visible_devices": "",
+    "tz": "UTC",
+    "rialu_test": "1",
+    "worktree": "/home/Projects/rialu-wt-000-r4-review",
+    "branch": "dev/v2.0-rialu-000-r4-review",
+    "clean_siblings_verified": true,
+    "clean_sibling_count": 8
+  },
+  "verdict_scope": "offline_model_only",
+  "independent_review_verdict": "REVISION_REQUIRED",
+  "owner_acceptance_recommendation": "WITHHOLD_UNCONDITIONAL_ACCEPTANCE_PENDING_SURGICAL_REVISION",
+  "recommended_successor": "Surgical corrective follow-on (RIALU-000-R5 / RIALU-000-R4.1) closing REV-R4-01..05 (0 Critical, 0 High, 3 Medium, 2 Low; 9 frozen RED probes)",
+  "live_security_clearance": false,
+  "downstream_releases_held": [
+    "TIMIRE-SEC-001 G1",
+    "GATE-008-PARITY-0",
+    "RIALU-SEC-001",
+    "RIALU-008",
+    "all_privileged_controls",
+    "production_migration_deployment",
+    "commercial_release"
+  ],
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS"
+  },
+  "git_references": {
+    "wave8_registration_branch": "origin/dev/v2.0-wave8-spec",
+    "wave8_registration_sha": "bbb7ee2666fdc8fa833ab384c45e5aae359c13d5",
+    "wave8_registration_tree": "8dacddb3d4a0789dfe13493bc8872bacfbcb6b98",
+    "r4_report_tip_sha": "742540e67f4cd2674e58a1606f59ecebf4c1b7cd",
+    "r4_report_tip_tree": "f82ab5ee81153c15da409675c79813efec04dff5",
+    "r4_tested_implementation_sha": "0011885f133f88ad328e459ddd9ed1546adce276",
+    "r4_tested_implementation_tree": "e00bf5acda82529e1c82fc70e0d00049cd0ba19e",
+    "post_test_source_drift_detected": false,
+    "w5_workspace_merged": false,
+    "r3_review_sha": "be4359a4b792cb8350877a5acd97452d7c7a894d",
+    "r3_tested_implementation_sha": "49bcb789bd7aebc01d9d223e2d8db92dda408eaa",
+    "r2_independent_review_sha": "f86d93ef727f4779fda0b37eb362bd29c6d4491b",
+    "execution_branch": "dev/v2.0-rialu-000-r4-review",
+    "merge_r4_tip_sha": "01882efd5830a7b1c439d45f552ae8081e83b201"
+  },
+  "tool_versions": {
+    "git": "2.43.0",
+    "python": "3.12.3",
+    "pytest": "9.2.0",
+    "pytest_asyncio": "1.5.0",
+    "pytest_cov": "7.1.0",
+    "fastapi": "0.170.7",
+    "httpx": "0.29.0",
+    "foxxe_mcp": "0.6.2",
+    "jsonschema": "4.26.0"
+  },
+  "g1_reproduction": {
+    "stdlib_only_import_valid": true,
+    "schema_2_4_0_draft_2020_12_valid": true,
+    "raw_unfiltered_pre_review_on_0011885f": {
+      "collected": 579,
+      "passed": 579,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "warnings": 12,
+      "exit_code": 0,
+      "clean_full_suite": true
+    },
+    "v2_policy_suite": {
+      "collected": 135,
+      "passed": 135,
+      "failed": 0
+    },
+    "r4_author_regression_suite": {
+      "collected": 14,
+      "passed": 14,
+      "failed": 0,
+      "alternated_race_rounds": 400
+    },
+    "untouched_frozen_r3_red_probes": {
+      "byte_for_byte_preserved": true,
+      "collected": 9,
+      "passed": 9,
+      "failed": 0
+    },
+    "untouched_r3_compat_suite": {
+      "byte_for_byte_preserved": true,
+      "collected": 8,
+      "passed": 8,
+      "failed": 0
+    },
+    "untouched_r3_independent_controls": {
+      "byte_for_byte_preserved": true,
+      "collected": 10,
+      "passed": 10,
+      "failed": 0,
+      "alternated_race_rounds": 600
+    },
+    "reconciled_r2_independent_positives": {
+      "collected": 7,
+      "passed": 7,
+      "failed": 0,
+      "weakened_expectations_detected": false
+    },
+    "migrated_27_regression_suite": {
+      "collected": 27,
+      "passed": 27,
+      "failed": 0,
+      "all_23_omitted_numerics_restored": true,
+      "p2_fit_boundary_restored": true,
+      "branch_checks_restored": true
+    },
+    "r3_author_races": {
+      "collected": 6,
+      "passed": 6,
+      "failed": 0,
+      "alternated_race_rounds": 600
+    },
+    "untouched_frozen_r2_red_suite_explicit": {
+      "byte_for_byte_preserved": true,
+      "collected": 20,
+      "passed": 15,
+      "failed": 5,
+      "all_5_failures_obsolete_r2_setup_fixtures": true
+    },
+    "detached_r3_be4359a4_reproduction": {
+      "r3_reds_failed": 9,
+      "r2_independent_passed": 5,
+      "r2_independent_failed": 2
+    },
+    "detached_r2_f86d93ef_reproduction": {
+      "r2_reds_failed": 20,
+      "r2_independent_passed": 7
+    },
+    "retained_96_r1_r2_and_135_r3_weakening_detected": false
+  },
+  "g2_independent_tests": {
+    "auto_collected_green_suite": {
+      "path": "tests/r4_review/test_r4_independent_verification.py",
+      "collected": 8,
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "non_vacuous_alternated_race_rounds": 400
+    },
+    "explicit_frozen_red_defect_probes": {
+      "path": "tests/r4_review/red_findings_r4_review.py",
+      "auto_collected": false,
+      "invocation": "CUDA_VISIBLE_DEVICES=\"\" TZ=UTC RIALU_TEST=1 python -m pytest tests/r4_review/red_findings_r4_review.py -v",
+      "collected": 9,
+      "passed": 0,
+      "failed": 9,
+      "skipped": 0,
+      "errors": 0
+    },
+    "review_branch_raw_unfiltered_suite": {
+      "collected": 587,
+      "passed": 587,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "warnings": 12,
+      "exit_code": 0,
+      "clean_full_suite": true
+    },
+    "policy_statement_coverage": {
+      "scope": "tests/v2/ + tests/r2_review/test_*.py + tests/r3_review/test_*.py + tests/r4_regression/ + tests/r4_review/test_*.py (174 passed)",
+      "total_stmts": 2845,
+      "total_miss": 387,
+      "total_pct": 86,
+      "init_pct": 100,
+      "models_pct": 97,
+      "store_pct": 86,
+      "evaluator_pct": 84
+    }
+  },
+  "prior_r3_findings_closure": {
+    "REV-R3-01": "PARTIAL_EXTENDED_IN_REV_R4_01_02_03",
+    "REV-R3-02": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R3-03": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R3-04": "CLOSED_FOR_CONFIRMATIONS_FOLLOW_ON_REV_R4_05",
+    "REV-R3-05": "CLOSED_WITH_FOLLOW_ON_REV_R4_04"
+  },
+  "new_findings_summary": {
+    "total": 5,
+    "critical": 0,
+    "high": 0,
+    "medium": 3,
+    "low": 2,
+    "blocking_unconditional_acceptance": true,
+    "findings": {
+      "REV-R4-01": {
+        "severity": "Medium",
+        "related_sec_r1": ["SEC-R1-06", "SEC-R1-15"],
+        "related_rev_r3": ["REV-R3-01"],
+        "locations": [
+          "tools/v2_policy/evaluator.py:2288-2332",
+          "tools/v2_policy/evaluator.py:3558-3566",
+          "tools/v2_policy/store.py:504-540",
+          "tools/v2_policy/store.py:811"
+        ],
+        "summary": "On multi-agent workers, execute_on_worker() omits executed_by from store.executed_grants, complete_run() checks only role and assigned_agent_ids membership, and verify_start_lineage() checks c_by in assigned_agent_ids; a peer coding_agent can cancel/complete another coding_agent's active run and release its GPU allocations even after the starting coding_agent is revoked.",
+        "red_probes": 2,
+        "disposition": "FIX_BEFORE_ACCEPTANCE"
+      },
+      "REV-R4-02": {
+        "severity": "Medium",
+        "related_sec_r1": ["SEC-R1-06", "SEC-R1-14"],
+        "related_rev_r3": ["REV-R3-01"],
+        "locations": [
+          "tools/v2_policy/evaluator.py:765-769",
+          "tools/v2_policy/evaluator.py:4443",
+          "tools/v2_policy/evaluator.py:4602-4607",
+          "tools/v2_policy/evaluator.py:4712",
+          "tools/v2_policy/evaluator.py:4723-4730"
+        ],
+        "summary": "_advance_clock_watermark() returns the raw rolled-back clock.now_ts; legitimate issue_direct_emergency(action='stop') and worker_reconnect() order reconciliation under host clock rollback record occurrence_ts < executed_at and terminal_ts < executed_at, permanently breaking verify_start_lineage().",
+        "red_probes": 2,
+        "disposition": "FIX_BEFORE_ACCEPTANCE"
+      },
+      "REV-R4-03": {
+        "severity": "Medium",
+        "related_sec_r1": ["SEC-R1-06", "SEC-R1-14"],
+        "related_rev_r3": ["REV-R3-01"],
+        "locations": [
+          "tools/v2_policy/store.py:785-789",
+          "tools/v2_policy/store.py:815-829"
+        ],
+        "summary": "verify_start_lineage() accepts execution START receipt (POLICY_ALLOW) or a buffered pending PERSISTENCE_WRITE_FAILED DENY receipt substituted as completion_receipt_id, and silently skips terminal_ts validation when terminal_ts is deleted/missing.",
+        "red_probes": 3,
+        "disposition": "FIX_BEFORE_ACCEPTANCE"
+      },
+      "REV-R4-04": {
+        "severity": "Low",
+        "related_sec_r1": ["SEC-R1-16"],
+        "related_rev_r3": ["REV-R3-05b"],
+        "locations": [
+          "tools/v2_policy/evaluator.py:382-411",
+          "tools/v2_policy/evaluator.py:489-502",
+          "docs/v2/contracts/policy-schema-v2.json:189-193",
+          "docs/v2/contracts/policy-schema-v2.json:297-305"
+        ],
+        "summary": "Runtime stdlib validate_policy_data() fails to enforce 6 normative Draft 2020-12 const security ceilings (max_auth_staleness_seconds=60, revocation_propagation_target_seconds=30, max_grant_ttl_seconds=900, max_interact_ttl_seconds=900, max_runtime_seconds=259200, max_gpus=2).",
+        "red_probes": 1,
+        "disposition": "FIX_IN_REVISION"
+      },
+      "REV-R4-05": {
+        "severity": "Low",
+        "related_sec_r1": ["SEC-R1-01", "SEC-R1-03"],
+        "related_rev_r3": ["REV-R3-04"],
+        "locations": [
+          "tools/v2_policy/evaluator.py:1988",
+          "tools/v2_policy/evaluator.py:2190",
+          "tools/v2_policy/evaluator.py:2739",
+          "tools/v2_policy/evaluator.py:3569",
+          "tools/v2_policy/models.py:1375"
+        ],
+        "summary": "Remaining pre-validation dereference crashes (AttributeError/TypeError, zero audit receipt) on malformed Python inputs in evaluate() (non-Principal), _precheck_request()/complete_run() (assigned_projects=None), authorise_proposal() (non-BudgetApproval), and issue_direct_emergency() (non-string target_workers elements).",
+        "red_probes": 1,
+        "disposition": "FIX_IN_REVISION"
+      }
+    }
+  },
+  "corrective_authority_source_edits_made": false
+}
