@@ -1,5 +1,5 @@
 # RIALU-000-R5 — Surgical offline authority contract correction
-**Status:** ready
+**Status:** complete (PASS_ENGINEERING — pending independent Iris R5 review and owner acceptance)
 **Authored:** 2026-12-30
 **Host:** Poppy (CPU-only)
 **Execution branch:** dev/v2.0-rialu-000-r5
