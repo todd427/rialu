@@ -428,7 +428,13 @@ def test_g5_capacity_profiles_invalid_numerics_exhaustion_and_no_double_counting
     assert not exhaust2.allowed and exhaust2.reason_code == "CAPACITY_GPU_EXHAUSTED"
 
     # When job 1 completes, capacity is released -> job 2 can now claim and start!
-    ev.complete_run(worker_alias="worker-alpha", run_id="run-cap-1", final_state="finished")
+    ev.complete_run(
+        worker_alias="worker-alpha",
+        run_id="run-cap-1",
+        final_state="finished",
+        worker_principal=p["worker_alpha"],
+        attempt_id=ev.store.claims["g-cap-1"].attempt_id,
+    )
     assert ev.consume_grant(scheduler=p["scheduler_b"], grant=g2, proposal=second_prop).allowed is True
     assert ev.execute_on_worker(
         worker_principal=p["worker_alpha"], worker_alias="worker-alpha", grant=g2, proposal=second_prop, run_id="run-cap-2"
@@ -528,8 +534,15 @@ def test_g5_simulated_47_hour_experiment_not_terminated_by_short_launch_grant():
     clock.advance(exp_47h_seconds - 1000)
     assert ev.store.workers["worker-alpha"].running_jobs["run-exp-47h"] == "running"
 
-    # Complete cleanly at 47 hours
-    run_rec = ev.complete_run(worker_alias="worker-alpha", run_id="run-exp-47h", final_state="finished")
+    # Refresh auth sync after 47h run and complete cleanly with authenticated bound worker & attempt_id
+    _refresh_all(ev, clock)
+    run_rec = ev.complete_run(
+        worker_alias="worker-alpha",
+        run_id="run-exp-47h",
+        final_state="finished",
+        worker_principal=p["worker_alpha"],
+        attempt_id=ev.store.claims["grant-exp-47h"].attempt_id,
+    )
     assert run_rec["state"] == "finished"
     assert ev.store.workers["worker-alpha"].running_jobs["run-exp-47h"] == "finished"
     assert ev.store.workers["worker-alpha"].active_allocations == {}

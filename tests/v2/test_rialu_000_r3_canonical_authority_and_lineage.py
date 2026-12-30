@@ -482,12 +482,12 @@ def test_r3_distinct_retries_uncertain_reconciliation_and_lineage_tamper_detecti
 
 
 def test_r3_complete_2_3_0_policy_validation_and_older_schema_rejection():
-    """Validate all declared 2.3.0 normative fields and explicit denial of 2.0.0/2.1.0/2.2.0."""
+    """Validate all declared 2.4.0 normative fields and explicit denial of 2.0.0/2.1.0/2.2.0/2.3.0."""
     base = json.loads(DEFAULT_POLICY_PATH.read_text(encoding="utf-8"))
     validate_policy_data(base)
 
     # Older schemas explicitly rejected
-    for old_ver in ("2.0.0", "2.1.0", "2.2.0", "2.2.9"):
+    for old_ver in ("2.0.0", "2.1.0", "2.2.0", "2.2.9", "2.3.0", "2.3.9"):
         bad = json.loads(json.dumps(base))
         bad["schema_version"] = old_ver
         with pytest.raises(PolicyCompatibilityError):

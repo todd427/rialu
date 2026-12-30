@@ -1,4 +1,4 @@
-"""Offline executable security policy model for Rialú v2.0 (RIALU-000-R3).
+"""Offline executable security policy model for Rialú v2.0 (RIALU-000-R4).
 
 This package is a dependency-light reference specification (Python standard
 library only). It uses synthetic identities, fake time, and thread-safe

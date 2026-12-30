@@ -1,24 +1,23 @@
 {
-  "schema_version": "2.3.0",
+  "schema_version": "2.4.0",
   "policy_id": "rialu-v2-authority-policy",
-  "policy_revision": "RIALU-000-R3",
+  "policy_revision": "RIALU-000-R4",
   "status": "proposed-for-owner-review",
   "compatibility": {
-    "supported_schema_major_minor": "2.3",
-    "supersedes_schema_version": "2.2.0",
+    "supported_schema_major_minor": "2.4",
+    "supersedes_schema_version": "2.3.0",
     "backward_compatible_with_v2_0": false,
     "backward_compatible_with_v2_1": false,
     "backward_compatible_with_v2_2": false,
+    "backward_compatible_with_v2_3": false,
     "reject_incompatible_policy_data": true,
     "breaking_changes": [
-      "OwnerConfirmation is now a canonical, immutable, scoped, single-use proof created strictly outside PolicyEvaluator, binding operation_kind, canonical operation_digest over all consequential parameters, unique proof_id, bounded expires_at (<= 60s on ALL consequential paths including revoke/freeze/uncertain-launch), and monotonic (approval_epoch, revocation_epoch, publication_epoch).",
-      "Consumed OwnerConfirmation proof_id entries persist atomically in DurablePolicyStore across calls and restarts; replay or conflict denies and denied mutations never consume authority.",
-      "Every execute Grant authoritatively binds an immutable, globally unique non-empty bound_run_id at approval time; Timire consume binds unique attempt_id alongside run_id; execute strictly rejects worker substitution of run_id or attempt_id and verify_start_lineage verifies full Grant->Claim->Execution->Run linkage.",
-      "Budget enforcement uses strictly the exact persisted BudgetApproval referenced by grant.budget_approval_id; caller-supplied substitution at consume or execute is denied (BUDGET_APPROVAL_MISMATCH).",
-      "Publication freeze, publication_epoch, and immutable_extract_digest apply by actual publisher role/action and approved destination match rather than literal target alias.",
-      "propagate_revocation reports confirmed/durable_ack strictly after store.transaction() commit outcome and degrades explicitly on write failure.",
-      "Direct evaluate(action='resume') enforces identical worker connection, unreconciled order, scope, and epoch checks as helper methods without consuming single-use grants on denial; complete_run validates matching worker/run/attempt/allocation ownership atomically.",
-      "Strict allowed_authority_signals allowlist, trimmed non-empty identity validation, interlock monotonic clock watermark enforcement, and full normative policy validation including quarantine_reconnecting_worker_under_lockdown."
+      "Public PolicyEvaluator.complete_run() now strictly requires a valid non-revoked authenticated bound worker_principal matching the authoritative executor_role (worker vs coding_agent) and worker_alias, exact matching attempt_id, connected worker, fresh auth sync, current revocation_epoch, monotonic non-rollback timestamp, active run/allocation state, non-degraded persistence (reconciliation_required=false), and emits an audit receipt on both allow and deny; write failures roll back all state/allocations and buffer reconciliation evidence.",
+      "DurablePolicyStore.verify_start_lineage() now verifies terminal/completion timestamps (>= executed_at), completion identity/role/source, completion audit receipt linkage, and absence of leaked active_allocations on terminal runs.",
+      "reconcile_uncertain_claim(confirmed_not_started=True) fails closed with RECONCILIATION_REQUIRED while degraded persistence remains unreconciled, retaining reserved capacity and proof state until verified persistence recovery.",
+      "Malformed OwnerConfirmation components (non-object, owner=None, invalid device, malformed numerics/epochs) fail closed with explicit reason codes and safe audit receipts with zero pre-validation dereference or unhandled exceptions.",
+      "Direct owner+device calls attaching an OwnerConfirmation must match the acting owner principal_id and acting device_id unambiguously (OWNER_CONFIRMATION_ATTRIBUTION_MISMATCH on split attribution); issue_direct_emergency wires canonical_direct_emergency_operation for optional direct owner+device confirmation without expanding emergency authority.",
+      "validate_policy_data() enforces strict recursive exact-key validation across all nested policy sections matching Draft 2020-12 additionalProperties=false, and rejects incompatible 2.0.0, 2.1.0, 2.2.0, and 2.3.0 policy documents."
     ]
   },
   "default_decision": "deny",
@@ -96,6 +95,8 @@
     "separate_proof_creation_from_verifier": true,
     "forbid_cross_operation_reuse": true,
     "do_not_consume_proof_on_denied_mutation": true,
+    "require_direct_owner_device_proof_attribution_match": true,
+    "fail_closed_on_malformed_confirmation_components": true,
     "local_safety_exceptions": [
       "worker_reconnect_fail_closed_quarantine",
       "worker_self_only_local_containment"
@@ -137,6 +138,11 @@
     "allow_caller_claim_flag_substitution": false,
     "reclaim_expired_unstarted_claims": true,
     "never_reclaim_uncertain_launch_claims": true,
+    "require_authenticated_completion": true,
+    "require_completion_attempt_and_role_match": true,
+    "require_completion_audit_receipt": true,
+    "forbid_completion_clock_rollback": true,
+    "verify_terminal_lineage_timestamps_and_identity": true,
     "max_claims_per_grant": 1,
     "max_starts_per_grant": 1
   },
@@ -267,7 +273,10 @@
       "confirmed_by_owner_id",
       "confirmed_by_device_id",
       "proof_id",
-      "operation_kind"
+      "operation_kind",
+      "completed_by",
+      "completed_role",
+      "final_state"
     ],
     "forbidden_content_keys": [
       "secret",
@@ -291,7 +300,8 @@
     "block_authority_increase_on_persistence_failure": true,
     "allow_local_emergency_on_persistence_failure": true,
     "atomic_pending_reconciliation_buffering": true,
-    "require_reconciliation_after_degraded_persistence": true
+    "require_reconciliation_after_degraded_persistence": true,
+    "block_uncertain_claim_release_while_reconciliation_required": true
   },
   "matrix": {
     "owner": {

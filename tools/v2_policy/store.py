@@ -1,4 +1,4 @@
-"""Thread-safe simulated durable state store for Rialú v2.0 (R3) offline policy model.
+"""Thread-safe simulated durable state store for Rialú v2.0 (R4) offline policy model.
 
 Concurrency and persistence boundary (documented explicitly):
 - Synchronisation uses Python standard-library `threading.RLock` around atomic
@@ -36,6 +36,7 @@ from .models import (
     ReceiptConflictError,
     SafetyInterlockPolicy,
     WorkerNode,
+    is_valid_id,
 )
 
 
@@ -222,6 +223,14 @@ class DurablePolicyStore:
         with self._lock:
             self._unpersisted_receipt_seq += 1
             return self._unpersisted_receipt_seq
+
+    def buffer_pending_audit_receipt(self, receipt: Receipt | dict[str, Any]) -> None:
+        """Atomically buffer a degraded-persistence audit receipt under `_lock`."""
+        with self._lock:
+            rcpt_dict = receipt.to_dict() if isinstance(receipt, Receipt) else dict(receipt)
+            rid = rcpt_dict.get("receipt_id")
+            if all(item.get("receipt_id") != rid for item in self.pending_audit_reconciliation):
+                self.pending_audit_reconciliation.append(rcpt_dict)
 
     def next_attempt_id(self, prefix: str = "att") -> str:
         with self._lock:
@@ -587,15 +596,19 @@ class DurablePolicyStore:
         claim_id: Optional[str] = None,
         attempt_id: Optional[str] = None,
         worker_alias: Optional[str] = None,
+        actor_id: Optional[str] = None,
+        actor_role: Optional[str] = None,
+        terminal_source: Optional[str] = None,
+        completion_receipt_id: Optional[str] = None,
     ) -> dict[str, Any]:
-        """Record a run lifecycle event while enforcing monotonic terminal state.
+        """Record a run lifecycle event while enforcing monotonic terminal state and identity.
 
         - A late `started` event arriving after a terminal state (`finished`,
           `stopped`, `failed`, `cancelled`, `superseded`) is preserved in history
           but MUST NOT reopen the finished run.
         - An older terminal event (`occurrence_ts < latest_ts`) arriving after a
           newer terminal state is preserved in history but MUST NOT overwrite
-          the newer terminal state.
+          the newer terminal state or its completion attribution.
         """
         terminal_states = {"finished", "stopped", "failed", "cancelled", "superseded"}
         with self._lock:
@@ -621,7 +634,13 @@ class DurablePolicyStore:
             if worker_alias and not run.get("worker_alias"):
                 run["worker_alias"] = worker_alias
 
-            event = {"event_type": event_type, "occurrence_ts": occurrence_ts}
+            event: dict[str, Any] = {"event_type": event_type, "occurrence_ts": float(occurrence_ts)}
+            if actor_id is not None:
+                event["actor_id"] = actor_id
+            if actor_role is not None:
+                event["actor_role"] = actor_role
+            if terminal_source is not None:
+                event["terminal_source"] = terminal_source
             if event not in run["events"]:
                 run["events"].append(event)
                 run["events"].sort(key=lambda e: (e["occurrence_ts"], e["event_type"]))
@@ -632,22 +651,56 @@ class DurablePolicyStore:
                 # (or equal-timestamp competing) terminal event overwrite newer state.
                 if event_type in terminal_states and occurrence_ts > run["latest_ts"]:
                     run["state"] = event_type
-                    run["latest_ts"] = occurrence_ts
+                    run["latest_ts"] = float(occurrence_ts)
+                    run["terminal_ts"] = float(occurrence_ts)
+                    if actor_id is not None:
+                        run["completed_by"] = actor_id
+                    if actor_role is not None:
+                        run["completed_role"] = actor_role
+                    if terminal_source is not None:
+                        run["terminal_source"] = terminal_source
+                    if completion_receipt_id is not None:
+                        run["completion_receipt_id"] = completion_receipt_id
+                    if attempt_id is not None:
+                        run["completed_attempt_id"] = attempt_id
                 return run
 
-            if event_type in terminal_states or occurrence_ts >= run["latest_ts"]:
+            if event_type in terminal_states:
                 run["state"] = event_type
-                run["latest_ts"] = max(run["latest_ts"], occurrence_ts)
+                run["latest_ts"] = max(float(run["latest_ts"]), float(occurrence_ts))
+                run["terminal_ts"] = float(occurrence_ts)
+                if actor_id is not None:
+                    run["completed_by"] = actor_id
+                if actor_role is not None:
+                    run["completed_role"] = actor_role
+                if terminal_source is not None:
+                    run["terminal_source"] = terminal_source
+                if completion_receipt_id is not None:
+                    run["completion_receipt_id"] = completion_receipt_id
+                if attempt_id is not None:
+                    run["completed_attempt_id"] = attempt_id
+            elif occurrence_ts >= run["latest_ts"]:
+                run["state"] = event_type
+                run["latest_ts"] = max(float(run["latest_ts"]), float(occurrence_ts))
             return run
 
     def verify_start_lineage(self) -> tuple[bool, list[str]]:
-        """Verify that every recorded start joins to exactly one matching, earlier approval, claim, and run."""
+        """Verify that every recorded start and terminal transition joins cleanly in lineage."""
         errors: list[str] = []
         seen_run_ids: set[str] = set()
         seen_claim_ids: set[str] = set()
         seen_attempt_ids: set[str] = set()
         terminal_states = {"finished", "stopped", "failed", "cancelled", "superseded"}
+        valid_terminal_sources = {
+            "authenticated_completion",
+            "direct_emergency",
+            "emergency_order_reconciliation",
+            "safety_interlock",
+        }
         with self._lock:
+            pending_rcpt_ids = {
+                item.get("receipt_id") for item in self.pending_audit_reconciliation
+            }
             for req_id, exec_rec in self.executed_grants.items():
                 grant_entry = self.issued_grants.get(req_id)
                 claim = self.claims.get(req_id)
@@ -713,12 +766,81 @@ class DurablePolicyStore:
                             errors.append(f"start {req_id} run worker_alias mismatch")
                         events = run_rec.get("events", [])
                         term_events = [e for e in events if e.get("event_type") in terminal_states]
-                        if term_events:
-                            latest_term = max(term_events, key=lambda e: e["occurrence_ts"])
-                            if run_rec.get("state") not in terminal_states:
-                                errors.append(f"start {req_id} terminal run reopened to {run_rec.get('state')!r}")
-                            elif run_rec.get("latest_ts", -1.0) < latest_term["occurrence_ts"]:
-                                errors.append(f"start {req_id} terminal timestamp regression")
+                        if term_events or run_rec.get("state") in terminal_states:
+                            if not term_events:
+                                errors.append(f"start {req_id} terminal run state missing terminal event")
+                            else:
+                                latest_term = max(term_events, key=lambda e: e["occurrence_ts"])
+                                if run_rec.get("state") not in terminal_states:
+                                    errors.append(f"start {req_id} terminal run reopened to {run_rec.get('state')!r}")
+                                for te in term_events:
+                                    if float(te["occurrence_ts"]) < float(exec_rec["executed_at"]):
+                                        errors.append(
+                                            f"start {req_id} terminal timestamp {te['occurrence_ts']} precedes execution start {exec_rec['executed_at']}"
+                                        )
+                                if float(run_rec.get("latest_ts", -1.0)) < float(latest_term["occurrence_ts"]):
+                                    errors.append(f"start {req_id} terminal timestamp regression")
+                                if float(run_rec.get("latest_ts", -1.0)) < float(exec_rec["executed_at"]):
+                                    errors.append(f"start {req_id} run latest_ts precedes execution start")
+                                if run_rec.get("terminal_ts") is not None:
+                                    if float(run_rec["terminal_ts"]) < float(exec_rec["executed_at"]):
+                                        errors.append(f"start {req_id} terminal_ts precedes execution start")
+                                    elif float(run_rec["terminal_ts"]) != float(latest_term["occurrence_ts"]):
+                                        errors.append(f"start {req_id} terminal_ts mismatch with latest terminal event")
+
+                            # Verify terminal identity, source, receipt, and allocation release
+                            t_source = run_rec.get("terminal_source")
+                            c_by = run_rec.get("completed_by")
+                            c_role = run_rec.get("completed_role")
+                            worker = self.workers.get(exec_rec["worker_alias"])
+                            if (
+                                t_source not in valid_terminal_sources
+                                or not is_valid_id(c_by)
+                                or not is_valid_id(c_role)
+                            ):
+                                errors.append(f"start {req_id} terminal run missing valid completion identity/source")
+                            elif t_source == "authenticated_completion":
+                                expected_role = exec_rec.get("executor_role") or claim.executor_role
+                                if c_role != expected_role:
+                                    errors.append(
+                                        f"start {req_id} completion role {c_role!r} does not match executor_role {expected_role!r}"
+                                    )
+                                if worker is not None:
+                                    if c_role == "worker" and c_by != worker.principal_id:
+                                        errors.append(f"start {req_id} completed_by worker principal mismatch")
+                                    elif c_role == "coding_agent" and c_by not in worker.assigned_agent_ids:
+                                        errors.append(f"start {req_id} completed_by coding_agent principal mismatch")
+                                if run_rec.get("completed_attempt_id") != claim.attempt_id:
+                                    errors.append(f"start {req_id} completed_attempt_id mismatch")
+                                c_rcpt_id = run_rec.get("completion_receipt_id")
+                                if not is_valid_id(c_rcpt_id):
+                                    errors.append(f"start {req_id} authenticated completion missing completion_receipt_id")
+                                elif c_rcpt_id in self.receipts:
+                                    c_rcpt = self.receipts[c_rcpt_id]
+                                    if (
+                                        c_rcpt.decision != "allow"
+                                        or c_rcpt.run_id != exec_run_id
+                                        or c_rcpt.attempt_id != claim.attempt_id
+                                        or c_rcpt.actor_id != c_by
+                                        or c_rcpt.actor_role != c_role
+                                    ):
+                                        errors.append(f"start {req_id} completion receipt lineage mismatch")
+                                elif c_rcpt_id not in pending_rcpt_ids:
+                                    errors.append(f"start {req_id} completion_receipt_id {c_rcpt_id!r} not found in audit store")
+                            elif t_source in ("direct_emergency", "emergency_order_reconciliation"):
+                                if c_role != "owner" or run_rec.get("state") != "stopped":
+                                    errors.append(f"start {req_id} invalid emergency terminal attribution/state")
+                            elif t_source == "safety_interlock":
+                                if c_role != "worker" or run_rec.get("state") != "stopped":
+                                    errors.append(f"start {req_id} invalid safety_interlock terminal attribution/state")
+                                if worker is not None and c_by != worker.principal_id:
+                                    errors.append(f"start {req_id} safety_interlock completed_by worker mismatch")
+
+                            if worker is not None:
+                                if exec_run_id in worker.active_allocations:
+                                    errors.append(f"start {req_id} terminal run still holds active allocation on {exec_rec['worker_alias']}")
+                                if worker.running_jobs.get(exec_run_id) == "running":
+                                    errors.append(f"start {req_id} terminal run still marked running on {exec_rec['worker_alias']}")
         return len(errors) == 0, errors
 
     # ── Serialization ────────────────────────────────────────────────────────

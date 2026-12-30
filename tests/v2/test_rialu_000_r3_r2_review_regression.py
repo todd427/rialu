@@ -598,15 +598,20 @@ def test_r3_reg_rev_r2_07b_complete_run_wrong_worker_rejected_atomically():
         grant=g, proposal=prop, run_id="run-07b",
     ).allowed
 
+    att_id = ev.store.claims["g-07b"].attempt_id
     with pytest.raises(ValueError):
         ev.complete_run(worker_alias="worker-beta", run_id="run-07b", final_state="finished")
+    with pytest.raises(ValueError):
+        ev.complete_run(
+            worker_alias="worker-beta", run_id="run-07b", final_state="finished",
+            worker_principal=p["worker_beta"], attempt_id=att_id,
+        )
     # State and allocations must remain consistent and active on worker-alpha
     assert ev.store.runs["run-07b"]["state"] == "started"
     assert ev.store.workers["worker-alpha"].running_jobs["run-07b"] == "running"
     assert "run-07b" in ev.store.workers["worker-alpha"].active_allocations
 
     # Positive control: matching worker + principal + attempt_id completes cleanly
-    att_id = ev.store.claims["g-07b"].attempt_id
     rec = ev.complete_run(
         worker_alias="worker-alpha", run_id="run-07b", final_state="finished",
         worker_principal=p["worker_alpha"], attempt_id=att_id,
@@ -729,16 +734,23 @@ def test_r3_reg_indep_01_worker_self_containment_vs_owner_and_fleet_denials():
 
 
 def test_r3_reg_indep_02_malformed_numeric_values_rejected_fail_closed():
-    """Maps to test_r2_independent_verification.py::test_r2_review_malformed_numeric_values_rejected_fail_closed."""
+    """Maps to test_r2_independent_verification.py::test_r2_review_malformed_numeric_values_rejected_fail_closed (all 29 cases restored)."""
     ev, clock, p, d = _make_env()
-    for idx, lim in enumerate([
+
+    # All 10 malformed ResourceLimits cases
+    bad_limits_cases = [
         ResourceLimits(runtime_seconds=True, cost_eur=0.0, gpus=0, cpu_cores=2, memory_gb=4),
+        ResourceLimits(runtime_seconds=600, cost_eur=True, gpus=0, cpu_cores=2, memory_gb=4),
         ResourceLimits(runtime_seconds=600, cost_eur=float("nan"), gpus=0, cpu_cores=2, memory_gb=4),
         ResourceLimits(runtime_seconds=600, cost_eur=float("inf"), gpus=0, cpu_cores=2, memory_gb=4),
         ResourceLimits(runtime_seconds=600, cost_eur=-1.0, gpus=0, cpu_cores=2, memory_gb=4),
         ResourceLimits(runtime_seconds=600, cost_eur=0.0, gpus=False, cpu_cores=2, memory_gb=4),
+        ResourceLimits(runtime_seconds=600, cost_eur=0.0, gpus=-1, cpu_cores=2, memory_gb=4),
+        ResourceLimits(runtime_seconds=600, cost_eur=0.0, gpus=0, cpu_cores=0, memory_gb=4),
+        ResourceLimits(runtime_seconds=600, cost_eur=0.0, gpus=0, cpu_cores=2, memory_gb=0),
         ResourceLimits(runtime_seconds=600, cost_eur=0.0, gpus=0, cpu_cores=2, memory_gb=4, arbitrary_shell="no"),
-    ]):
+    ]
+    for idx, lim in enumerate(bad_limits_cases):
         prop = _sample_proposal(proposal_id=f"p-badnum-{idx}", limits=lim)
         res, grant = ev.authorise_proposal(
             owner=p["owner"], device=d["workstation"], surface="private_control",
@@ -746,9 +758,48 @@ def test_r3_reg_indep_02_malformed_numeric_values_rejected_fail_closed():
         )
         assert not res.allowed and res.reason_code == "INVALID_RESOURCE_VALUE" and grant is None
 
+    # All 9 malformed BudgetApproval max_cost_eur and ttl_seconds cases
+    for idx, (cost, ttl) in enumerate([
+        (True, 600), (float("nan"), 600), (float("inf"), 600), (0.0, 600), (-5.0, 600),
+        (10.0, True), (10.0, 0), (10.0, -10), (10.0, 901),
+    ]):
+        res, ba = ev.approve_budget(
+            owner=p["owner"], device=d["workstation"], surface="private_control",
+            project_id="proj-alpha", subject_id="job-num", max_cost_eur=cost,  # type: ignore[arg-type]
+            budget_approval_id=f"ba-bad-{idx}", ttl_seconds=ttl,  # type: ignore[arg-type]
+        )
+        assert not res.allowed and ba is None
+
+    # All 6 malformed SafetyInterlockPolicy threshold / dwell_seconds cases
+    for idx, (thr, dwell) in enumerate([
+        (True, 5.0), (float("nan"), 5.0), (float("inf"), 5.0),
+        (50.0, True), (50.0, float("nan")), (50.0, -1.0),
+    ]):
+        res, pol = ev.approve_safety_interlock(
+            owner=p["owner"], device=d["workstation"], policy_id=f"il-bad-{idx}",
+            metric_name="synthetic_thermal_index", threshold=thr, dwell_seconds=dwell,  # type: ignore[arg-type]
+            worker_alias="worker-alpha",
+        )
+        assert not res.allowed and pol is None
+
+    # All 4 malformed CapacityProfile cases
+    for bad_cap in (
+        CapacityProfile("worker-alpha", True, 16, 64, 0, 0, 0, clock.now_ts, True),
+        CapacityProfile("worker-alpha", 2, 16, 64, 3, 0, 0, clock.now_ts, True),
+        CapacityProfile("worker-alpha", 2, 16, 64, 0, 0, 0, float("nan"), True),
+        CapacityProfile("worker-alpha", 2, 16, 64, 0, 0, 0, clock.now_ts, False),
+    ):
+        ev.store.workers["worker-alpha"].capacity = bad_cap
+        prop_ok = _sample_proposal(proposal_id="p-badcap")
+        res, g = ev.authorise_proposal(
+            owner=p["owner"], device=d["workstation"], surface="private_control",
+            proposal=prop_ok, request_id="g-badcap",
+        )
+        assert not res.allowed and g is None
+
 
 def test_r3_reg_indep_03_cross_project_cross_role_and_file_backed_restart(tmp_path: Path):
-    """Maps to test_r2_independent_verification.py::test_r2_review_cross_project_cross_role_and_file_backed_restart."""
+    """Maps to test_r2_independent_verification.py::test_r2_review_cross_project_cross_role_and_file_backed_restart (exact boundary p2_fit restored)."""
     ev, clock, p, d = _make_env()
     ev.store.snapshot_path = tmp_path / "r3_reg_store.json"
     ev.store.commit_durable()
@@ -781,6 +832,14 @@ def test_r3_reg_indep_03_cross_project_cross_role_and_file_backed_restart(tmp_pa
     )
     assert not deny2.allowed and deny2.reason_code == "RESOURCE_COST_EXCEEDED" and g2 is None
 
+    # Restored post-restart exact-budget boundary positive control (7.0 + 3.0 == 10.0)
+    p2_fit = _sample_proposal(proposal_id="p-pb2-fit", subject_id="job-persist-b", limits=ResourceLimits(cost_eur=3.0, gpus=0))
+    ok2, g2_fit = ev_restarted.authorise_proposal(
+        owner=p["owner"], device=d["workstation"], surface="private_control",
+        proposal=p2_fit, request_id="g-pb2-fit", budget_approval=ba,
+    )
+    assert ok2.allowed and g2_fit is not None
+
     cod_prop = _sample_proposal(
         proposal_id="p-cod-rev", subject_id="job-cod-rev", target="worker-alpha", executor_role="coding_agent"
     )
@@ -804,7 +863,9 @@ def test_r3_reg_indep_03_cross_project_cross_role_and_file_backed_restart(tmp_pa
 
 
 def test_r3_reg_indep_04_100_rounds_concurrent_budget_spend_race():
-    """Maps to test_r2_independent_verification.py::test_r2_review_100_rounds_concurrent_budget_spend_race."""
+    """Maps to test_r2_independent_verification.py::test_r2_review_100_rounds_concurrent_budget_spend_race (full assertions + alternated order)."""
+    wins_a = 0
+    wins_b = 0
     for i in range(RACE_ROUNDS):
         ev, _clock, p, d = _make_env()
         _, ba = ev.approve_budget(
@@ -831,15 +892,29 @@ def test_r3_reg_indep_04_100_rounds_concurrent_budget_spend_race():
 
         t0 = threading.Thread(target=mint_fn, args=(0, p_a, f"g-bra-{i}"))
         t1 = threading.Thread(target=mint_fn, args=(1, p_b, f"g-brb-{i}"))
-        t0.start(); t1.start()
+        if i % 2 == 0:
+            t0.start(); t1.start()
+        else:
+            t1.start(); t0.start()
         t0.join(timeout=THREAD_TIMEOUT); t1.join(timeout=THREAD_TIMEOUT)
         assert not t0.is_alive() and not t1.is_alive() and errors == []
-        assert sum(1 for r, g in outcomes if r.allowed and g is not None) == 1
+        wins = [r for r, g in outcomes if r.allowed and g is not None]
+        denials = [r for r, g in outcomes if not r.allowed and g is None]
+        assert len(wins) == 1
+        assert len(denials) == 1
+        assert denials[0].reason_code == "RESOURCE_COST_EXCEEDED"
         assert ev.store.committed_budget_spend(f"ba-br-{i}") == 6.0
+        if outcomes[0][0].allowed:
+            wins_a += 1
+        else:
+            wins_b += 1
+    assert wins_a > 0 and wins_b > 0
 
 
 def test_r3_reg_indep_05_100_rounds_concurrent_execute_vs_mark_launch_uncertain():
-    """Maps to test_r2_independent_verification.py::test_r2_review_100_rounds_concurrent_execute_vs_mark_launch_uncertain."""
+    """Maps to test_r2_independent_verification.py::test_r2_review_100_rounds_concurrent_execute_vs_mark_launch_uncertain (restored assertions + non-vacuous alternated order)."""
+    exec_wins = 0
+    unc_wins = 0
     for i in range(RACE_ROUNDS):
         ev, _clock, p, d = _make_env()
         prop = _sample_proposal(proposal_id=f"p-ur-{i}", subject_id=f"j-ur-{i}")
@@ -875,14 +950,31 @@ def test_r3_reg_indep_05_100_rounds_concurrent_execute_vs_mark_launch_uncertain(
 
         t0 = threading.Thread(target=do_exec)
         t1 = threading.Thread(target=do_uncertain)
-        t0.start(); t1.start()
+        if i % 2 == 0:
+            t0.start(); t1.start()
+        else:
+            t1.start(); t0.start()
         t0.join(timeout=THREAD_TIMEOUT); t1.join(timeout=THREAD_TIMEOUT)
         assert not t0.is_alive() and not t1.is_alive() and errors == []
         assert out["exec"].allowed ^ out["unc"].allowed
+        claim = ev.store.claims[f"g-ur-{i}"]
+        if out["exec"].allowed:
+            exec_wins += 1
+            assert claim.state == "started" and claim.launch_uncertain is False
+            assert out["unc"].reason_code == "CLAIM_INVALID_STATE"
+            assert ev.store.workers["worker-alpha"].execution_side_effects == 1
+        else:
+            unc_wins += 1
+            assert claim.state == "claimed" and claim.launch_uncertain is True
+            assert out["exec"].reason_code == "CLAIM_LAUNCH_UNCERTAIN"
+            assert ev.store.workers["worker-alpha"].execution_side_effects == 0
+    assert exec_wins > 0 and unc_wins > 0
 
 
 def test_r3_reg_indep_06_100_rounds_concurrent_consume_vs_revoke_device():
-    """Maps to test_r2_independent_verification.py::test_r2_review_100_rounds_concurrent_consume_vs_revoke_device."""
+    """Maps to test_r2_independent_verification.py::test_r2_review_100_rounds_concurrent_consume_vs_revoke_device (restored assertions + alternated order)."""
+    consume_first = 0
+    revoke_first = 0
     for i in range(RACE_ROUNDS):
         ev, _clock, p, d = _make_env()
         prop = _sample_proposal(proposal_id=f"p-cr-{i}", subject_id=f"j-cr-{i}")
@@ -914,18 +1006,29 @@ def test_r3_reg_indep_06_100_rounds_concurrent_consume_vs_revoke_device():
 
         t0 = threading.Thread(target=do_consume)
         t1 = threading.Thread(target=do_revoke)
-        t0.start(); t1.start()
+        if i % 2 == 0:
+            t0.start(); t1.start()
+        else:
+            t1.start(); t0.start()
         t0.join(timeout=THREAD_TIMEOUT); t1.join(timeout=THREAD_TIMEOUT)
         assert not t0.is_alive() and not t1.is_alive() and errors == []
         assert out["revoke"].allowed is True
+        assert "dev-laptop-02" in ev.store.revoked_devices
         if out["consume"].allowed:
+            consume_first += 1
             assert ev.store.claims[f"g-cr-{i}"].state == "invalidated"
+            assert ev.store.claims[f"g-cr-{i}"].reserved_resources == {}
         else:
+            revoke_first += 1
+            assert out["consume"].reason_code in ("GRANT_DEVICE_REVOKED", "GRANT_INVALIDATED")
             assert f"g-cr-{i}" not in ev.store.claims
+    assert consume_first > 0 and revoke_first > 0
 
 
 def test_r3_reg_indep_07_100_rounds_concurrent_reconnect_and_resume_recovery_race():
-    """Maps to test_r2_independent_verification.py::test_r2_review_100_rounds_concurrent_reconnect_and_resume_recovery_race."""
+    """Maps to test_r2_independent_verification.py::test_r2_review_100_rounds_concurrent_reconnect_and_resume_recovery_race (restored assertions + alternated order)."""
+    res_ok = 0
+    res_deny = 0
     for i in range(RACE_ROUNDS):
         ev, _clock, p, d = _make_env()
         prop = _sample_proposal(proposal_id=f"p-rr-{i}", subject_id=f"j-rr-{i}", target="worker-alpha")
@@ -980,13 +1083,20 @@ def test_r3_reg_indep_07_100_rounds_concurrent_reconnect_and_resume_recovery_rac
 
         t0 = threading.Thread(target=do_reconnect)
         t1 = threading.Thread(target=do_resume)
-        t0.start(); t1.start()
+        if i % 2 == 0:
+            t0.start(); t1.start()
+        else:
+            t1.start(); t0.start()
         t0.join(timeout=THREAD_TIMEOUT); t1.join(timeout=THREAD_TIMEOUT)
         assert not t0.is_alive() and not t1.is_alive() and errors == []
         assert ev.store.workers["worker-alpha"].running_jobs[f"run-rr-{i}"] == "stopped"
         assert ev.store.unreconciled_orders_for("worker-alpha") == []
         if out["resume"].allowed:
+            res_ok += 1
             assert ev.store.workers["worker-alpha"].quarantined is False
         else:
+            res_deny += 1
+            assert out["resume"].reason_code in ("WORKER_DISCONNECTED", "OUTSTANDING_ORDERS_UNRECONCILED")
             assert ev.store.workers["worker-alpha"].quarantined is True
             assert f"g-res-rr-{i}" not in ev.store.consumed_single_use_grants
+    assert res_ok > 0 and res_deny > 0

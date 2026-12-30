@@ -1,8 +1,8 @@
 # Rialú v2.0 — Trust Boundaries, Private Controls, and Failure Resilience
 
-**Brief:** RIALU-000 (Gate G1) · Revised by RIALU-000-R1, RIALU-000-R2 & RIALU-000-R3
+**Brief:** RIALU-000 (Gate G1) · Revised by RIALU-000-R1, RIALU-000-R2, RIALU-000-R3 & RIALU-000-R4
 **Status:** Proposed — Pending Independent Review & Owner Acceptance
-**Companion Documents:** [architecture.md](architecture.md) · [authority-matrix.md](authority-matrix.md) · [contracts/policy-v2.json](contracts/policy-v2.json) (`schema_version: 2.3.0`)
+**Companion Documents:** [architecture.md](architecture.md) · [authority-matrix.md](authority-matrix.md) · [contracts/policy-v2.json](contracts/policy-v2.json) (`schema_version: 2.4.0`)
 
 ---
 
@@ -93,7 +93,7 @@ The table below defines required behaviour across single and compound infrastruc
 | **6. Credential service (Taisce) unavailable** | Issuance/refresh of new scoped runtime secrets for new jobs requiring external credentials. | Already-running jobs using in-memory scoped credentials; direct owner emergency `stop`/`quarantine`/`revoke` (which use device/owner keys, not Taisce runtime secrets); read-only inspection. | New jobs requiring Taisce secrets fail closed before launch; emergency containment does **not** depend on Taisce availability. |
 | **7. Compound outage: Hosted UI + Scheduler + Public DNS simultaneously down (owner on travelling laptop)** | Hosted SPA, public MCP, automated scheduling, public DNS lookups. | Direct authenticated owner-to-worker `observe`, `stop`, `quarantine`, and `revoke` over private Féith overlay to all reachable workers; durable local receipts. | Reachable workers acknowledge individually and persist lockdown/quarantine; disconnected workers are marked `unconfirmed / unreachable`, preserve running jobs until explicit stop or reconnect, and auto-quarantine on late reconnect before accepting any new work. |
 | **8. Lost or stolen travelling laptop** | Trust in the lost device (`dev-laptop-02`). | Secondary enrolled device (`dev-workstation-01`) immediately issues `revoke` for `dev-laptop-02`. | Revocation increments `revocation_epoch`, persists durably across restarts, blocks the lost device immediately, and invalidates unconsumed grants and claims minted by the lost device. Propagation is tracked against the 30s target (non-SLA); isolated workers are reported unconfirmed and fail closed past 60s. |
-| **9. Degraded / interrupted durable audit persistence (R3)** | Durable commit of new authority-increasing actions (including grant-gated `scheduler.stop`) and durable acknowledgement of emergency / revocation-propagation receipts. | Direct emergency restrictions (`stop`, `quarantine`, `revoke`, `propagate_revocation`, safety interlock, `worker_reconnect`) still enforce local containment immediately; pending audit receipts buffer **atomically inside the store transaction lock**. | Authority-increasing actions roll back cleanly (including `OwnerConfirmation` consumption) and fail closed (`PERSISTENCE_WRITE_FAILED` -> `RECONCILIATION_REQUIRED`). Emergency and `propagate_revocation()` actions evaluate commit outcome strictly after transaction exit and withhold durable ack (`confirmed = false, durable_ack = false` for both allow and deny outcomes) until explicit owner+device reconciliation (`reconcile_persistence`) succeeds once storage recovers. |
+| **9. Degraded / interrupted durable audit persistence (R4)** | Durable commit of new authority-increasing actions (including grant-gated `scheduler.stop`), capacity-releasing `complete_run()` and `reconcile_uncertain_claim(confirmed_not_started=True)`, and durable acknowledgement of emergency / revocation-propagation receipts. | Direct emergency restrictions (`stop`, `quarantine`, `revoke`, `propagate_revocation`, safety interlock, `worker_reconnect`) still enforce local containment immediately; pending audit receipts buffer **atomically inside the store transaction lock**. | Authority-increasing and capacity-releasing actions roll back cleanly (including `OwnerConfirmation` consumption and `active_allocations`) and fail closed (`PERSISTENCE_WRITE_FAILED` -> `RECONCILIATION_REQUIRED`). `reconcile_uncertain_claim(confirmed_not_started=True)` and `complete_run()` fail closed with `RECONCILIATION_REQUIRED` until explicit owner+device reconciliation (`reconcile_persistence`) succeeds once storage recovers. Emergency and `propagate_revocation()` actions evaluate commit outcome strictly after transaction exit and withhold durable ack (`confirmed = false, durable_ack = false` for both allow and deny outcomes). |
 
 ---
 
@@ -108,14 +108,14 @@ Documented repository history (see `docs/incident-2026-08-21-access-bypass.md` a
 
 ---
 
-## 6. Unverified Assumptions Requiring Live Qualification (Outside RIALU-000 / R1 / R2 / R3)
+## 6. Unverified Assumptions Requiring Live Qualification (Outside RIALU-000 / R1 / R2 / R3 / R4)
 
 The following items are **explicitly not proved** by this offline specification and require separate owner-approved live qualification in RIALU-008 / RIALU-SEC-001 / TIMIRE-SEC-001 / RIALU-010:
 
 - Actual Féith overlay peer-mesh persistence during a live coordinator outage from an off-LAN travelling network.
 - Hardware-backed key storage, real asymmetric signatures (Ed25519 / JWS / mTLS / WebAuthn), and interactive step-up verification UX on each enrolled owner device OS.
-- Actual live revocation-epoch propagation latency across intermittently connected workers against the 30-second propagation target (R2 makes **no live SLA claim**).
+- Actual live revocation-epoch propagation latency across intermittently connected workers against the 30-second propagation target (R4 makes **no live SLA claim**).
 - Distributed multi-host locking, cross-process SQLite WAL coordination (`TIMIRE-SEC-001`), globally unique distributed UUIDv7 receipt IDs (`RIALU-008`), and OS/power-loss crash durability beyond the in-process `threading.RLock` + JSON snapshot boundary tested offline.
-- Selection and live calibration of real per-machine hardware thermal or power interlock thresholds (R2 uses dimensionless synthetic telemetry only).
+- Selection and live calibration of real per-machine hardware thermal or power interlock thresholds (R4 uses dimensionless synthetic telemetry only).
 - Live Taisce secret-scoping token lifetimes and behaviour under Taisce downtime.
 - Production cutover and disablement verification of all inherited hosted machine-authority routes listed in [architecture.md §6.1](architecture.md#61-hosted-routes-granting-machine-authority-v2-release-blockers).

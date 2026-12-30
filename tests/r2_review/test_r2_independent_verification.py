@@ -56,7 +56,7 @@ def test_r2_review_worker_self_containment_vs_owner_and_fleet_denials():
     prop = _sample_proposal(proposal_id="p-rev-w1", subject_id="job-rev-w1", target="worker-alpha")
     _, g = ev.authorise_proposal(
         owner=p["owner"], device=d["workstation"], surface="private_control",
-        proposal=prop, request_id="g-rev-w1",
+        proposal=prop, request_id="g-rev-w1", bound_run_id="run-rev-w1",
     )
     assert g is not None
     assert ev.consume_grant(scheduler=p["scheduler_a"], grant=g, proposal=prop).allowed
@@ -227,7 +227,7 @@ def test_r2_review_cross_project_cross_role_and_file_backed_restart(tmp_path: Pa
     )
     _, cod_g = ev_restarted.authorise_proposal(
         owner=p["owner"], device=d["workstation"], surface="private_control",
-        proposal=cod_prop, request_id="g-cod-rev",
+        proposal=cod_prop, request_id="g-cod-rev", bound_run_id="run-cod-rev",
     )
     assert cod_g is not None
     assert ev_restarted.consume_grant(scheduler=p["scheduler_a"], grant=cod_g, proposal=cod_prop).allowed
@@ -291,12 +291,14 @@ def test_r2_review_100_rounds_concurrent_budget_spend_race():
 
 def test_r2_review_100_rounds_concurrent_execute_vs_mark_launch_uncertain():
     """100 rounds: worker execute races mark_claim_launch_uncertain -> strictly mutually exclusive."""
+    exec_wins = 0
+    unc_wins = 0
     for i in range(RACE_ROUNDS):
         ev, _clock, p, d = _make_env()
         prop = _sample_proposal(proposal_id=f"p-ur-{i}", subject_id=f"j-ur-{i}")
         _, g = ev.authorise_proposal(
             owner=p["owner"], device=d["workstation"], surface="private_control",
-            proposal=prop, request_id=f"g-ur-{i}",
+            proposal=prop, request_id=f"g-ur-{i}", bound_run_id=f"run-ur-{i}",
         )
         assert g is not None
         assert ev.consume_grant(scheduler=p["scheduler_a"], grant=g, proposal=prop).allowed
@@ -327,19 +329,25 @@ def test_r2_review_100_rounds_concurrent_execute_vs_mark_launch_uncertain():
 
         t0 = threading.Thread(target=do_exec)
         t1 = threading.Thread(target=do_uncertain)
-        t0.start(); t1.start()
+        if i % 2 == 0:
+            t0.start(); t1.start()
+        else:
+            t1.start(); t0.start()
         t0.join(timeout=THREAD_TIMEOUT); t1.join(timeout=THREAD_TIMEOUT)
         assert not t0.is_alive() and not t1.is_alive() and errors == []
 
         assert out["exec"].allowed ^ out["unc"].allowed
         claim = ev.store.claims[f"g-ur-{i}"]
         if out["exec"].allowed:
+            exec_wins += 1
             assert claim.state == "started" and claim.launch_uncertain is False
             assert out["unc"].reason_code == "CLAIM_INVALID_STATE"
         else:
+            unc_wins += 1
             assert claim.state == "claimed" and claim.launch_uncertain is True
             assert out["exec"].reason_code == "CLAIM_LAUNCH_UNCERTAIN"
             assert ev.store.workers["worker-alpha"].execution_side_effects == 0
+    assert exec_wins > 0 and unc_wins > 0
 
 
 def test_r2_review_100_rounds_concurrent_consume_vs_revoke_device():
@@ -393,12 +401,14 @@ def test_r2_review_100_rounds_concurrent_consume_vs_revoke_device():
 
 def test_r2_review_100_rounds_concurrent_reconnect_and_resume_recovery_race():
     """100 rounds: worker_reconnect with outstanding stop order races resume_worker."""
+    res_ok = 0
+    res_deny = 0
     for i in range(RACE_ROUNDS):
         ev, _clock, p, d = _make_env()
         prop = _sample_proposal(proposal_id=f"p-rr-{i}", subject_id=f"j-rr-{i}", target="worker-alpha")
         _, g = ev.authorise_proposal(
             owner=p["owner"], device=d["workstation"], surface="private_control",
-            proposal=prop, request_id=f"g-rr-{i}",
+            proposal=prop, request_id=f"g-rr-{i}", bound_run_id=f"run-rr-{i}",
         )
         assert g is not None
         assert ev.consume_grant(scheduler=p["scheduler_a"], grant=g, proposal=prop).allowed
@@ -447,7 +457,10 @@ def test_r2_review_100_rounds_concurrent_reconnect_and_resume_recovery_race():
 
         t0 = threading.Thread(target=do_reconnect)
         t1 = threading.Thread(target=do_resume)
-        t0.start(); t1.start()
+        if i % 2 == 0:
+            t0.start(); t1.start()
+        else:
+            t1.start(); t0.start()
         t0.join(timeout=THREAD_TIMEOUT); t1.join(timeout=THREAD_TIMEOUT)
         assert not t0.is_alive() and not t1.is_alive() and errors == []
 
@@ -455,7 +468,10 @@ def test_r2_review_100_rounds_concurrent_reconnect_and_resume_recovery_race():
         assert ev.store.workers["worker-alpha"].running_jobs[f"run-rr-{i}"] == "stopped"
         assert ev.store.unreconciled_orders_for("worker-alpha") == []
         if out["resume"].allowed:
+            res_ok += 1
             assert ev.store.workers["worker-alpha"].quarantined is False
         else:
+            res_deny += 1
             assert out["resume"].reason_code in ("WORKER_DISCONNECTED", "OUTSTANDING_ORDERS_UNRECONCILED")
             assert ev.store.workers["worker-alpha"].quarantined is True
+    assert res_ok > 0 and res_deny > 0

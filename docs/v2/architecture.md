@@ -1,9 +1,9 @@
 # Rialú v2.0 — System Architecture
 
-**Brief:** RIALU-000 (Gate G1) · Revised by RIALU-000-R1, RIALU-000-R2 & RIALU-000-R3
+**Brief:** RIALU-000 (Gate G1) · Revised by RIALU-000-R1, RIALU-000-R2, RIALU-000-R3 & RIALU-000-R4
 **Status:** Proposed — Pending Independent Review & Owner Acceptance
 **Base PRD:** [docs/rialu-prd-v2.md](../rialu-prd-v2.md)
-**Policy Contract:** [docs/v2/contracts/policy-v2.json](contracts/policy-v2.json) (`schema_version: 2.3.0`, `policy_revision: RIALU-000-R3`)
+**Policy Contract:** [docs/v2/contracts/policy-v2.json](contracts/policy-v2.json) (`schema_version: 2.4.0`, `policy_revision: RIALU-000-R4`)
 
 ---
 
@@ -230,13 +230,13 @@ The architecture strictly separates state dimensions that v1 conflated:
 7. **Owner disposition** (`pending_review | accepted | revision_requested | superseded | deferred | closed`) — a negative scientific result can be accepted without becoming a pass.
 8. **Publication approval** (`private_only | extract_proposed | extract_approved | frozen | published`).
 
-### 5.4 Freshness Limits, Conflict Resolution, and Audit Retention (R3)
+### 5.4 Freshness Limits, Conflict Resolution, and Audit Retention (R4)
 
-| Mechanism | Revised R3 Contract (`policy-v2.json` `2.3.0`) | Behaviour on Violation / Edge Case |
+| Mechanism | Revised R4 Contract (`policy-v2.json` `2.4.0`) | Behaviour on Violation / Edge Case |
 | --- | --- | --- |
-| Authorisation / revocation state freshness & proof lifetime | `max_auth_staleness_seconds = 60` (closed `[0, 60]`), `max_owner_confirmation_ttl_seconds = 60` (half-open `[confirmed_at, expires_at)`), `fail_closed_on_missing_worker_sync = true`, `enforce_worker_revocation_epoch = true` | **Fail closed** (`STALE_AUTHORISATION_STATE` / `OWNER_CONFIRMATION_EXPIRED`) past 60s or when `last_auth_sync_ts <= 0.0`; `CLOCK_ROLLBACK_DETECTED` on rollback across all paths including safety interlocks; `WORKER_REVOCATION_EPOCH_STALE` when worker epoch lags store epoch. |
+| Authorisation / revocation state freshness & proof lifetime | `max_auth_staleness_seconds = 60` (closed `[0, 60]`), `max_owner_confirmation_ttl_seconds = 60` (half-open `[confirmed_at, expires_at)`), `fail_closed_on_missing_worker_sync = true`, `enforce_worker_revocation_epoch = true` | **Fail closed** (`STALE_AUTHORISATION_STATE` / `OWNER_CONFIRMATION_EXPIRED`) past 60s or when `last_auth_sync_ts <= 0.0`; `CLOCK_ROLLBACK_DETECTED` on rollback across all paths including safety interlocks and `complete_run`; `WORKER_REVOCATION_EPOCH_STALE` when worker epoch lags store epoch. |
 | Revocation propagation target | `revocation_propagation_target_seconds = 30` | Target distinct from hard 60s authority limit; delayed delivery, isolated workers, and persistence commit failures (`confirmed = false, durable_ack = false`) reported honestly after transaction exit; **no live SLA claimed**. Explicit `revoke_device` and `revoke_principal` APIs. |
-| Approval-to-launch grant lifetime & lineage | `max_grant_ttl_seconds = 900` (15 min); approval-time immutable `bound_run_id` + Timire-bound `attempt_id` | Half-open `[issued_at, expires_at)`: denies AT expiry (`now >= expires_at`). Does not terminate an already-running job. Worker cannot substitute `run_id` or `attempt_id`; `complete_run` validates worker/run/attempt ownership atomically. Expired strictly-unstarted non-uncertain claims reclaim capacity atomically; uncertain launches never auto-reclaim until bound-proof reconciliation. |
+| Approval-to-launch grant lifetime, completion & terminal lineage | `max_grant_ttl_seconds = 900` (15 min); approval-time immutable `bound_run_id` + Timire-bound `attempt_id` + authenticated `complete_run` | Half-open `[issued_at, expires_at)`: denies AT expiry (`now >= expires_at`). Does not terminate an already-running job. Worker cannot substitute `run_id` or `attempt_id`; public `complete_run()` requires valid non-revoked bound `worker_principal` matching `executor_role`, exact `attempt_id`, fresh sync/epoch/connection, non-degraded persistence, non-rollback monotonic time, and emits an audit receipt (write failure restores state/allocations and buffers reconciliation evidence). `verify_start_lineage()` verifies terminal timestamps (`>= executed_at`), completion identity/source, receipt linkage, and released allocations. Expired strictly-unstarted non-uncertain claims reclaim capacity atomically; uncertain launches never auto-reclaim and cannot be released while `reconciliation_required == true`. |
 | Private terminal grant lifetime | `max_interact_ttl_seconds = 900` (15 min) | Single-use, private-only (`trusted_for_terminal = true`), half-open `[issued_at, expires_at)`. |
 | Authorised job runtime ceiling | `max_runtime_seconds = 259200` (72 hours) | Supports multi-day runs (e.g., 47h experiments) launched within a 900s grant window. |
 | External spend default | `default_cost_eur = 0.0` EUR | Any positive simulated spend across **all** actions requires an explicit, immutable scoped `BudgetApproval` with cumulative spend accounting; post-mint stages use strictly the exact persisted approval referenced by `grant.budget_approval_id` (no overwrite, caller substitution, or multi-grant overrun). |
@@ -256,7 +256,7 @@ To support autonomous local protection during accidental disconnect without mixi
 | **Policy pre-approval** | Interlock policies MUST be pre-approved on `private_control` by an authenticated owner + enrolled non-revoked device (or `private_verifier` with canonical single-use `OwnerConfirmation` binding `policy_id`, `metric_name`, `threshold`, `dwell_seconds`, `worker_alias`, and epochs), blocked during `global_lockdown` or worker quarantine, and immutable (no duplicate `policy_id` overwrite). Policies whose approver or device was later revoked cannot trigger stops. |
 | **Staleness & unknown handling** | Samples older than `telemetry_stale_after_seconds` (120s), host clock rollbacks (`now < store.last_observed_ts` or `now < policy.approved_at`), rolled-back sample timestamps, or `unknown = true` samples MUST NOT halt running jobs (`CLOCK_ROLLBACK_DETECTED` / `TELEMETRY_STALE_NO_HALT` / `TELEMETRY_UNKNOWN_NO_HALT`). |
 | **Enforcement & receipts** | Only when a fresh, finite, known sample meets both `value >= threshold` and `dwell_observed_seconds >= dwell_seconds` for an applicable non-revoked approved policy does the worker stop owned running jobs, self-quarantine, invalidate pending local grants/claims (including `resume`), and emit a sanitised `INTERLOCK_TRIGGERED_STOP` receipt linked to `interlock_policy_id`. |
-| **Hardware threshold boundary** | **No real thermal or power thresholds are selected in RIALU-000-R3.** Offline tests exercise synthetic dimensionless metrics only; real per-machine hardware thresholds require explicit owner approval prior to live deployment. |
+| **Hardware threshold boundary** | **No real thermal or power thresholds are selected in RIALU-000-R4.** Offline tests exercise synthetic dimensionless metrics only; real per-machine hardware thresholds require explicit owner approval prior to live deployment. |
 
 ---
 

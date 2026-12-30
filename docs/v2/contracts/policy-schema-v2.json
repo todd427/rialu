@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://rialu.example/schemas/policy-v2.schema.json",
-  "title": "Rialu v2.0 Authority Policy Contract (R3)",
-  "description": "Machine-readable Draft 2020-12 schema for the Rialu v2.0 R3 canonical, immutable, scoped, single-use authority contract: canonical OwnerConfirmation proofs, authoritative run_id/attempt_id execution lineage, exact BudgetApproval binding, role-based publication freeze controls, truthful durability acknowledgement, unified recovery/completion checks, and strict identity/signal allowlists.",
+  "title": "Rialu v2.0 Authority Policy Contract (R4)",
+  "description": "Machine-readable Draft 2020-12 schema for the Rialu v2.0 R4 canonical, immutable, scoped, single-use authority contract: authenticated run completion and terminal lineage, degraded-persistence uncertain-claim reconciliation safeguards, fail-closed malformed confirmation handling, unambiguous direct owner/device confirmation attribution, strict recursive policy validation, and reconciled direct emergency confirmation binding.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -36,7 +36,7 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "pattern": "^2\\.3\\.[0-9]+$"
+      "pattern": "^2\\.4\\.[0-9]+$"
     },
     "policy_id": {
       "type": "string",
@@ -44,7 +44,7 @@
     },
     "policy_revision": {
       "type": "string",
-      "const": "RIALU-000-R3"
+      "const": "RIALU-000-R4"
     },
     "status": {
       "type": "string",
@@ -59,15 +59,17 @@
         "backward_compatible_with_v2_0",
         "backward_compatible_with_v2_1",
         "backward_compatible_with_v2_2",
+        "backward_compatible_with_v2_3",
         "reject_incompatible_policy_data",
         "breaking_changes"
       ],
       "properties": {
-        "supported_schema_major_minor": { "type": "string", "const": "2.3" },
-        "supersedes_schema_version": { "type": "string", "const": "2.2.0" },
+        "supported_schema_major_minor": { "type": "string", "const": "2.4" },
+        "supersedes_schema_version": { "type": "string", "const": "2.3.0" },
         "backward_compatible_with_v2_0": { "type": "boolean", "const": false },
         "backward_compatible_with_v2_1": { "type": "boolean", "const": false },
         "backward_compatible_with_v2_2": { "type": "boolean", "const": false },
+        "backward_compatible_with_v2_3": { "type": "boolean", "const": false },
         "reject_incompatible_policy_data": { "type": "boolean", "const": true },
         "breaking_changes": {
           "type": "array",
@@ -137,6 +139,8 @@
         "separate_proof_creation_from_verifier",
         "forbid_cross_operation_reuse",
         "do_not_consume_proof_on_denied_mutation",
+        "require_direct_owner_device_proof_attribution_match",
+        "fail_closed_on_malformed_confirmation_components",
         "local_safety_exceptions"
       ],
       "properties": {
@@ -148,6 +152,8 @@
         "separate_proof_creation_from_verifier": { "type": "boolean", "const": true },
         "forbid_cross_operation_reuse": { "type": "boolean", "const": true },
         "do_not_consume_proof_on_denied_mutation": { "type": "boolean", "const": true },
+        "require_direct_owner_device_proof_attribution_match": { "type": "boolean", "const": true },
+        "fail_closed_on_malformed_confirmation_components": { "type": "boolean", "const": true },
         "local_safety_exceptions": {
           "type": "array",
           "minItems": 1,
@@ -225,6 +231,11 @@
         "allow_caller_claim_flag_substitution",
         "reclaim_expired_unstarted_claims",
         "never_reclaim_uncertain_launch_claims",
+        "require_authenticated_completion",
+        "require_completion_attempt_and_role_match",
+        "require_completion_audit_receipt",
+        "forbid_completion_clock_rollback",
+        "verify_terminal_lineage_timestamps_and_identity",
         "max_claims_per_grant",
         "max_starts_per_grant"
       ],
@@ -244,6 +255,11 @@
         "allow_caller_claim_flag_substitution": { "type": "boolean", "const": false },
         "reclaim_expired_unstarted_claims": { "type": "boolean", "const": true },
         "never_reclaim_uncertain_launch_claims": { "type": "boolean", "const": true },
+        "require_authenticated_completion": { "type": "boolean", "const": true },
+        "require_completion_attempt_and_role_match": { "type": "boolean", "const": true },
+        "require_completion_audit_receipt": { "type": "boolean", "const": true },
+        "forbid_completion_clock_rollback": { "type": "boolean", "const": true },
+        "verify_terminal_lineage_timestamps_and_identity": { "type": "boolean", "const": true },
         "max_claims_per_grant": { "type": "integer", "const": 1 },
         "max_starts_per_grant": { "type": "integer", "const": 1 }
       }
@@ -446,7 +462,8 @@
         "block_authority_increase_on_persistence_failure",
         "allow_local_emergency_on_persistence_failure",
         "atomic_pending_reconciliation_buffering",
-        "require_reconciliation_after_degraded_persistence"
+        "require_reconciliation_after_degraded_persistence",
+        "block_uncertain_claim_release_while_reconciliation_required"
       ],
       "properties": {
         "required_fields": {
@@ -477,7 +494,8 @@
         "block_authority_increase_on_persistence_failure": { "type": "boolean", "const": true },
         "allow_local_emergency_on_persistence_failure": { "type": "boolean", "const": true },
         "atomic_pending_reconciliation_buffering": { "type": "boolean", "const": true },
-        "require_reconciliation_after_degraded_persistence": { "type": "boolean", "const": true }
+        "require_reconciliation_after_degraded_persistence": { "type": "boolean", "const": true },
+        "block_uncertain_claim_release_while_reconciliation_required": { "type": "boolean", "const": true }
       }
     },
     "matrix": {

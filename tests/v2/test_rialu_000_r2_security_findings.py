@@ -490,7 +490,13 @@ def test_sec_r1_06_run_id_collisions_rejected_without_corrupting_capacity_or_sta
     assert ev.store.workers["worker-alpha"].active_allocations["run-collide-active"]["gpus"] == 2
 
     # Complete the run -> finished; reusing finished run_id MUST also be denied without state divergence
-    ev.complete_run(worker_alias="worker-alpha", run_id="run-collide-active", final_state="finished")
+    ev.complete_run(
+        worker_alias="worker-alpha",
+        run_id="run-collide-active",
+        final_state="finished",
+        worker_principal=p["worker_alpha"],
+        attempt_id=ev.store.claims["grant-collide-active"].attempt_id,
+    )
     collide_finished = ev.execute_on_worker(
         worker_principal=p["worker_alpha"],
         worker_alias="worker-alpha",

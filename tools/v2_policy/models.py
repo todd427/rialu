@@ -1,4 +1,4 @@
-"""Data models for the Rialú v2.0 (R3) offline policy reference evaluator."""
+"""Data models for the Rialú v2.0 (R4) offline policy reference evaluator."""
 
 from __future__ import annotations
 
@@ -247,9 +247,10 @@ class OwnerConfirmation:
 
     Created strictly outside `PolicyEvaluator` (via `create_owner_confirmation`)
     to separate trusted owner/device proof creation from untrusted proposals and
-    from verifier consumption. Any confirmation missing canonical R3 fields
+    from verifier consumption. Any confirmation missing canonical R4 fields
     (`proof_id`, `operation_kind`, `operation_digest`, `expires_at`, epochs,
-    `proof_digest`) is strictly rejected fail-closed by the verifier.
+    `proof_digest`) or containing malformed components is strictly rejected
+    fail-closed by the verifier.
     """
 
     owner: Principal

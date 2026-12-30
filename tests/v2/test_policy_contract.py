@@ -172,8 +172,8 @@ def test_policy_contract_matches_json_schema_and_completeness():
 
     jsonschema.Draft202012Validator(schema).validate(policy)
 
-    assert policy["schema_version"] == "2.3.0"
-    assert policy["policy_revision"] == "RIALU-000-R3"
+    assert policy["schema_version"] == "2.4.0"
+    assert policy["policy_revision"] == "RIALU-000-R4"
     assert policy["default_decision"] == "deny"
     assert policy["deny_unspecified_actions"] is True
     assert policy["deny_cross_project"] is True
