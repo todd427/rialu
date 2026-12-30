@@ -1,5 +1,5 @@
 # RIALU-W7-INTEGRATION-001 — Common non-privileged workspace candidate and restart safety
-**Status:** ready
+**Status:** done
 **Authored:** 2026-12-30
 **Host:** Poppy (CPU-only)
 **Execution branch:** integration/rialu-w7-integration-001
