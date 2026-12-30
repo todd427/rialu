@@ -58,17 +58,174 @@ from v2_records.repository import IdempotencyConflictError, OptimisticLockError
 
 DEMO_HTML_PATH = Path(__file__).with_name("demo_ui.html")
 ALLOWED_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+REPO_ROOT = Path(__file__).resolve().parents[1]
+FORBIDDEN_ENV_OVERRIDES = ("RIALU_DEMO_DB", "RIALU_002_DB")
+SQLITE_SIDECAR_SUFFIXES = ("-wal", "-shm", "-journal")
 
 
-def init_disposable_demo_db(db_path: Path, *, seed: bool = True) -> dict[str, Any]:
-    """Initialise an isolated disposable SQLite DB with explicit opt-in v2 schema (never touches prod DB)."""
+def _disposable_temp_root() -> Path:
+    return Path(tempfile.gettempdir()).resolve()
+
+
+def _check_no_symlink_components_below_root(target: Path, temp_root: Path) -> None:
+    """Reject any symlink at target or any directory component below temp_root without opening target."""
+    if os.path.islink(target):
+        raise ValueError(f"Refusing symlink target for disposable demo DB: {target}")
+    try:
+        rel = target.relative_to(temp_root)
+    except ValueError:
+        # Also test against unresolved tempdir prefix (e.g., if tempdir itself is a symlink)
+        raw_tmp = Path(tempfile.gettempdir())
+        try:
+            rel = target.relative_to(raw_tmp)
+        except ValueError as exc:
+            raise ValueError(
+                f"Disposable demo DB path must reside strictly inside temporary area {temp_root}: {target}"
+            ) from exc
+        cur = raw_tmp
+    else:
+        cur = temp_root
+
+    for part in rel.parts:
+        cur = cur / part
+        if os.path.islink(cur):
+            raise ValueError(f"Refusing symlink path component in disposable demo DB path: {cur}")
+
+
+def validate_and_create_disposable_demo_db_path(
+    db_path: Optional[Path] = None,
+    *,
+    prefix: str = "rialu-002-demo-",
+    default_filename: str = "rialu_002_demo.db",
+) -> tuple[Path, Optional[tempfile.TemporaryDirectory[str]]]:
+    """Fail-closed validation & exclusive 0o600 creation of a strictly disposable SQLite DB file.
+
+    - Never opens, inspects, reuses, or mutates any existing file or symlink.
+    - Default (db_path=None): creates a private 0o700 temp directory owned by the demo.
+    - Explicit db_path: permitted ONLY as a brand-new exclusive file inside the dedicated
+      temp root with zero '..' traversal, zero symlinks, zero pre-existing sidecars, and
+      zero overlap with real/default paths or active RIALU_DB.
+    """
+    for env_key in FORBIDDEN_ENV_OVERRIDES:
+        if os.environ.get(env_key):
+            raise ValueError(
+                f"Refusing environment override {env_key!r}; standalone demo uses strictly disposable storage."
+            )
+
+    if db_path is None:
+        tmp_dir = tempfile.TemporaryDirectory(prefix=prefix)
+        os.chmod(tmp_dir.name, 0o700)
+        target = Path(tmp_dir.name) / default_filename
+        fd = os.open(
+            str(target),
+            os.O_CREAT | os.O_EXCL | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0),
+            0o600,
+        )
+        os.close(fd)
+        return target, tmp_dir
+
+    raw = Path(db_path)
+    if not str(raw).strip():
+        raise ValueError("Disposable demo DB path must be non-empty.")
+    if ".." in raw.parts:
+        raise ValueError(f"Refusing path traversal ('..') in disposable demo DB path: {raw}")
+    if not raw.is_absolute():
+        raise ValueError(
+            f"Refusing relative or default path for disposable demo DB (must be inside temp area): {raw}"
+        )
+
+    temp_root = _disposable_temp_root()
+    _check_no_symlink_components_below_root(raw, temp_root)
+
+    # Check parent directory is strictly inside temp_root and not inside repo or /data
+    parent_resolved = raw.parent.resolve()
+    try:
+        parent_resolved.relative_to(temp_root)
+    except ValueError as exc:
+        raise ValueError(
+            f"Refusing path outside dedicated disposable temp area {temp_root}: {raw}"
+        ) from exc
+
+    candidate = parent_resolved / raw.name
+    for forbidden_root in (REPO_ROOT.resolve(), Path("/data")):
+        try:
+            candidate.relative_to(forbidden_root)
+        except ValueError:
+            pass
+        else:
+            raise ValueError(f"Refusing protected path inside {forbidden_root}: {raw}")
+
+    if candidate.name.lower() == "rialu.db":
+        raise ValueError(f"Refusing default production DB filename 'rialu.db': {raw}")
+
+    active_env_db = os.environ.get("RIALU_DB")
+    if active_env_db:
+        try:
+            if candidate == Path(active_env_db).resolve():
+                raise ValueError("Refusing to target active RIALU_DB path as disposable demo DB.")
+        except OSError:
+            if str(candidate) == str(active_env_db):
+                raise ValueError("Refusing to target active RIALU_DB path as disposable demo DB.")
+
+    # Fail closed if target or any SQLite sidecar already exists (NEVER open or inspect suspect file)
+    if os.path.lexists(candidate):
+        raise FileExistsError(
+            f"Refusing existing file/path for disposable demo DB (will not open or reuse): {candidate}"
+        )
+    for suffix in SQLITE_SIDECAR_SUFFIXES:
+        sidecar = Path(f"{candidate}{suffix}")
+        if os.path.lexists(sidecar):
+            raise FileExistsError(
+                f"Refusing disposable demo DB path with pre-existing SQLite sidecar {sidecar}."
+            )
+
+    if not parent_resolved.is_dir():
+        raise ValueError(f"Parent directory for disposable demo DB does not exist: {parent_resolved}")
+
+    # Atomic TOCTOU-safe exclusive creation (mode 0o600, O_NOFOLLOW)
+    fd = os.open(
+        str(candidate),
+        os.O_CREAT | os.O_EXCL | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0),
+        0o600,
+    )
+    os.close(fd)
+    return candidate, None
+
+
+def _cleanup_created_db_files(db_path: Path) -> None:
+    """Remove ONLY the exclusively created DB file and its SQLite sidecars (never caller dirs)."""
+    for suffix in ("", *SQLITE_SIDECAR_SUFFIXES):
+        target = Path(f"{db_path}{suffix}")
+        try:
+            if target.exists() and not target.is_symlink():
+                target.unlink()
+        except OSError:
+            pass
+
+
+def init_disposable_demo_db(
+    db_path: Path,
+    *,
+    seed: bool = True,
+    _already_created: bool = False,
+) -> dict[str, Any]:
+    """Initialise an isolated exclusively-created disposable SQLite DB with opt-in v2 schema."""
     import db as db_mod
 
+    if not _already_created:
+        validated_path, _ = validate_and_create_disposable_demo_db_path(db_path)
+    else:
+        validated_path = Path(db_path)
+
     prev = os.environ.get("RIALU_DB")
-    os.environ["RIALU_DB"] = str(db_path)
+    os.environ["RIALU_DB"] = str(validated_path)
     try:
         db_mod.init_v1_db()
-        apply_v2_migrations(str(db_path), legacy_migrations=db_mod.MIGRATIONS)
+        apply_v2_migrations(str(validated_path), legacy_migrations=db_mod.MIGRATIONS)
+    except Exception:
+        if not _already_created:
+            _cleanup_created_db_files(validated_path)
+        raise
     finally:
         if prev is None:
             os.environ.pop("RIALU_DB", None)
@@ -77,11 +234,16 @@ def init_disposable_demo_db(db_path: Path, *, seed: bool = True) -> dict[str, An
 
     seed_info: dict[str, Any] = {}
     if seed:
-        conn = _connect(db_path)
+        conn = _connect(validated_path)
         try:
             seed_info = seed_end_to_end_fixture(conn)
             conn.commit()
-        finally:
+        except Exception:
+            conn.close()
+            if not _already_created:
+                _cleanup_created_db_files(validated_path)
+            raise
+        else:
             conn.close()
     return seed_info
 
@@ -334,18 +496,27 @@ def _error_status(exc: Exception) -> int:
 
 
 def create_demo_server(
-    db_path: Path,
+    db_path: Optional[Path] = None,
     *,
     host: str = "127.0.0.1",
     port: int = 8765,
     seed: bool = True,
 ) -> tuple[ThreadingHTTPServer, DemoBackend]:
-    """Create a loopback-only standalone HTTP server bound to disposable db_path."""
+    """Create a loopback-only standalone HTTP server bound to an exclusively created disposable DB."""
     if host not in ALLOWED_LOOPBACK_HOSTS:
         raise ValueError(f"Standalone demo refuses non-loopback host {host!r}; use 127.0.0.1.")
 
-    seed_info = init_disposable_demo_db(db_path, seed=seed)
-    backend = DemoBackend(db_path, seed_info=seed_info)
+    resolved_path, owned_tmp_dir = validate_and_create_disposable_demo_db_path(db_path)
+    try:
+        seed_info = init_disposable_demo_db(resolved_path, seed=seed, _already_created=True)
+    except Exception:
+        if owned_tmp_dir is not None:
+            owned_tmp_dir.cleanup()
+        else:
+            _cleanup_created_db_files(resolved_path)
+        raise
+
+    backend = DemoBackend(resolved_path, seed_info=seed_info)
 
     class _Handler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
@@ -458,7 +629,15 @@ def create_demo_server(
             except Exception as exc:
                 self._send_json(_error_status(exc), {"error": str(exc)})
 
-    server = ThreadingHTTPServer((host, port), _Handler)
+    class _DisposableDemoHTTPServer(ThreadingHTTPServer):
+        def server_close(self) -> None:
+            try:
+                super().server_close()
+            finally:
+                if owned_tmp_dir is not None:
+                    owned_tmp_dir.cleanup()
+
+    server = _DisposableDemoHTTPServer((host, port), _Handler)
     return server, backend
 
 
@@ -468,21 +647,28 @@ def main(argv: Optional[list[str]] = None) -> None:
     )
     parser.add_argument("--host", default="127.0.0.1", help="Loopback bind host (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8765, help="Loopback TCP port (default: 8765)")
-    parser.add_argument("--db-path", default=None, help="Optional explicit disposable SQLite DB path")
+    parser.add_argument("--db-path", default=None, help="Optional explicit new disposable SQLite DB path in temp dir")
     parser.add_argument("--no-seed", action="store_true", help="Start empty without synthetic fixture")
     args = parser.parse_args(argv)
 
-    tmp_dir: Optional[tempfile.TemporaryDirectory[str]] = None
-    if args.db_path:
-        db_path = Path(args.db_path)
-    else:
-        tmp_dir = tempfile.TemporaryDirectory(prefix="rialu-002-demo-")
-        db_path = Path(tmp_dir.name) / "rialu_002_demo.db"
+    # CLI fail-closed guard against env overrides (RIALU_DB or demo override vars)
+    for env_key in ("RIALU_DB", *FORBIDDEN_ENV_OVERRIDES):
+        if os.environ.get(env_key):
+            raise SystemExit(
+                f"ERROR: Refusing to launch standalone demo while {env_key} is set in environment; "
+                "unset it so the demo strictly uses its own disposable database."
+            )
 
-    server, _ = create_demo_server(db_path, host=args.host, port=args.port, seed=not args.no_seed)
+    explicit_path = Path(args.db_path) if args.db_path else None
+    server, backend = create_demo_server(
+        explicit_path,
+        host=args.host,
+        port=args.port,
+        seed=not args.no_seed,
+    )
     actual_host, actual_port = server.server_address[:2]
     print(f"RIALU-002 standalone local demo running at http://{actual_host}:{actual_port}/")
-    print(f"Disposable SQLite DB: {db_path}")
+    print(f"Disposable SQLite DB: {backend.db_path}")
     print("Boundary: synthetic data only · proposal-only decisions · zero network · Ctrl+C to stop.")
     try:
         server.serve_forever()
@@ -490,8 +676,6 @@ def main(argv: Optional[list[str]] = None) -> None:
         pass
     finally:
         server.server_close()
-        if tmp_dir is not None:
-            tmp_dir.cleanup()
 
 
 if __name__ == "__main__":

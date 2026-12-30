@@ -17,10 +17,12 @@ Strict Wave 7 guardrails:
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+import copy
+import json
 import sqlite3
 from typing import Any, Optional
 
-from slugs import normalize_utc, parse_utc
+from slugs import atomic_write_savepoint, normalize_utc, parse_utc
 from v2_observations.contracts import (
     AttributionRecord,
     COVERAGE_STATUSES,
@@ -32,7 +34,13 @@ from v2_observations.contracts import (
     sanitize_safe_label,
 )
 from v2_records.ids import payload_sha256
+from v2_records.outbox import assert_secret_hygiene
 from v2_records.repository import IdempotencyConflictError, record_event
+
+P04A_CHECKPOINT_SCHEMA = "p04a.checkpoint.v1"
+P04A_CHECKPOINT_SCHEMA_VERSION = "1.1"
+P04A_MAX_HISTORY_PER_CHECKPOINT = 64
+P04A_MAX_IN_MEMORY_SEEN_SNAPSHOTS = 4096
 
 P04A_SOURCES: tuple[str, ...] = (
     "host_processes",
@@ -594,8 +602,169 @@ def _evaluate_workload_signals(
     return False, None, distinct_signals, age_seconds, unknown_fields
 
 
+def _deserialize_attribution(raw: Optional[dict[str, Any]]) -> AttributionRecord:
+    if not isinstance(raw, dict):
+        return AttributionRecord()
+    return AttributionRecord(
+        project_uid=raw.get("project_uid"),
+        run_uid=raw.get("run_uid"),
+        attempt_uid=raw.get("attempt_uid"),
+        session_uid=raw.get("session_uid"),
+        launcher_ref=raw.get("launcher_ref"),
+        confidence=str(raw.get("confidence") or "unknown"),
+        evidence_basis=tuple(str(x) for x in (raw.get("evidence_basis") or ())),
+        uncertainty_notes=tuple(str(x) for x in (raw.get("uncertainty_notes") or ())),
+    )
+
+
+def _deserialize_actor_action(raw: Optional[dict[str, Any]]) -> Optional[FindingActorAction]:
+    if not isinstance(raw, dict):
+        return None
+    if not raw.get("actor_id") or not raw.get("recorded_at_utc") or not raw.get("expires_at_utc"):
+        return None
+    return FindingActorAction(
+        action_kind=str(raw.get("action_kind") or "acknowledgement"),
+        actor_id=str(raw["actor_id"]),
+        reason=str(raw.get("reason") or ""),
+        recorded_at_utc=str(raw["recorded_at_utc"]),
+        expires_at_utc=str(raw["expires_at_utc"]),
+        expired=bool(raw.get("expired", False)),
+    )
+
+
+def _serialize_tracker(t: _WorkloadTracker) -> dict[str, Any]:
+    return {
+        "instance_ref": t.instance_ref,
+        "machine_uid": t.machine_uid,
+        "machine_alias": t.machine_alias,
+        "workload_type": t.workload_type,
+        "source_name": t.source_name,
+        "safe_label": t.safe_label,
+        "first_observed_at_utc": t.first_observed_at_utc,
+        "last_observed_at_utc": t.last_observed_at_utc,
+        "started_at_utc": t.started_at_utc,
+        "first_qualifying_at_utc": t.first_qualifying_at_utc,
+        "consecutive_fresh_qualifying": t.consecutive_fresh_qualifying,
+        "last_matched_signals": [dict(s) for s in t.last_matched_signals],
+        "last_attribution": t.last_attribution.to_dict() if t.last_attribution else None,
+        "last_verified_progress_at_utc": t.last_verified_progress_at_utc,
+        "last_progress_status": t.last_progress_status,
+        "recent_cpu_pct": t.recent_cpu_pct,
+        "recent_memory_mb": t.recent_memory_mb,
+        "recent_gpu_pct": t.recent_gpu_pct,
+        "grouped_member_count": t.grouped_member_count,
+    }
+
+
+def _deserialize_tracker(raw: dict[str, Any]) -> _WorkloadTracker:
+    return _WorkloadTracker(
+        instance_ref=str(raw["instance_ref"]),
+        machine_uid=str(raw["machine_uid"]),
+        machine_alias=str(raw["machine_alias"]),
+        workload_type=str(raw["workload_type"]),
+        source_name=str(raw["source_name"]),
+        safe_label=str(raw["safe_label"]),
+        first_observed_at_utc=str(raw["first_observed_at_utc"]),
+        last_observed_at_utc=str(raw["last_observed_at_utc"]),
+        started_at_utc=str(raw["started_at_utc"]),
+        first_qualifying_at_utc=raw.get("first_qualifying_at_utc"),
+        consecutive_fresh_qualifying=int(raw.get("consecutive_fresh_qualifying", 0)),
+        last_matched_signals=[dict(s) for s in (raw.get("last_matched_signals") or []) if isinstance(s, dict)],
+        last_attribution=_deserialize_attribution(raw.get("last_attribution"))
+        if raw.get("last_attribution") is not None
+        else None,
+        last_verified_progress_at_utc=raw.get("last_verified_progress_at_utc"),
+        last_progress_status=str(raw.get("last_progress_status") or "unknown"),
+        recent_cpu_pct=raw.get("recent_cpu_pct"),
+        recent_memory_mb=raw.get("recent_memory_mb"),
+        recent_gpu_pct=raw.get("recent_gpu_pct"),
+        grouped_member_count=int(raw.get("grouped_member_count", 1)),
+    )
+
+
+def _serialize_finding_checkpoint(f: P04aFinding) -> dict[str, Any]:
+    hist = f.history[-P04A_MAX_HISTORY_PER_CHECKPOINT:]
+    data = f.to_dict()
+    data["history"] = [dict(h) for h in hist]
+    data["history_truncated"] = len(f.history) > P04A_MAX_HISTORY_PER_CHECKPOINT
+    data["total_history_events"] = len(f.history)
+    return data
+
+
+def _deserialize_finding_checkpoint(raw: dict[str, Any]) -> P04aFinding:
+    return P04aFinding(
+        finding_uid=str(raw["finding_uid"]),
+        instance_ref=str(raw["instance_ref"]),
+        machine_uid=str(raw["machine_uid"]),
+        machine_alias=str(raw["machine_alias"]),
+        workload_type=str(raw["workload_type"]),
+        source_name=str(raw["source_name"]),
+        safe_label=str(raw["safe_label"]),
+        status=str(raw["status"]),
+        attribution=_deserialize_attribution(raw.get("attribution")),
+        started_at_utc=str(raw["started_at_utc"]),
+        first_observed_at_utc=str(raw["first_observed_at_utc"]),
+        last_observed_at_utc=str(raw["last_observed_at_utc"]),
+        opened_at_utc=str(raw["opened_at_utc"]),
+        age_seconds=float(raw.get("age_seconds", 0.0)),
+        last_verified_progress_at_utc=raw.get("last_verified_progress_at_utc"),
+        progress_status=str(raw.get("progress_status") or "unknown"),
+        recent_cpu_pct=raw.get("recent_cpu_pct"),
+        recent_memory_mb=raw.get("recent_memory_mb"),
+        recent_gpu_pct=raw.get("recent_gpu_pct"),
+        grouped_member_count=int(raw.get("grouped_member_count", 1)),
+        matched_signals=[dict(s) for s in (raw.get("matched_signals") or []) if isinstance(s, dict)],
+        thresholds_applied=dict(raw.get("thresholds_applied") or {}),
+        unknown_fields=[str(u) for u in (raw.get("unknown_fields") or [])],
+        coverage_state=str(raw.get("coverage_state") or "unknown"),
+        notification_count=int(raw.get("notification_count", 1)),
+        acknowledgement=_deserialize_actor_action(raw.get("acknowledgement")),
+        exception=_deserialize_actor_action(raw.get("exception")),
+        unconfirmed_reason=raw.get("unconfirmed_reason"),
+        resolved_at_utc=raw.get("resolved_at_utc"),
+        resolution_reason=raw.get("resolution_reason"),
+        history=[dict(h) for h in (raw.get("history") or []) if isinstance(h, dict)],
+    )
+
+
+def _serialize_coverage(rec: SourceCoverageRecord) -> dict[str, Any]:
+    return {
+        "machine_uid": rec.machine_uid,
+        "machine_alias": rec.machine_alias,
+        "source_name": rec.source_name,
+        "status": rec.status,
+        "last_observed_at_utc": rec.last_observed_at_utc,
+        "last_successful_observation_utc": rec.last_successful_observation_utc,
+        "detail": rec.detail,
+    }
+
+
+def _deserialize_coverage(raw: dict[str, Any]) -> SourceCoverageRecord:
+    return SourceCoverageRecord(
+        machine_uid=str(raw["machine_uid"]),
+        machine_alias=str(raw["machine_alias"]),
+        source_name=str(raw["source_name"]),
+        status=str(raw.get("status") or "unknown"),
+        last_observed_at_utc=raw.get("last_observed_at_utc"),
+        last_successful_observation_utc=raw.get("last_successful_observation_utc"),
+        detail=raw.get("detail"),
+    )
+
+
 class P04aDryRunDetector:
-    """Deterministic P04a abandoned-workload dry-run evaluator & scoped query service."""
+    """Deterministic P04a abandoned-workload dry-run evaluator & scoped query service.
+
+    Durable restart reconstruction:
+    - Persists versioned, bounded, redacted snapshot checkpoints & finding lifecycle
+      events atomically via `v2_events` / `v2_outbox_events` inside SQLite savepoints
+      (zero new shared tables).
+    - Reconstructs `_coverage`, `_trackers`, `_findings`, `_active_by_instance`,
+      `_seen_snapshots`, and `_latest_machine_ts` deterministically across fresh
+      detector instances, DB connections, and Python processes via `from_db` /
+      `load_from_db` (and auto-hydrates empty fresh instances when `conn` is supplied).
+    - Rolls back BOTH SQLite and in-memory state on any DB/outbox fault so retries
+      are clean and duplicate alert notifications never fire.
+    """
 
     def __init__(self, config: Optional[P04aDetectorConfig] = None) -> None:
         self.config = config or P04aDetectorConfig()
@@ -605,6 +774,300 @@ class P04aDryRunDetector:
         self._active_by_instance: dict[str, str] = {}  # instance_ref -> finding_uid (open/excepted/unconfirmed)
         self._seen_snapshots: dict[tuple[str, str], str] = {}
         self._latest_machine_ts: dict[str, str] = {}
+        self._hydrated_from_db: bool = False
+
+    def _is_empty(self) -> bool:
+        return not (
+            self._coverage
+            or self._trackers
+            or self._findings
+            or self._active_by_instance
+            or self._seen_snapshots
+            or self._latest_machine_ts
+        )
+
+    def _snapshot_memory_state(self) -> tuple[Any, ...]:
+        return copy.deepcopy((
+            self._coverage,
+            self._trackers,
+            self._findings,
+            self._active_by_instance,
+            self._seen_snapshots,
+            self._latest_machine_ts,
+        ))
+
+    def _restore_memory_state(self, backup: tuple[Any, ...]) -> None:
+        (
+            self._coverage,
+            self._trackers,
+            self._findings,
+            self._active_by_instance,
+            self._seen_snapshots,
+            self._latest_machine_ts,
+        ) = backup
+
+    def _remember_snapshot_digest(self, snap_key: tuple[str, str], digest: str) -> None:
+        self._seen_snapshots[snap_key] = digest
+        if len(self._seen_snapshots) > P04A_MAX_IN_MEMORY_SEEN_SNAPSHOTS:
+            # Evict oldest in-memory entry; durable v2_events index still guarantees exact dedupe/conflict detection
+            oldest_key = next(iter(self._seen_snapshots))
+            self._seen_snapshots.pop(oldest_key, None)
+
+    def _lookup_durable_snapshot_digest(
+        self,
+        conn: sqlite3.Connection,
+        *,
+        producer: str,
+        source_event_id: str,
+    ) -> Optional[str]:
+        row = conn.execute(
+            """
+            SELECT payload_json FROM v2_events
+            WHERE producer = 'v2_observations.p04a' AND source_event_id = ?
+            """,
+            (f"p04a-snap:{producer}:{source_event_id}",),
+        ).fetchone()
+        if row is None:
+            return None
+        payload = json.loads(row["payload_json"])
+        val = payload.get("snapshot_digest")
+        return str(val) if val is not None else None
+
+    def _maybe_auto_hydrate(self, conn: Optional[sqlite3.Connection]) -> None:
+        if conn is not None and not self._hydrated_from_db and self._is_empty():
+            self.load_from_db(conn)
+
+    @classmethod
+    def from_db(
+        cls,
+        conn: sqlite3.Connection,
+        *,
+        config: Optional[P04aDetectorConfig] = None,
+    ) -> P04aDryRunDetector:
+        """Create a fresh detector instance reconstructed deterministically from `v2_events`."""
+        detector = cls(config=config)
+        detector.load_from_db(conn)
+        return detector
+
+    def load_from_db(self, conn: sqlite3.Connection) -> dict[str, Any]:
+        """Deterministically reconstruct all P04a state maps from durable `v2_events`."""
+        rows = conn.execute(
+            """
+            SELECT event_uid, source_event_id, event_type, occurred_at_utc, actor_id, payload_json
+            FROM v2_events
+            WHERE producer = 'v2_observations.p04a'
+            ORDER BY rowid ASC
+            """
+        ).fetchall()
+
+        self._coverage = {}
+        self._trackers = {}
+        self._findings = {}
+        self._active_by_instance = {}
+        self._seen_snapshots = {}
+        self._latest_machine_ts = {}
+
+        replayed = 0
+        for row in rows:
+            evt_type = str(row["event_type"])
+            payload = json.loads(row["payload_json"])
+            replayed += 1
+
+            if evt_type == "p04a.snapshot.evaluated":
+                snap_prod = str(payload.get("snapshot_producer") or "")
+                snap_sid = str(payload.get("snapshot_source_event_id") or "")
+                snap_dig = str(payload.get("snapshot_digest") or "")
+                if snap_prod and snap_sid and snap_dig:
+                    self._remember_snapshot_digest((snap_prod, snap_sid), snap_dig)
+
+                machine_uid = str(payload.get("machine_uid") or "")
+                latest_ts = payload.get("latest_machine_ts") or payload.get("observed_at_utc")
+                if machine_uid and latest_ts:
+                    self._latest_machine_ts[machine_uid] = str(latest_ts)
+
+                for cov_raw in payload.get("coverage") or []:
+                    if isinstance(cov_raw, dict):
+                        cov = _deserialize_coverage(cov_raw)
+                        self._coverage[(cov.machine_uid, cov.source_name)] = cov
+
+                # Replace machine's trackers with bounded checkpoint state
+                if machine_uid:
+                    for k in [k for k, t in self._trackers.items() if t.machine_uid == machine_uid]:
+                        self._trackers.pop(k, None)
+                for tr_raw in payload.get("trackers") or []:
+                    if isinstance(tr_raw, dict):
+                        tr = _deserialize_tracker(tr_raw)
+                        self._trackers[tr.instance_ref] = tr
+
+                for f_raw in payload.get("findings_delta") or []:
+                    if isinstance(f_raw, dict):
+                        f_obj = _deserialize_finding_checkpoint(f_raw)
+                        self._findings[f_obj.finding_uid] = f_obj
+
+                # Sync active_by_instance for this machine
+                if machine_uid:
+                    for inst_ref, fuid in list(self._active_by_instance.items()):
+                        existing_f = self._findings.get(fuid)
+                        if existing_f is None or existing_f.machine_uid == machine_uid:
+                            self._active_by_instance.pop(inst_ref, None)
+                active_map = payload.get("active_by_instance") or {}
+                if isinstance(active_map, dict):
+                    for inst_ref, fuid in active_map.items():
+                        self._active_by_instance[str(inst_ref)] = str(fuid)
+
+            elif evt_type == "p04a.snapshot.out_of_order":
+                snap_prod = str(payload.get("snapshot_producer") or "")
+                snap_sid = str(payload.get("snapshot_source_event_id") or "")
+                snap_dig = str(payload.get("snapshot_digest") or "")
+                if snap_prod and snap_sid and snap_dig:
+                    self._remember_snapshot_digest((snap_prod, snap_sid), snap_dig)
+
+            elif evt_type == "p04a.finding.acknowledged":
+                fuid = str(payload.get("finding_uid") or "")
+                finding = self._findings.get(fuid)
+                if finding is not None:
+                    ack = _deserialize_actor_action(payload)
+                    if ack is not None:
+                        finding.acknowledgement = ack
+                    hist_entry = {
+                        "event_type": evt_type,
+                        "occurred_at_utc": str(row["occurred_at_utc"]),
+                        "actor_id": str(row["actor_id"]),
+                        "detail": payload,
+                    }
+                    if not any(
+                        h.get("event_type") == evt_type and h.get("occurred_at_utc") == hist_entry["occurred_at_utc"]
+                        for h in finding.history
+                    ):
+                        finding.history.append(hist_entry)
+
+            elif evt_type == "p04a.finding.exception_recorded":
+                fuid = str(payload.get("finding_uid") or "")
+                finding = self._findings.get(fuid)
+                if finding is not None:
+                    exc = _deserialize_actor_action(payload)
+                    if exc is not None:
+                        finding.exception = exc
+                    if finding.status == "open":
+                        finding.status = "excepted"
+                    hist_entry = {
+                        "event_type": evt_type,
+                        "occurred_at_utc": str(row["occurred_at_utc"]),
+                        "actor_id": str(row["actor_id"]),
+                        "detail": payload,
+                    }
+                    if not any(
+                        h.get("event_type") == evt_type and h.get("occurred_at_utc") == hist_entry["occurred_at_utc"]
+                        for h in finding.history
+                    ):
+                        finding.history.append(hist_entry)
+
+            elif evt_type == "p04a.finding.exception_expired":
+                fuid = str(payload.get("finding_uid") or "")
+                finding = self._findings.get(fuid)
+                if finding is not None and finding.exception is not None:
+                    finding.exception = FindingActorAction(
+                        action_kind=finding.exception.action_kind,
+                        actor_id=finding.exception.actor_id,
+                        reason=finding.exception.reason,
+                        recorded_at_utc=finding.exception.recorded_at_utc,
+                        expires_at_utc=finding.exception.expires_at_utc,
+                        expired=True,
+                    )
+                    if finding.status == "excepted":
+                        finding.status = "open"
+
+        self._hydrated_from_db = True
+        return {
+            "provenance": "v2_events",
+            "reconstructed_events": replayed,
+            "findings_count": len(self._findings),
+            "active_findings_count": len(self._active_by_instance),
+            "trackers_count": len(self._trackers),
+            "coverage_count": len(self._coverage),
+            "seen_snapshots_count": len(self._seen_snapshots),
+            "machines_tracked": sorted(self._latest_machine_ts.keys()),
+        }
+
+    def _emit_snapshot_checkpoint(
+        self,
+        conn: sqlite3.Connection,
+        *,
+        event_type: str,
+        producer: str,
+        source_event_id: str,
+        snapshot_digest: str,
+        machine_uid: str,
+        machine_alias: str,
+        observed_at_utc: str,
+        touched_finding_uids: Optional[set[str]] = None,
+    ) -> dict[str, Any]:
+        """Persist a versioned, bounded, redacted checkpoint event inside the active savepoint."""
+        if event_type == "p04a.snapshot.out_of_order":
+            raw_payload: dict[str, Any] = {
+                "checkpoint_schema": P04A_CHECKPOINT_SCHEMA,
+                "snapshot_producer": producer,
+                "snapshot_source_event_id": source_event_id,
+                "snapshot_digest": snapshot_digest,
+                "machine_uid": machine_uid,
+                "machine_alias": machine_alias,
+                "observed_at_utc": observed_at_utc,
+                "out_of_order": True,
+            }
+        else:
+            machine_coverage = [
+                _serialize_coverage(rec)
+                for (m_uid, _src), rec in sorted(self._coverage.items())
+                if m_uid == machine_uid
+            ]
+            machine_trackers = [
+                _serialize_tracker(tr)
+                for tr in sorted(self._trackers.values(), key=lambda x: x.instance_ref)
+                if tr.machine_uid == machine_uid
+            ]
+            active_for_machine = {
+                inst_ref: fuid
+                for inst_ref, fuid in sorted(self._active_by_instance.items())
+                if self._findings.get(fuid) is not None and self._findings[fuid].machine_uid == machine_uid
+            }
+            include_fuids = set(active_for_machine.values()) | set(touched_finding_uids or set())
+            findings_delta = [
+                _serialize_finding_checkpoint(self._findings[fuid])
+                for fuid in sorted(include_fuids)
+                if fuid in self._findings
+            ]
+            raw_payload = {
+                "checkpoint_schema": P04A_CHECKPOINT_SCHEMA,
+                "snapshot_producer": producer,
+                "snapshot_source_event_id": source_event_id,
+                "snapshot_digest": snapshot_digest,
+                "machine_uid": machine_uid,
+                "machine_alias": machine_alias,
+                "observed_at_utc": observed_at_utc,
+                "latest_machine_ts": self._latest_machine_ts.get(machine_uid, observed_at_utc),
+                "coverage": machine_coverage,
+                "trackers": machine_trackers,
+                "active_by_instance": active_for_machine,
+                "findings_delta": findings_delta,
+            }
+
+        sanitized, _ = redact_boundary_payload(raw_payload)
+        assert_secret_hygiene(sanitized)
+        return record_event(
+            conn,
+            source_event_id=f"p04a-snap:{producer}:{source_event_id}",
+            producer="v2_observations.p04a",
+            entity_type="machine",
+            entity_uid=machine_uid,
+            event_type=event_type,
+            actor_id=producer,
+            actor_role="worker",
+            payload=sanitized,
+            occurred_at_utc=observed_at_utc,
+            ingested_at_utc=observed_at_utc,
+            schema_version=P04A_CHECKPOINT_SCHEMA_VERSION,
+            outbox_topic=None,
+        )
 
     def _emit_finding_event(
         self,
@@ -664,9 +1127,12 @@ class P04aDryRunDetector:
         producer: str = "worker-p04a-fixture",
         conn: Optional[sqlite3.Connection] = None,
     ) -> dict[str, Any]:
-        """Evaluate one machine's read-only fixture snapshot (pure, redacted, zero live calls)."""
+        """Evaluate one machine's read-only fixture snapshot (pure, redacted, atomic & restart-safe)."""
         if not isinstance(snapshot, dict):
             raise ObservationError("Machine snapshot must be a dict.")
+
+        # Auto-hydrate empty fresh detector from durable v2_events when conn is supplied
+        self._maybe_auto_hydrate(conn)
 
         # 1. Mandatory boundary redaction BEFORE any storage or evaluation
         sanitized, redacted_paths = redact_boundary_payload(snapshot)
@@ -677,11 +1143,19 @@ class P04aDryRunDetector:
         if not machine_uid or obs_utc is None:
             raise ObservationError("Machine snapshot requires machine_uid and valid observed_at_utc.")
 
-        # Replay deduplication
+        # Replay deduplication (checks both in-memory cache and durable v2_events fallback)
         digest = payload_sha256(sanitized)
         snap_key = (producer, source_event_id)
-        if snap_key in self._seen_snapshots:
-            if self._seen_snapshots[snap_key] != digest:
+        existing_digest = self._seen_snapshots.get(snap_key)
+        if existing_digest is None and conn is not None:
+            existing_digest = self._lookup_durable_snapshot_digest(
+                conn, producer=producer, source_event_id=source_event_id
+            )
+            if existing_digest is not None:
+                self._remember_snapshot_digest(snap_key, existing_digest)
+
+        if existing_digest is not None:
+            if existing_digest != digest:
                 raise IdempotencyConflictError(
                     f"Conflicting P04a snapshot replay for ({producer!r}, {source_event_id!r})."
                 )
@@ -697,7 +1171,57 @@ class P04aDryRunDetector:
                 "expired_exceptions": [],
                 "redacted_fields": redacted_paths,
             }
-        self._seen_snapshots[snap_key] = digest
+
+        mem_backup = self._snapshot_memory_state()
+        try:
+            if conn is not None:
+                with atomic_write_savepoint(conn, "sp_p04a_eval"):
+                    return self._evaluate_machine_snapshot_inner(
+                        sanitized=sanitized,
+                        redacted_paths=redacted_paths,
+                        machine_uid=machine_uid,
+                        machine_alias=machine_alias,
+                        host_boot_id=host_boot_id,
+                        obs_utc=obs_utc,
+                        digest=digest,
+                        snap_key=snap_key,
+                        source_event_id=source_event_id,
+                        producer=producer,
+                        conn=conn,
+                    )
+            return self._evaluate_machine_snapshot_inner(
+                sanitized=sanitized,
+                redacted_paths=redacted_paths,
+                machine_uid=machine_uid,
+                machine_alias=machine_alias,
+                host_boot_id=host_boot_id,
+                obs_utc=obs_utc,
+                digest=digest,
+                snap_key=snap_key,
+                source_event_id=source_event_id,
+                producer=producer,
+                conn=None,
+            )
+        except Exception:
+            self._restore_memory_state(mem_backup)
+            raise
+
+    def _evaluate_machine_snapshot_inner(
+        self,
+        *,
+        sanitized: dict[str, Any],
+        redacted_paths: list[str],
+        machine_uid: str,
+        machine_alias: str,
+        host_boot_id: str,
+        obs_utc: str,
+        digest: str,
+        snap_key: tuple[str, str],
+        source_event_id: str,
+        producer: str,
+        conn: Optional[sqlite3.Connection],
+    ) -> dict[str, Any]:
+        self._remember_snapshot_digest(snap_key, digest)
 
         obs_dt = parse_utc(obs_utc)
         assert obs_dt is not None
@@ -706,6 +1230,17 @@ class P04aDryRunDetector:
             prev_dt = parse_utc(prev_machine_ts)
             assert prev_dt is not None
             if obs_dt < prev_dt:
+                if conn is not None:
+                    self._emit_snapshot_checkpoint(
+                        conn,
+                        event_type="p04a.snapshot.out_of_order",
+                        producer=producer,
+                        source_event_id=source_event_id,
+                        snapshot_digest=digest,
+                        machine_uid=machine_uid,
+                        machine_alias=machine_alias,
+                        observed_at_utc=obs_utc,
+                    )
                 return {
                     "deduplicated": False,
                     "out_of_order": True,
@@ -1053,6 +1588,30 @@ class P04aDryRunDetector:
                     outbox_topic="p04a.finding.resolved",
                 )
 
+        # Prune departed trackers on sources with COMPLETE coverage when no active finding remains (bounded state)
+        for inst_ref, tr in list(self._trackers.items()):
+            if (
+                tr.machine_uid == machine_uid
+                and inst_ref not in seen_instance_refs
+                and inst_ref not in self._active_by_instance
+                and source_statuses.get(tr.source_name) == "complete"
+            ):
+                self._trackers.pop(inst_ref, None)
+
+        if conn is not None:
+            touched = set(opened_uids) | set(updated_uids) | set(unconfirmed_uids) | set(resolved_uids) | set(expired_exc_uids)
+            self._emit_snapshot_checkpoint(
+                conn,
+                event_type="p04a.snapshot.evaluated",
+                producer=producer,
+                source_event_id=source_event_id,
+                snapshot_digest=digest,
+                machine_uid=machine_uid,
+                machine_alias=machine_alias,
+                observed_at_utc=obs_utc,
+                touched_finding_uids=touched,
+            )
+
         return {
             "deduplicated": False,
             "out_of_order": False,
@@ -1076,7 +1635,8 @@ class P04aDryRunDetector:
         at_utc: str,
         conn: Optional[sqlite3.Connection] = None,
     ) -> dict[str, Any]:
-        """Record an operator acknowledgement with actor, reason, and expiry."""
+        """Record an operator acknowledgement with actor, reason, and expiry (atomic & restart-safe)."""
+        self._maybe_auto_hydrate(conn)
         finding = self._findings.get(finding_uid)
         if finding is None:
             raise LookupError(f"Finding {finding_uid!r} not found.")
@@ -1100,18 +1660,38 @@ class P04aDryRunDetector:
             expires_at_utc=exp_norm,
             expired=False,
         )
-        finding.acknowledgement = ack
-        self._emit_finding_event(
-            conn,
-            finding=finding,
-            event_type="p04a.finding.acknowledged",
-            source_event_id=f"p04a-ack:{finding_uid}:{at_norm}",
-            actor_id=actor_id,
-            actor_role="owner",
-            occurred_at_utc=at_norm,
-            extra_payload=ack.to_dict(),
-            outbox_topic="p04a.finding.acknowledged",
-        )
+        mem_backup = self._snapshot_memory_state()
+        try:
+            if conn is not None:
+                with atomic_write_savepoint(conn, "sp_p04a_ack"):
+                    finding.acknowledgement = ack
+                    self._emit_finding_event(
+                        conn,
+                        finding=finding,
+                        event_type="p04a.finding.acknowledged",
+                        source_event_id=f"p04a-ack:{finding_uid}:{at_norm}",
+                        actor_id=actor_id,
+                        actor_role="owner",
+                        occurred_at_utc=at_norm,
+                        extra_payload=ack.to_dict(),
+                        outbox_topic="p04a.finding.acknowledged",
+                    )
+            else:
+                finding.acknowledgement = ack
+                self._emit_finding_event(
+                    None,
+                    finding=finding,
+                    event_type="p04a.finding.acknowledged",
+                    source_event_id=f"p04a-ack:{finding_uid}:{at_norm}",
+                    actor_id=actor_id,
+                    actor_role="owner",
+                    occurred_at_utc=at_norm,
+                    extra_payload=ack.to_dict(),
+                    outbox_topic="p04a.finding.acknowledged",
+                )
+        except Exception:
+            self._restore_memory_state(mem_backup)
+            raise
         return finding.to_dict()
 
     def record_exception(
@@ -1124,7 +1704,8 @@ class P04aDryRunDetector:
         at_utc: str,
         conn: Optional[sqlite3.Connection] = None,
     ) -> dict[str, Any]:
-        """Record a time-limited exception for expected work with actor, reason, and expiry."""
+        """Record a time-limited exception for expected work with actor, reason, and expiry (atomic & restart-safe)."""
+        self._maybe_auto_hydrate(conn)
         finding = self._findings.get(finding_uid)
         if finding is None:
             raise LookupError(f"Finding {finding_uid!r} not found.")
@@ -1148,20 +1729,42 @@ class P04aDryRunDetector:
             expires_at_utc=exp_norm,
             expired=False,
         )
-        finding.exception = exc
-        if finding.status == "open":
-            finding.status = "excepted"
-        self._emit_finding_event(
-            conn,
-            finding=finding,
-            event_type="p04a.finding.exception_recorded",
-            source_event_id=f"p04a-exc:{finding_uid}:{at_norm}",
-            actor_id=actor_id,
-            actor_role="owner",
-            occurred_at_utc=at_norm,
-            extra_payload=exc.to_dict(),
-            outbox_topic="p04a.finding.exception_recorded",
-        )
+        mem_backup = self._snapshot_memory_state()
+        try:
+            if conn is not None:
+                with atomic_write_savepoint(conn, "sp_p04a_exc"):
+                    finding.exception = exc
+                    if finding.status == "open":
+                        finding.status = "excepted"
+                    self._emit_finding_event(
+                        conn,
+                        finding=finding,
+                        event_type="p04a.finding.exception_recorded",
+                        source_event_id=f"p04a-exc:{finding_uid}:{at_norm}",
+                        actor_id=actor_id,
+                        actor_role="owner",
+                        occurred_at_utc=at_norm,
+                        extra_payload=exc.to_dict(),
+                        outbox_topic="p04a.finding.exception_recorded",
+                    )
+            else:
+                finding.exception = exc
+                if finding.status == "open":
+                    finding.status = "excepted"
+                self._emit_finding_event(
+                    None,
+                    finding=finding,
+                    event_type="p04a.finding.exception_recorded",
+                    source_event_id=f"p04a-exc:{finding_uid}:{at_norm}",
+                    actor_id=actor_id,
+                    actor_role="owner",
+                    occurred_at_utc=at_norm,
+                    extra_payload=exc.to_dict(),
+                    outbox_topic="p04a.finding.exception_recorded",
+                )
+        except Exception:
+            self._restore_memory_state(mem_backup)
+            raise
         return finding.to_dict()
 
     def query_scoped_report(

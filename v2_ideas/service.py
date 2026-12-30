@@ -16,6 +16,7 @@ from typing import Any, Optional
 from slugs import atomic_write_savepoint
 from v2_ideas.access import AccessContext, filter_citations_for_context
 from v2_ideas.models import (
+    CLASSIFICATION_RANK,
     CONTRIBUTION_STANCES,
     EPISTEMIC_KINDS,
     IDEA_STATE_TRANSITIONS,
@@ -30,6 +31,7 @@ from v2_ideas.models import (
     IdeasValidationError,
     ScopeAccessDeniedError,
     derive_display_title,
+    most_restrictive_classification,
     normalize_links,
     normalize_tags,
     require_non_empty_text,
@@ -88,9 +90,10 @@ def _latest_metadata_for_idea(conn: sqlite3.Connection, idea_uid: str) -> dict[s
         "links": [],
         "tags": [],
         "priority": "normal",
-        "access_classification": "internal",
-        "tenant_scope": "owner-internal",
-        "owner_id": "owner-sim",
+        "access_classification": "restricted",
+        "tenant_scope": "",
+        "owner_id": "unknown",
+        "metadata_missing": True,
     }
 
 
@@ -115,9 +118,10 @@ def _latest_metadata_for_investigation(conn: sqlite3.Connection, investigation_u
         "links": [],
         "tags": [],
         "priority": "normal",
-        "access_classification": "internal",
-        "tenant_scope": "owner-internal",
-        "owner_id": "owner-sim",
+        "access_classification": "restricted",
+        "tenant_scope": "",
+        "owner_id": "unknown",
+        "metadata_missing": True,
     }
 
 
@@ -142,17 +146,33 @@ def _hydrate_idea(conn: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any]:
         "links": list(meta.get("links") or []),
         "tags": list(meta.get("tags") or []),
         "priority": str(meta.get("priority") or "normal"),
-        "access_classification": str(meta.get("access_classification") or "internal"),
-        "tenant_scope": str(meta.get("tenant_scope") or "owner-internal"),
-        "owner_id": str(meta.get("owner_id") or "owner-sim"),
+        "access_classification": str(meta.get("access_classification") or "restricted"),
+        "tenant_scope": str(meta.get("tenant_scope") or ""),
+        "owner_id": str(meta.get("owner_id") or "unknown"),
     }
 
 
 def _hydrate_investigation(conn: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any]:
     meta = _latest_metadata_for_investigation(conn, str(row["investigation_uid"]))
+    inv_class = str(meta.get("access_classification") or "restricted")
+    inv_tenant = str(meta.get("tenant_scope") or "")
+    idea_uid = row["idea_uid"]
+    if idea_uid is not None:
+        parent_row = conn.execute(
+            "SELECT * FROM v2_ideas WHERE idea_uid = ?",
+            (idea_uid,),
+        ).fetchone()
+        if parent_row is None:
+            inv_tenant = ""
+            inv_class = "restricted"
+        else:
+            parent_idea = _hydrate_idea(conn, parent_row)
+            if not parent_idea["tenant_scope"] or parent_idea["tenant_scope"] != inv_tenant:
+                inv_tenant = ""
+            inv_class = most_restrictive_classification(inv_class, parent_idea["access_classification"])
     return {
         "investigation_uid": str(row["investigation_uid"]),
-        "idea_uid": row["idea_uid"],
+        "idea_uid": idea_uid,
         "programme_uid": row["programme_uid"],
         "question": str(row["question"]),
         "working_title": meta.get("working_title"),
@@ -166,9 +186,9 @@ def _hydrate_investigation(conn: sqlite3.Connection, row: sqlite3.Row) -> dict[s
         "links": list(meta.get("links") or []),
         "tags": list(meta.get("tags") or []),
         "priority": str(meta.get("priority") or "normal"),
-        "access_classification": str(meta.get("access_classification") or "internal"),
-        "tenant_scope": str(meta.get("tenant_scope") or "owner-internal"),
-        "owner_id": str(meta.get("owner_id") or "owner-sim"),
+        "access_classification": inv_class,
+        "tenant_scope": inv_tenant,
+        "owner_id": str(meta.get("owner_id") or "unknown"),
     }
 
 
@@ -284,7 +304,8 @@ def capture_idea(
         )
     ts_utc = _parse_optional_utc(created_at_utc, field_name="created_at_utc") or utc_now()
 
-    ctx.require_write(
+    ctx.require_create(
+        entity_type="idea",
         tenant_scope=ctx.tenant_scope,
         access_classification=norm_class,
         owner_only=True,
@@ -772,7 +793,8 @@ def open_investigation(
     if owner_prose is not None and str(owner_prose).strip():
         cleaned_owner_prose = require_non_empty_text(owner_prose, field_name="owner_prose", max_len=MAX_BODY_LEN)
 
-    ctx.require_write(
+    ctx.require_create(
+        entity_type="investigation",
         tenant_scope=ctx.tenant_scope,
         access_classification=norm_class,
         owner_only=True,
@@ -783,6 +805,11 @@ def open_investigation(
     linked_idea: Optional[dict[str, Any]] = None
     if idea_uid is not None:
         linked_idea = get_idea(conn, ctx, idea_uid)
+        if CLASSIFICATION_RANK[norm_class] < CLASSIFICATION_RANK[linked_idea["access_classification"]]:
+            raise ScopeAccessDeniedError(
+                f"Cannot open investigation with lower classification {norm_class!r} than parent idea "
+                f"classification {linked_idea['access_classification']!r}."
+            )
         # Inherit tags if caller provided none
         if not norm_tags and linked_idea["tags"]:
             norm_tags = list(linked_idea["tags"])
@@ -1171,7 +1198,7 @@ def add_notebook_contribution(
                 f"Citation classification {cit['access_classification']!r} exceeds caller scope."
             )
 
-    # Resolve target subject and enforce read + write scope
+    # Resolve target subject and enforce read + write scope (reject ANY parent-child ID mismatch)
     target_tenant = ctx.tenant_scope
     resolved_idea_uid = idea_uid
     if investigation_uid is not None:
@@ -1179,8 +1206,10 @@ def add_notebook_contribution(
         target_tenant = inv["tenant_scope"]
         if resolved_idea_uid is None:
             resolved_idea_uid = inv["idea_uid"]
-        elif inv["idea_uid"] is not None and inv["idea_uid"] != resolved_idea_uid:
-            raise IdeasValidationError("Provided idea_uid does not match investigation's linked idea_uid.")
+        elif inv["idea_uid"] != resolved_idea_uid:
+            raise IdeasValidationError(
+                "Provided idea_uid does not match investigation's linked idea_uid."
+            )
         ctx.require_write(
             tenant_scope=target_tenant,
             access_classification=norm_class,
@@ -1213,8 +1242,12 @@ def add_notebook_contribution(
         c_hydrated = _hydrate_contribution(c_row, ctx)
         if c_hydrated is None:
             raise ScopeAccessDeniedError(f"Cannot reference inaccessible contribution {contradicts_uid!r}.")
-        if investigation_uid is not None and c_hydrated["investigation_uid"] != investigation_uid:
-            raise IdeasValidationError("contradicts_uid must belong to the same investigation.")
+        if investigation_uid is not None:
+            if c_hydrated["investigation_uid"] != investigation_uid or c_hydrated["idea_uid"] != resolved_idea_uid:
+                raise IdeasValidationError("contradicts_uid must belong to the same investigation.")
+        else:
+            if c_hydrated["investigation_uid"] is not None or c_hydrated["idea_uid"] != resolved_idea_uid:
+                raise IdeasValidationError("contradicts_uid must belong to the same idea.")
         if stance == "neutral":
             stance = "contradicts"
 
@@ -1228,8 +1261,12 @@ def add_notebook_contribution(
         s_hydrated = _hydrate_contribution(s_row, ctx)
         if s_hydrated is None:
             raise ScopeAccessDeniedError(f"Cannot revise inaccessible contribution {supersedes_uid!r}.")
-        if investigation_uid is not None and s_hydrated["investigation_uid"] != investigation_uid:
-            raise IdeasValidationError("supersedes_uid must belong to the same investigation.")
+        if investigation_uid is not None:
+            if s_hydrated["investigation_uid"] != investigation_uid or s_hydrated["idea_uid"] != resolved_idea_uid:
+                raise IdeasValidationError("supersedes_uid must belong to the same investigation.")
+        else:
+            if s_hydrated["investigation_uid"] is not None or s_hydrated["idea_uid"] != resolved_idea_uid:
+                raise IdeasValidationError("supersedes_uid must belong to the same idea.")
         if s_hydrated["epistemic_kind"] == "owner_prose" and not ctx.is_owner:
             raise ScopeAccessDeniedError("Non-owner actors cannot supersede owner_prose contributions.")
         revision_number = int(s_hydrated["revision_number"]) + 1
@@ -1378,9 +1415,16 @@ def list_contributions(
     epistemic_kind: Optional[str] = None,
     include_superseded: bool = True,
 ) -> list[dict[str, Any]]:
-    """List contributions visible to ctx, preserving superseded originals by default."""
+    """List contributions visible to ctx, enforcing parent-child containment and preserving superseded originals."""
+    permitted_inv_uids: Optional[set[str]] = None
+    permitted_idea_uids: Optional[set[str]] = None
+
     if investigation_uid is not None:
-        get_investigation(conn, ctx, investigation_uid)
+        inv = get_investigation(conn, ctx, investigation_uid)
+        if idea_uid is not None and inv["idea_uid"] != idea_uid:
+            raise IdeasValidationError(
+                "Provided idea_uid does not match investigation's linked idea_uid."
+            )
         rows = conn.execute(
             """
             SELECT * FROM v2_contributions
@@ -1391,6 +1435,9 @@ def list_contributions(
         ).fetchall()
     elif idea_uid is not None:
         get_idea(conn, ctx, idea_uid)
+        permitted_inv_uids = {
+            i["investigation_uid"] for i in list_investigations(conn, ctx, idea_uid=idea_uid)
+        }
         rows = conn.execute(
             """
             SELECT * FROM v2_contributions
@@ -1400,6 +1447,8 @@ def list_contributions(
             (idea_uid,),
         ).fetchall()
     else:
+        permitted_inv_uids = {i["investigation_uid"] for i in list_investigations(conn, ctx)}
+        permitted_idea_uids = {i["idea_uid"] for i in list_ideas(conn, ctx)}
         rows = conn.execute(
             "SELECT * FROM v2_contributions ORDER BY recorded_at_utc ASC, rowid ASC"
         ).fetchall()
@@ -1408,6 +1457,16 @@ def list_contributions(
     for row in rows:
         item = _hydrate_contribution(row, ctx)
         if item is None:
+            continue
+        # Enforce parent-child classification & scope containment fail-closed
+        if item["investigation_uid"] is not None:
+            if permitted_inv_uids is not None and item["investigation_uid"] not in permitted_inv_uids:
+                continue
+        elif item["idea_uid"] is not None:
+            if permitted_idea_uids is not None and item["idea_uid"] not in permitted_idea_uids:
+                continue
+        else:
+            # Orphaned / ambiguous contribution without parent identity fails closed
             continue
         visible.append(item)
 

@@ -183,13 +183,13 @@ class LocalSqliteRecallConnector:
                 )
             )
 
-        # 3. Existing local v2_projects (read-only; internal classification, owner-internal scope)
+        # 3. Existing local v2_projects (read-only; strictly subject to AccessContext without bypass)
         if ctx.can_access_record(
             tenant_scope="owner-internal",
             access_classification="internal",
             idea_uid=None,
             investigation_uid=None,
-        ) or (ctx.tenant_scope == "owner-internal" and ctx.can_view_classification("internal")):
+        ):
             rows = self._conn.execute(
                 """
                 SELECT project_uid, name, lifecycle_state, owner_prose, programme_uid, updated_at_utc
@@ -247,9 +247,12 @@ class SyntheticFixtureRecallConnector:
         for rec in self._records:
             if rec.record_id in exclude_record_ids:
                 continue
-            if rec.tenant_scope != ctx.tenant_scope:
-                continue
-            if not ctx.can_view_classification(rec.access_classification):
+            if not ctx.can_access_record(
+                tenant_scope=rec.tenant_scope,
+                access_classification=rec.access_classification,
+                idea_uid=rec.idea_uid,
+                investigation_uid=rec.investigation_uid,
+            ):
                 continue
             permitted.append(rec)
         return permitted

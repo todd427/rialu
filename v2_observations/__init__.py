@@ -72,7 +72,9 @@ from v2_observations.telemetry import (
     TeasFixtureSample,
     evaluate_machine_telemetry,
     load_reservations_from_db,
+    load_telemetry_samples_from_db,
     parse_teas_fixture_sample,
+    record_telemetry_sample,
 )
 
 __all__ = [
@@ -128,8 +130,10 @@ __all__ = [
     "evaluate_attribution",
     "evaluate_machine_telemetry",
     "load_reservations_from_db",
+    "load_telemetry_samples_from_db",
     "opaque_ref",
     "parse_teas_fixture_sample",
+    "record_telemetry_sample",
     "redact_boundary_payload",
     "render_demo_html",
     "sanitize_safe_label",

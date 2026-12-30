@@ -67,8 +67,10 @@ def search_scoped_records(
     matches: list[dict[str, Any]] = []
 
     # 1. Permitted ideas
+    permitted_ideas = list_ideas(conn, ctx, state=state if state else None, tag=norm_tag)
+    all_permitted_ideas = list_ideas(conn, ctx)
     if "idea" in allowed_types:
-        for idea in list_ideas(conn, ctx, state=state if state else None, tag=norm_tag):
+        for idea in permitted_ideas:
             haystack = " ".join([
                 idea["title"],
                 idea["idea_sentence"],
@@ -90,6 +92,7 @@ def search_scoped_records(
 
     # 2. Permitted investigations
     permitted_invs = list_investigations(conn, ctx, state=state if state else None, tag=norm_tag)
+    all_permitted_invs = list_investigations(conn, ctx)
     if "investigation" in allowed_types:
         for inv in permitted_invs:
             haystack = " ".join([
@@ -113,16 +116,17 @@ def search_scoped_records(
                 "updated_at_utc": inv["updated_at_utc"],
             })
 
-    # 3. Permitted contributions (restricted notes & restricted citations already stripped by list_contributions)
+    # 3. Permitted contributions (restricted notes, restricted parents, & restricted citations stripped)
     if "contribution" in allowed_types:
+        inv_tags_by_uid = {i["investigation_uid"]: set(i["tags"]) for i in all_permitted_invs}
+        idea_tags_by_uid = {i["idea_uid"]: set(i["tags"]) for i in all_permitted_ideas}
         for c in list_contributions(conn, ctx, include_superseded=True):
             if norm_tag is not None:
-                # Filter by parent tags if tag filter supplied
                 parent_tags: set[str] = set()
-                if c["investigation_uid"]:
-                    inv_match = next((i for i in permitted_invs if i["investigation_uid"] == c["investigation_uid"]), None)
-                    if inv_match:
-                        parent_tags.update(inv_match["tags"])
+                if c["investigation_uid"] and c["investigation_uid"] in inv_tags_by_uid:
+                    parent_tags.update(inv_tags_by_uid[c["investigation_uid"]])
+                if c["idea_uid"] and c["idea_uid"] in idea_tags_by_uid:
+                    parent_tags.update(idea_tags_by_uid[c["idea_uid"]])
                 if norm_tag not in parent_tags:
                     continue
             citation_text = " ".join(
@@ -153,11 +157,26 @@ def search_scoped_records(
                 "updated_at_utc": c["recorded_at_utc"],
             })
 
-    # 4. Permitted decision proposals
+    # 4. Permitted decision proposals (both investigation-level and idea-level, deduplicated by revision_uid)
     if "decision_proposal" in allowed_types:
-        for inv in list_investigations(conn, ctx):
-            for prop in list_decision_proposals(conn, ctx, investigation_uid=inv["investigation_uid"]):
-                if norm_tag is not None and norm_tag not in (set(prop["defer_tags"]) | set(inv["tags"])):
+        seen_prop_uids: set[str] = set()
+        proposal_sources: list[tuple[list[dict[str, Any]], set[str]]] = []
+        for inv in all_permitted_invs:
+            proposal_sources.append((
+                list_decision_proposals(conn, ctx, investigation_uid=inv["investigation_uid"]),
+                set(inv["tags"]),
+            ))
+        for idea in all_permitted_ideas:
+            proposal_sources.append((
+                list_decision_proposals(conn, ctx, idea_uid=idea["idea_uid"]),
+                set(idea["tags"]),
+            ))
+        for prop_list, parent_tags in proposal_sources:
+            for prop in prop_list:
+                if prop["revision_uid"] in seen_prop_uids:
+                    continue
+                seen_prop_uids.add(prop["revision_uid"])
+                if norm_tag is not None and norm_tag not in (set(prop["defer_tags"]) | parent_tags):
                     continue
                 haystack = " ".join([
                     prop["choice"] or "",

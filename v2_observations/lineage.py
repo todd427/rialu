@@ -10,10 +10,12 @@ and zero control execution.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import copy
+import json
 import sqlite3
 from typing import Any, Optional
 
-from slugs import normalize_utc, parse_utc
+from slugs import atomic_write_savepoint, normalize_utc, parse_utc
 from v2_observations.adapters import (
     AdapterObservationBatch,
     AdapterRegistry,
@@ -265,6 +267,337 @@ class ObservationLedger:
         self._seen_events: dict[tuple[str, str], str] = {}
         self._handovers: dict[str, HandoverCheckpoint] = {}
 
+    @classmethod
+    def from_db(
+        cls,
+        conn: sqlite3.Connection,
+        registry: AdapterRegistry,
+        *,
+        stale_after_seconds: float = 120.0,
+    ) -> ObservationLedger:
+        """Reconstruct durable handover checkpoints and observation state from SQLite.
+
+        Honest restart invariant: persisted `v2_sessions` or `v2_machines` rows that
+        have NO durable heartbeat proof are reconstructed strictly with
+        `observed_liveness="unknown"` and `activity_state="unknown"` (never fabricated).
+        """
+        ledger = cls(registry, stale_after_seconds=stale_after_seconds)
+        ledger.load_from_db(conn)
+        return ledger
+
+    def load_from_db(self, conn: sqlite3.Connection) -> dict[str, Any]:
+        """Load persisted handovers, durable heartbeat checkpoints, and unproved persisted rows."""
+        self._machines = {}
+        self._sessions = {}
+        self._latest_batch_ts = {}
+        self._seen_events = {}
+        self._handovers = {}
+
+        # 1. Reconstruct handover checkpoints
+        h_rows = conn.execute(
+            """
+            SELECT payload_json FROM v2_events
+            WHERE event_type = 'handover.checkpoint_created'
+            ORDER BY rowid ASC
+            """
+        ).fetchall()
+        for r in h_rows:
+            d = json.loads(r["payload_json"])
+            cp = HandoverCheckpoint(
+                handover_uid=str(d["handover_uid"]),
+                brief_revision_uid=str(d["brief_revision_uid"]),
+                project_uid=str(d["project_uid"]),
+                run_uid=str(d["run_uid"]),
+                attempt_uid=str(d["attempt_uid"]),
+                from_session_uid=str(d["from_session_uid"]),
+                from_adapter_id=str(d["from_adapter_id"]),
+                target_adapter_id=str(d["target_adapter_id"]),
+                checkpoint_summary=str(d["checkpoint_summary"]),
+                outstanding_gates=tuple(str(g) for g in (d.get("outstanding_gates") or [])),
+                permitted_changes=tuple(str(p) for p in (d.get("permitted_changes") or [])),
+                preserved_evidence_refs=tuple(dict(x) for x in (d.get("preserved_evidence_refs") or []) if isinstance(x, dict)),
+                uncertainty_notes=tuple(str(n) for n in (d.get("uncertainty_notes") or [])),
+                model_turn_ended=bool(d.get("model_turn_ended", False)),
+                execution_state=str(d.get("execution_state") or "unknown"),
+                scientific_verdict=str(d.get("scientific_verdict") or "pending"),
+                created_at_utc=str(d["created_at_utc"]),
+                actor_id=str(d.get("actor_id") or "unknown"),
+                redacted_fields=tuple(str(x) for x in (d.get("redacted_fields") or [])),
+            )
+            self._handovers[cp.handover_uid] = cp
+
+        # 2. Reconstruct machines & sessions from durable redacted observation.heartbeat events
+        hb_rows = conn.execute(
+            """
+            SELECT producer, source_event_id, entity_uid, occurred_at_utc, ingested_at_utc, payload_json, payload_sha256
+            FROM v2_events
+            WHERE event_type = 'observation.heartbeat'
+            ORDER BY rowid ASC
+            """
+        ).fetchall()
+        for r in hb_rows:
+            self._seen_events[(str(r["producer"]), str(r["source_event_id"]))] = str(r["payload_sha256"])
+            p = json.loads(r["payload_json"])
+            m_uid = str(r["entity_uid"])
+            m_alias = str(p.get("machine_alias") or m_uid)
+            boot_id = str(p.get("host_boot_id") or "boot-unknown")
+            obs_utc = str(p.get("observed_at_utc") or r["occurred_at_utc"])
+            ing_utc = str(r["ingested_at_utc"])
+            cov = str(p.get("coverage_status") or "unknown")
+            adapter_id = str(p.get("adapter_id") or "unknown")
+
+            machine = self._machines.get(m_uid)
+            obs_dt = parse_utc(obs_utc)
+            if machine is None:
+                self._machines[m_uid] = TrackedMachineState(
+                    machine_uid=m_uid,
+                    machine_alias=m_alias,
+                    host_boot_id=boot_id,
+                    observed_liveness="alive" if cov in {"complete", "partial"} else "unknown",
+                    last_observed_at_utc=obs_utc,
+                    last_ingested_at_utc=ing_utc,
+                    last_source=str(p.get("source") or r["producer"]),
+                    coverage_status=cov,
+                    boot_history=[boot_id],
+                    stale_after_seconds=self.stale_after_seconds,
+                )
+            else:
+                prev_dt = parse_utc(machine.last_observed_at_utc) if machine.last_observed_at_utc else None
+                if obs_dt is not None and (prev_dt is None or obs_dt >= prev_dt):
+                    if boot_id not in machine.boot_history:
+                        machine.boot_history.append(boot_id)
+                    if boot_id != machine.host_boot_id:
+                        machine.reconnect_count += 1
+                        for sess in self._sessions.values():
+                            if (
+                                sess.process_identity.machine_uid == m_uid
+                                and sess.process_identity.host_boot_id != boot_id
+                                and sess.observed_liveness not in {"exited", "lost"}
+                            ):
+                                sess.observed_liveness = "exited"
+                                sess.activity_state = "exited"
+                                sess.absent_since_utc = obs_utc
+                    machine.machine_alias = m_alias
+                    machine.host_boot_id = boot_id
+                    machine.last_observed_at_utc = obs_utc
+                    machine.last_ingested_at_utc = ing_utc
+                    machine.coverage_status = cov
+                    machine.observed_liveness = "alive" if cov in {"complete", "partial"} else "unknown"
+
+            scope_key = (m_uid, adapter_id)
+            latest_ts = self._latest_batch_ts.get(scope_key)
+            if latest_ts is not None and obs_dt is not None:
+                latest_dt = parse_utc(latest_ts)
+                if latest_dt is not None and obs_dt < latest_dt:
+                    continue
+            self._latest_batch_ts[scope_key] = obs_utc
+
+            seen_gens: set[str] = set()
+            for s_raw in p.get("session_snapshots") or []:
+                if not isinstance(s_raw, dict):
+                    continue
+                pi_raw = s_raw.get("process_identity") or {}
+                proc_id = ProcessGenerationIdentity(
+                    machine_uid=str(pi_raw.get("machine_uid") or m_uid),
+                    machine_alias=str(pi_raw.get("machine_alias") or m_alias),
+                    host_boot_id=str(pi_raw.get("host_boot_id") or boot_id),
+                    pid=int(pi_raw.get("pid") or 0),
+                    process_start_time_utc=str(pi_raw.get("process_start_time_utc") or obs_utc),
+                )
+                ik = str(s_raw.get("identity_key") or proc_id.process_generation)
+                seen_gens.add(ik)
+                attr_raw = s_raw.get("attribution") or {}
+                attr = AttributionRecord(
+                    project_uid=attr_raw.get("project_uid"),
+                    run_uid=attr_raw.get("run_uid"),
+                    attempt_uid=attr_raw.get("attempt_uid"),
+                    session_uid=attr_raw.get("session_uid"),
+                    launcher_ref=attr_raw.get("launcher_ref"),
+                    confidence=str(attr_raw.get("confidence") or "unknown"),
+                    evidence_basis=tuple(str(x) for x in (attr_raw.get("evidence_basis") or ())),
+                    uncertainty_notes=tuple(str(x) for x in (attr_raw.get("uncertainty_notes") or ())),
+                )
+                rp_raw = s_raw.get("repo_provenance")
+                rp = (
+                    RepoProvenance(
+                        repository_full_name=rp_raw.get("repository_full_name"),
+                        revision_sha=rp_raw.get("revision_sha"),
+                        branch_name=rp_raw.get("branch_name"),
+                        worktree_uid=rp_raw.get("worktree_uid"),
+                        worktree_label=rp_raw.get("worktree_label"),
+                        verified=bool(rp_raw.get("verified", False)),
+                        provenance_source=str(rp_raw.get("provenance_source") or "unverified"),
+                        uncertainty_reason=rp_raw.get("uncertainty_reason"),
+                    )
+                    if isinstance(rp_raw, dict)
+                    else None
+                )
+                prog_raw = s_raw.get("progress") or {}
+                prog = ProgressMetric(
+                    status=str(prog_raw.get("status") or "unknown"),
+                    numerator=prog_raw.get("numerator"),
+                    denominator=prog_raw.get("denominator"),
+                    unit=prog_raw.get("unit"),
+                    is_estimate=bool(prog_raw.get("is_estimate", False)),
+                    estimate_source=prog_raw.get("estimate_source"),
+                    observed_at_utc=prog_raw.get("observed_at_utc"),
+                    checkpoint_id=prog_raw.get("checkpoint_id"),
+                )
+                existing_s = self._sessions.get(ik)
+                first_obs = existing_s.first_observed_at_utc if existing_s else obs_utc
+                hb_count = (existing_s.heartbeat_count + 1) if existing_s else 1
+                self._sessions[ik] = TrackedSessionState(
+                    identity_key=ik,
+                    session_uid=s_raw.get("session_uid"),
+                    adapter_id=str(s_raw.get("adapter_id") or adapter_id),
+                    adapter_version=s_raw.get("adapter_version"),
+                    version_status=str(s_raw.get("version_status") or "unknown_degraded"),
+                    qualification_scope=str(s_raw.get("qualification_scope") or "fixture_validated"),
+                    session_mode=str(s_raw.get("session_mode") or "managed"),
+                    terminal_name=str(s_raw.get("terminal_name") or f"term-{ik[:8]}"),
+                    process_identity=proc_id,
+                    attribution=attr,
+                    repo_provenance=rp,
+                    observed_liveness=str(s_raw.get("observed_liveness") or "unknown"),
+                    activity_state=str(s_raw.get("activity_state") or "unknown"),
+                    waiting_for_input=s_raw.get("waiting_for_input"),
+                    wait_reason=s_raw.get("wait_reason"),
+                    terminal_activity_at_utc=s_raw.get("terminal_activity_at_utc"),
+                    progress=prog,
+                    execution_state=str(s_raw.get("execution_state") or "unknown"),
+                    scientific_verdict=str(s_raw.get("scientific_verdict") or "pending"),
+                    model_turn_ended=bool(s_raw.get("model_turn_ended", False)),
+                    first_observed_at_utc=first_obs,
+                    last_observed_at_utc=obs_utc,
+                    last_ingested_at_utc=ing_utc,
+                    last_source=str(s_raw.get("last_source") or r["producer"]),
+                    coverage_status=str(s_raw.get("coverage_status") or cov),
+                    safe_summary=str(s_raw.get("safe_summary") or "reconstructed-session"),
+                    detached=bool(s_raw.get("detached", False)),
+                    stale_after_seconds=self.stale_after_seconds,
+                    uncertainty_notes=[str(u) for u in (s_raw.get("uncertainty_notes") or [])],
+                    heartbeat_count=hb_count,
+                )
+
+            if cov == "complete" and "session_snapshots" in p:
+                for ik, sess in self._sessions.items():
+                    if (
+                        sess.process_identity.machine_uid == m_uid
+                        and sess.process_identity.host_boot_id == boot_id
+                        and sess.adapter_id == adapter_id
+                        and ik not in seen_gens
+                        and sess.observed_liveness not in {"exited", "lost"}
+                    ):
+                        sess.observed_liveness = "exited"
+                        sess.activity_state = "exited"
+                        sess.absent_since_utc = obs_utc
+                        sess.last_observed_at_utc = obs_utc
+
+        # 3. Audit persisted v2_machines / v2_sessions lacking durable heartbeat proof -> explicitly mark UNKNOWN (never fabricate!)
+        m_rows = conn.execute(
+            "SELECT machine_uid, machine_name, host_boot_id FROM v2_machines ORDER BY machine_uid ASC"
+        ).fetchall()
+        machine_alias_map: dict[str, str] = {}
+        for mr in m_rows:
+            muid = str(mr["machine_uid"])
+            malias = str(mr["machine_name"] or muid)
+            machine_alias_map[muid] = malias
+            if muid not in self._machines:
+                self._machines[muid] = TrackedMachineState(
+                    machine_uid=muid,
+                    machine_alias=malias,
+                    host_boot_id=str(mr["host_boot_id"] or "boot-unknown"),
+                    observed_liveness="unknown",
+                    last_observed_at_utc=None,
+                    last_ingested_at_utc=None,
+                    last_source="v2_machines_persisted_unproved",
+                    coverage_status="unknown",
+                    boot_history=[str(mr["host_boot_id"] or "boot-unknown")],
+                    stale_after_seconds=self.stale_after_seconds,
+                )
+
+        s_rows = conn.execute(
+            """
+            SELECT session_uid, project_uid, run_uid, attempt_uid, machine_uid,
+                   agent_kind, host_boot_id, process_generation, started_at_utc
+            FROM v2_sessions
+            ORDER BY started_at_utc ASC, session_uid ASC
+            """
+        ).fetchall()
+        for sr in s_rows:
+            pgen = str(sr["process_generation"] or "")
+            if not pgen or pgen in self._sessions:
+                continue
+            muid = str(sr["machine_uid"] or "mch_unknown")
+            malias = machine_alias_map.get(muid, muid)
+            started_utc = str(sr["started_at_utc"])
+            proc_id = ProcessGenerationIdentity(
+                machine_uid=muid,
+                machine_alias=malias,
+                host_boot_id=str(sr["host_boot_id"] or "boot-unknown"),
+                pid=0,
+                process_start_time_utc=started_utc,
+            )
+            # Preserve exact stored process_generation when reconstructed from v2_sessions
+            class _PersistedProcessIdentity(ProcessGenerationIdentity):
+                @property
+                def process_generation(self) -> str:
+                    return pgen
+
+            persisted_pid = _PersistedProcessIdentity(
+                machine_uid=proc_id.machine_uid,
+                machine_alias=proc_id.machine_alias,
+                host_boot_id=proc_id.host_boot_id,
+                pid=0,
+                process_start_time_utc=started_utc,
+            )
+            self._sessions[pgen] = TrackedSessionState(
+                identity_key=pgen,
+                session_uid=str(sr["session_uid"]),
+                adapter_id=str(sr["agent_kind"] or "unknown"),
+                adapter_version=None,
+                version_status="unknown_degraded",
+                qualification_scope="fixture_validated",
+                session_mode="managed",
+                terminal_name=f"persisted-{str(sr['session_uid'])[:10]}",
+                process_identity=persisted_pid,
+                attribution=AttributionRecord(
+                    project_uid=sr["project_uid"],
+                    run_uid=sr["run_uid"],
+                    attempt_uid=sr["attempt_uid"],
+                    session_uid=str(sr["session_uid"]),
+                    confidence="verified" if sr["run_uid"] else "unknown",
+                    evidence_basis=("v2_session_record",) if sr["run_uid"] else (),
+                ),
+                repo_provenance=None,
+                observed_liveness="unknown",
+                activity_state="unknown",
+                waiting_for_input=None,
+                wait_reason=None,
+                terminal_activity_at_utc=None,
+                progress=ProgressMetric(status="unknown"),
+                execution_state="unknown",
+                scientific_verdict="pending",
+                model_turn_ended=False,
+                first_observed_at_utc=started_utc,
+                last_observed_at_utc=started_utc,
+                last_ingested_at_utc=started_utc,
+                last_source="v2_sessions_persisted_unproved",
+                coverage_status="unknown",
+                safe_summary="Persisted session without post-restart heartbeat proof (state unknown)",
+                stale_after_seconds=self.stale_after_seconds,
+                uncertainty_notes=[
+                    "Reconstructed from persisted v2_sessions row after restart without durable heartbeat proof; live activity is unknown (not fabricated)."
+                ],
+                heartbeat_count=0,
+            )
+
+        return {
+            "handovers_reconstructed": len(self._handovers),
+            "machines_reconstructed": len(self._machines),
+            "sessions_reconstructed": len(self._sessions),
+        }
+
     def _dedupe_or_record_event(
         self,
         *,
@@ -335,6 +668,42 @@ class ObservationLedger:
         )
         ing_utc = normalize_utc(ingested_at_utc) or batch.observed_at_utc
 
+        raw_sessions_for_persist = snapshot.get("sessions") if isinstance(snapshot.get("sessions"), list) else []
+        durable_session_snapshots: list[dict[str, Any]] = []
+        for idx, obs in enumerate(batch.observations):
+            raw_rec = (
+                raw_sessions_for_persist[idx]
+                if idx < len(raw_sessions_for_persist) and isinstance(raw_sessions_for_persist[idx], dict)
+                else {}
+            )
+            durable_session_snapshots.append({
+                "identity_key": obs.process_identity.process_generation,
+                "session_uid": obs.attribution.session_uid,
+                "adapter_id": obs.adapter_id,
+                "adapter_version": obs.adapter_version,
+                "version_status": obs.version_status,
+                "qualification_scope": obs.qualification_scope,
+                "session_mode": obs.session_mode,
+                "terminal_name": obs.terminal_name,
+                "process_identity": obs.process_identity.to_dict(),
+                "attribution": obs.attribution.to_dict(),
+                "repo_provenance": obs.repo_provenance.to_dict() if obs.repo_provenance else None,
+                "observed_liveness": obs.observed_liveness,
+                "activity_state": obs.activity_state,
+                "waiting_for_input": obs.waiting_for_input,
+                "wait_reason": obs.wait_reason,
+                "terminal_activity_at_utc": obs.terminal_activity_at_utc,
+                "progress": obs.progress.to_dict(),
+                "execution_state": obs.execution_state,
+                "scientific_verdict": obs.scientific_verdict,
+                "model_turn_ended": obs.model_turn_ended,
+                "coverage_status": obs.coverage_status,
+                "safe_summary": obs.safe_summary,
+                "detached": bool(raw_rec.get("detached", False)),
+                "uncertainty_notes": list(obs.uncertainty_notes),
+                "last_source": obs.source,
+            })
+
         deduped, evt = self._dedupe_or_record_event(
             conn=conn,
             producer=producer,
@@ -357,6 +726,7 @@ class ObservationLedger:
                 "session_generations": [
                     o.process_identity.process_generation for o in batch.observations
                 ],
+                "session_snapshots": durable_session_snapshots,
             },
             occurred_at_utc=batch.observed_at_utc,
             ingested_at_utc=ing_utc,
@@ -765,23 +1135,23 @@ class ObservationLedger:
             actor_id=actor_id,
             redacted_fields=tuple(redacted_paths),
         )
-        self._handovers[handover_uid] = cp
-
         if conn is not None:
-            record_event(
-                conn,
-                source_event_id=f"handover:{handover_uid}",
-                producer="v2_observations.handover",
-                entity_type="run",
-                entity_uid=run_uid,
-                event_type="handover.checkpoint_created",
-                actor_id=actor_id,
-                actor_role="operator",
-                payload=cp.to_dict(),
-                occurred_at_utc=created_norm,
-                ingested_at_utc=created_norm,
-                outbox_topic="handover.checkpoint_created",
-            )
+            with atomic_write_savepoint(conn, "sp_handover_cp"):
+                record_event(
+                    conn,
+                    source_event_id=f"handover:{handover_uid}",
+                    producer="v2_observations.handover",
+                    entity_type="run",
+                    entity_uid=run_uid,
+                    event_type="handover.checkpoint_created",
+                    actor_id=actor_id,
+                    actor_role="operator",
+                    payload=cp.to_dict(),
+                    occurred_at_utc=created_norm,
+                    ingested_at_utc=created_norm,
+                    outbox_topic="handover.checkpoint_created",
+                )
+        self._handovers[handover_uid] = cp
         return cp
 
     def continue_from_handover(

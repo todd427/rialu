@@ -14,6 +14,7 @@ Strict Wave 7 guardrails:
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+import json
 import math
 import sqlite3
 from typing import Any, Optional
@@ -25,6 +26,7 @@ from v2_observations.contracts import (
     redact_boundary_payload,
     sanitize_safe_label,
 )
+from v2_records.repository import record_event
 
 TEAS_SCHEMA_VERSION = "1.0"
 
@@ -289,17 +291,63 @@ def load_reservations_from_db(conn: sqlite3.Connection, machine_uid: str) -> lis
     return out
 
 
+def record_telemetry_sample(
+    conn: sqlite3.Connection,
+    sample: TeasFixtureSample | dict[str, Any],
+    *,
+    source_event_id: str,
+    producer: str = "v2_observations.telemetry",
+) -> dict[str, Any]:
+    """Persist a redacted Teas-compatible fixture sample in `v2_events` (zero new shared tables)."""
+    parsed = sample if isinstance(sample, TeasFixtureSample) else parse_teas_fixture_sample(sample)
+    payload, _ = redact_boundary_payload(parsed.to_dict())
+    return record_event(
+        conn,
+        source_event_id=source_event_id,
+        producer=producer,
+        entity_type="machine",
+        entity_uid=parsed.machine_uid,
+        event_type="telemetry.teas_sample",
+        actor_id=producer,
+        actor_role="worker",
+        payload=payload,
+        occurred_at_utc=parsed.observed_at_utc,
+        ingested_at_utc=parsed.observed_at_utc,
+        outbox_topic=None,
+    )
+
+
+def load_telemetry_samples_from_db(
+    conn: sqlite3.Connection,
+    machine_uid: str,
+    *,
+    limit: int = 10,
+) -> list[TeasFixtureSample]:
+    """Load bounded recent persisted Teas samples for a machine across restarts."""
+    rows = conn.execute(
+        """
+        SELECT payload_json FROM v2_events
+        WHERE entity_type = 'machine' AND entity_uid = ? AND event_type = 'telemetry.teas_sample'
+        ORDER BY occurred_at_utc DESC, rowid DESC
+        LIMIT ?
+        """,
+        (machine_uid, int(limit)),
+    ).fetchall()
+    samples = [parse_teas_fixture_sample(json.loads(r["payload_json"])) for r in reversed(rows)]
+    return samples
+
+
 def _compute_counter_delta(
     prev_val: Optional[int],
     curr_val: Optional[int],
     *,
     same_boot: bool,
 ) -> tuple[Optional[int], bool, Optional[str]]:
-    """Compute monotonic throttle counter delta, explicitly flagging counter resets."""
+    """Compute monotonic throttle counter delta, explicitly flagging counter resets or missing prior baseline."""
     if curr_val is None:
         return None, False, "Counter sample missing."
     if prev_val is None:
-        return None, False, None
+        return None, False, "No prior baseline sample in store/memory; throttle delta is unknown."
     if not same_boot:
         return None, True, "Host boot_id changed; counter reset detected, delta unavailable."
     if curr_val < prev_val:

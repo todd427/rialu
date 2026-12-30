@@ -109,6 +109,10 @@ def _resolve_subject(
 ) -> tuple[str, str, dict[str, Any]]:
     if investigation_uid is not None:
         inv = get_investigation(conn, ctx, investigation_uid)
+        if idea_uid is not None and inv["idea_uid"] != idea_uid:
+            raise IdeasValidationError(
+                "Provided idea_uid does not match investigation's linked idea_uid."
+            )
         return "investigation", inv["investigation_uid"], inv
     if idea_uid is not None:
         idea = get_idea(conn, ctx, idea_uid)
