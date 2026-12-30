@@ -293,7 +293,18 @@ def test_g1_revoked_approval_between_stages_and_expiry_and_claim_mismatch():
         request_id="req-rev-between",
     ).allowed
 
-    # Worker recheck denies start with zero side effects
+    # R2 (SEC-R1-08): Before revocation epoch propagates to worker, stale epoch fails closed
+    denied_stale_epoch = ev.execute_on_worker(
+        worker_principal=p["worker_alpha"],
+        worker_alias="worker-alpha",
+        grant=grant,
+        proposal=proposal,
+    )
+    assert not denied_stale_epoch.allowed and denied_stale_epoch.reason_code == "WORKER_REVOCATION_EPOCH_STALE"
+    assert ev.store.workers["worker-alpha"].execution_side_effects == 0
+
+    # After revocation propagates to worker, worker recheck denies start with GRANT_DEVICE_REVOKED
+    assert ev.propagate_revocation("worker-alpha")["confirmed"] is True
     denied = ev.execute_on_worker(
         worker_principal=p["worker_alpha"],
         worker_alias="worker-alpha",

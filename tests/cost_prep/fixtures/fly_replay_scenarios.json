@@ -1,0 +1,354 @@
+{
+  "fixture_id": "COST-PREP-FLY-REPLAY-V1",
+  "schema_version": "1.0.0",
+  "frozen_date": "2026-12-30",
+  "synthetic_notice": "100% synthetic Fly.io and Railway API replay payloads. Zero live credentials or real infrastructure.",
+  "scenarios": {
+    "SCEN-01-SUSPENDED-VOLUME": {
+      "defect_id": "DEF-COST-01",
+      "description": "Suspended and dead apps with attached persistent volumes and dedicated IPv4.",
+      "graphql_apps": [
+        {"name": "synth-archive", "status": "suspended"},
+        {"name": "synth-legacy", "status": "dead"}
+      ],
+      "machines_by_app": {
+        "synth-archive": [],
+        "synth-legacy": []
+      },
+      "volumes_by_app": {
+        "synth-archive": [
+          {"id": "vol_synth_01", "name": "archive_data", "size_gb": 50, "region": "iad", "state": "created"}
+        ],
+        "synth-legacy": [
+          {"id": "vol_synth_02", "name": "legacy_orphan", "size_gb": 20, "region": "iad", "state": "created"}
+        ]
+      },
+      "dedicated_ips_by_app": {
+        "synth-archive": [{"id": "ip_synth_01", "type": "v4", "monthly_usd": 2.00}],
+        "synth-legacy": []
+      },
+      "expected_baseline_buggy": {
+        "synth-archive": {"cost_gbp": 0.0, "volumes_endpoint_called": false},
+        "synth-legacy": {"cost_gbp": 0.0, "volumes_endpoint_called": false}
+      },
+      "expected_desired": {
+        "synth-archive_min_volume_usd": 7.50,
+        "synth-archive_with_ipv4_usd": 9.50,
+        "synth-legacy_min_volume_usd": 3.00,
+        "volumes_endpoint_called": true
+      }
+    },
+    "SCEN-02-RUNTIME-STATES": {
+      "defect_id": "DEF-COST-02",
+      "description": "Active app with one started shared machine, one stopped performance machine, and one 20%-runtime scale-to-zero machine.",
+      "graphql_apps": [
+        {"name": "synth-worker", "status": "deployed"}
+      ],
+      "machines_by_app": {
+        "synth-worker": [
+          {
+            "id": "mach_started_shared",
+            "state": "started",
+            "region": "iad",
+            "observed_uptime_fraction": 1.0,
+            "config": {"guest": {"cpu_kind": "shared", "cpus": 1, "memory_mb": 256}}
+          },
+          {
+            "id": "mach_stopped_perf",
+            "state": "stopped",
+            "region": "iad",
+            "observed_uptime_fraction": 0.0,
+            "config": {"guest": {"cpu_kind": "performance", "cpus": 2, "memory_mb": 4096}}
+          },
+          {
+            "id": "mach_partial_shared",
+            "state": "started",
+            "region": "iad",
+            "observed_uptime_fraction": 0.2,
+            "config": {"guest": {"cpu_kind": "shared", "cpus": 2, "memory_mb": 512}}
+          }
+        ]
+      },
+      "volumes_by_app": {
+        "synth-worker": []
+      },
+      "expected_baseline_buggy": {
+        "full_month_usd_all_three": 102.54,
+        "cost_gbp_written": 94.34,
+        "stopped_machine_overcharge_usd": 94.80
+      },
+      "expected_desired": {
+        "started_shared_usd": 2.58,
+        "stopped_perf_compute_usd": 0.00,
+        "partial_shared_20pct_usd": 1.032,
+        "max_runtime_adjusted_usd": 3.62
+      }
+    },
+    "SCEN-03-REGIONAL-DATED-FX": {
+      "defect_id": "DEF-COST-03",
+      "description": "Identical machine specs in iad vs gru regions evaluated with stale March 2026 hardcoded pricing and 0.92 FX vs dated 0.85 FX.",
+      "graphql_apps": [
+        {"name": "synth-iad", "status": "deployed"},
+        {"name": "synth-gru", "status": "deployed"}
+      ],
+      "machines_by_app": {
+        "synth-iad": [
+          {
+            "id": "mach_iad_01",
+            "state": "started",
+            "region": "iad",
+            "config": {"guest": {"cpu_kind": "performance", "cpus": 1, "memory_mb": 2048}}
+          }
+        ],
+        "synth-gru": [
+          {
+            "id": "mach_gru_01",
+            "state": "started",
+            "region": "gru",
+            "config": {"guest": {"cpu_kind": "performance", "cpus": 1, "memory_mb": 2048}}
+          }
+        ]
+      },
+      "volumes_by_app": {
+        "synth-iad": [],
+        "synth-gru": []
+      },
+      "reference_dated_fx": {
+        "rate_date": "2026-12-30",
+        "usd_to_eur": 0.85,
+        "hardcoded_poller_fx": 0.92,
+        "gru_synthetic_regional_multiplier": 1.25
+      },
+      "expected_baseline_buggy": {
+        "iad_usd": 47.40,
+        "gru_usd": 47.40,
+        "iad_cost_gbp_written": 43.61,
+        "gru_cost_gbp_written": 43.61,
+        "regions_indistinguishable": true
+      }
+    },
+    "SCEN-04-LEGACY-GBP-EUR": {
+      "defect_id": "DEF-COST-04",
+      "description": "Seeded genuine GBP annual domain entry summed raw with Fly EUR-converted monthly estimate in budget.cost_gbp and reported as *_eur.",
+      "seeded_gbp_domain": {
+        "platform": "domains",
+        "service_name": "synth-alpha.example",
+        "cost_gbp": 5.09,
+        "period": "annual",
+        "notes": "GBP annual renewal (true EUR at 1.18 = 6.01 EUR/yr = 0.50 EUR/mo)"
+      },
+      "graphql_apps": [
+        {"name": "synth-fly-eur", "status": "deployed"}
+      ],
+      "machines_by_app": {
+        "synth-fly-eur": [
+          {
+            "id": "mach_eur_01",
+            "state": "started",
+            "region": "iad",
+            "config": {"guest": {"cpu_kind": "shared", "cpus": 1, "memory_mb": 256}}
+          }
+        ]
+      },
+      "volumes_by_app": {
+        "synth-fly-eur": []
+      },
+      "expected_baseline_buggy": {
+        "fly_eur_stored_in_cost_gbp": 2.37,
+        "mixed_raw_monthly_platform_eur": 2.79,
+        "true_eur_at_1_18_gbp_eur": 2.87
+      }
+    },
+    "SCEN-05-HISTORY-OVERWRITE": {
+      "defect_id": "DEF-COST-05",
+      "description": "Sequential polls overwrite budget row in place, erasing poll 1 estimate and silently reactivating an inactive row.",
+      "poll_t1": {
+        "graphql_apps": [
+          {"name": "synth-scaling", "status": "deployed"},
+          {"name": "synth-deactivated", "status": "deployed"}
+        ],
+        "machines_by_app": {
+          "synth-scaling": [
+            {"id": "m1", "state": "started", "region": "iad", "config": {"guest": {"cpu_kind": "shared", "cpus": 1, "memory_mb": 256}}}
+          ],
+          "synth-deactivated": [
+            {"id": "m2", "state": "started", "region": "iad", "config": {"guest": {"cpu_kind": "shared", "cpus": 1, "memory_mb": 256}}}
+          ]
+        },
+        "volumes_by_app": {
+          "synth-scaling": [],
+          "synth-deactivated": []
+        }
+      },
+      "poll_t2": {
+        "graphql_apps": [
+          {"name": "synth-scaling", "status": "deployed"},
+          {"name": "synth-deactivated", "status": "deployed"}
+        ],
+        "machines_by_app": {
+          "synth-scaling": [
+            {"id": "m1", "state": "started", "region": "iad", "config": {"guest": {"cpu_kind": "performance", "cpus": 2, "memory_mb": 4096}}},
+            {"id": "m3", "state": "started", "region": "iad", "config": {"guest": {"cpu_kind": "performance", "cpus": 2, "memory_mb": 4096}}}
+          ],
+          "synth-deactivated": [
+            {"id": "m2", "state": "started", "region": "iad", "config": {"guest": {"cpu_kind": "shared", "cpus": 1, "memory_mb": 256}}}
+          ]
+        },
+        "volumes_by_app": {
+          "synth-scaling": [],
+          "synth-deactivated": []
+        }
+      },
+      "expected_baseline_buggy": {
+        "poll_t1_cost_gbp": 2.37,
+        "poll_t2_cost_gbp": 174.43,
+        "row_count_after_t2": 1,
+        "deactivated_row_forced_active": 1
+      }
+    },
+    "SCEN-06-INCOMPLETE-POLLS": {
+      "defect_id": "DEF-COST-06",
+      "description": "Failed machine poll leaves stale estimate silently; failed volume poll silently overwrites with compute-only partial total.",
+      "initial_complete_poll": {
+        "graphql_apps": [
+          {"name": "synth-stale-api", "status": "deployed"},
+          {"name": "synth-vol-drop", "status": "deployed"}
+        ],
+        "machines_by_app": {
+          "synth-stale-api": [
+            {"id": "ms1", "state": "started", "region": "iad", "config": {"guest": {"cpu_kind": "shared", "cpus": 2, "memory_mb": 512}}}
+          ],
+          "synth-vol-drop": [
+            {"id": "mv1", "state": "started", "region": "iad", "config": {"guest": {"cpu_kind": "shared", "cpus": 1, "memory_mb": 256}}}
+          ]
+        },
+        "volumes_by_app": {
+          "synth-stale-api": [],
+          "synth-vol-drop": [
+            {"id": "vol_100gb", "name": "pgdata", "size_gb": 100, "region": "iad", "state": "created"}
+          ]
+        }
+      },
+      "degraded_poll": {
+        "graphql_apps": [
+          {"name": "synth-stale-api", "status": "deployed"},
+          {"name": "synth-vol-drop", "status": "deployed"},
+          {"name": "synth-new-500", "status": "deployed"}
+        ],
+        "machines_status_by_app": {
+          "synth-stale-api": 500,
+          "synth-vol-drop": 200,
+          "synth-new-500": 500
+        },
+        "machines_by_app": {
+          "synth-vol-drop": [
+            {"id": "mv1", "state": "started", "region": "iad", "config": {"guest": {"cpu_kind": "shared", "cpus": 1, "memory_mb": 256}}}
+          ]
+        },
+        "volumes_status_by_app": {
+          "synth-vol-drop": 503
+        },
+        "volumes_by_app": {}
+      },
+      "expected_baseline_buggy": {
+        "initial_vol_drop_cost_gbp": 16.17,
+        "degraded_vol_drop_cost_gbp_dropped_volume": 2.37,
+        "initial_stale_api_cost_gbp": 4.75,
+        "degraded_stale_api_cost_gbp_unchanged": 4.75,
+        "new_500_row_present": false
+      }
+    },
+    "SCEN-DB-01-DEPLOY-HISTORY": {
+      "defect_id": "DEF-DB-01",
+      "description": "Sequential Fly.io and Railway deployment polls update deployments_cache while deploy_history remains at zero rows.",
+      "fly_poll_1": [
+        {
+          "name": "synth-api",
+          "status": "deployed",
+          "hostname": "synth-api.example.invalid",
+          "currentRelease": {
+            "createdAt": "2026-12-29T10:00:00Z",
+            "status": "complete",
+            "version": 12,
+            "description": "Deploy release v12"
+          }
+        }
+      ],
+      "fly_poll_2": [
+        {
+          "name": "synth-api",
+          "status": "deployed",
+          "hostname": "synth-api.example.invalid",
+          "currentRelease": {
+            "createdAt": "2026-12-30T11:00:00Z",
+            "status": "complete",
+            "version": 13,
+            "description": "Deploy release v13"
+          }
+        }
+      ],
+      "railway_poll_1": [
+        {
+          "node": {
+            "id": "proj-rw-1",
+            "name": "synth-rail-proj",
+            "services": {
+              "edges": [
+                {
+                  "node": {
+                    "id": "svc-rw-1",
+                    "name": "synth-rail-web",
+                    "deployments": {
+                      "edges": [
+                        {
+                          "node": {
+                            "id": "dep-rw-1",
+                            "status": "SUCCESS",
+                            "createdAt": "2026-12-29T12:00:00Z",
+                            "url": "https://synth-rail-web.example.invalid",
+                            "meta": {"commitHash": "abc11112222", "commitMessage": "Release R1"}
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "railway_poll_2": [
+        {
+          "node": {
+            "id": "proj-rw-1",
+            "name": "synth-rail-proj",
+            "services": {
+              "edges": [
+                {
+                  "node": {
+                    "id": "svc-rw-1",
+                    "name": "synth-rail-web",
+                    "deployments": {
+                      "edges": [
+                        {
+                          "node": {
+                            "id": "dep-rw-2",
+                            "status": "SUCCESS",
+                            "createdAt": "2026-12-30T13:00:00Z",
+                            "url": "https://synth-rail-web.example.invalid",
+                            "meta": {"commitHash": "def22223333", "commitMessage": "Release R2"}
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}
