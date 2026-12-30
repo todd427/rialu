@@ -12,6 +12,7 @@ import ast
 from contextlib import asynccontextmanager
 import dataclasses
 import json
+import shutil
 import sqlite3
 from pathlib import Path
 
@@ -94,15 +95,17 @@ def test_w3_int_01_disposable_startup_v1_queries_and_migration_activation_bounda
 
     monkeypatch.setattr(main_mod._mcp.mcp, "_session_manager", _NoopSessionManager())
     with TestClient(main_mod.app) as client:
-        # Documented RIALU-001 defect characterization (not silently repaired here):
-        # default init_db() inside main.lifespan currently activates additive v2 tables.
+        # Accepted RIALU-001-R1 correction: ordinary default lifespan startup MUST remain
+        # strictly v1-only (23 legacy tables, zero v2/ledger/slug tables or backfill).
         tables_after_default_startup = _list_user_tables(combined_db)
-        assert set(V1_ACTIVE_TABLES).issubset(tables_after_default_startup)
-        assert "schema_migrations" in tables_after_default_startup
-        assert "v2_projects" in tables_after_default_startup
-        assert len(tables_after_default_startup) == 51
+        assert tables_after_default_startup == set(V1_ACTIVE_TABLES)
+        assert len(tables_after_default_startup) == 23
+        assert "schema_migrations" not in tables_after_default_startup
+        assert "v2_projects" not in tables_after_default_startup
+        assert "project_slug_aliases" not in tables_after_default_startup
+        assert not any(t.startswith("v2_") for t in tables_after_default_startup)
 
-        # Existing v1 HTTP routes operate cleanly on the combined disposable DB
+        # Existing v1 HTTP routes operate cleanly on the disposable DB after ordinary startup
         created = client.post("/api/projects", json={"name": "Synth Integration Alpha"})
         assert created.status_code in (200, 201)
         proj = created.json()
@@ -115,8 +118,33 @@ def test_w3_int_01_disposable_startup_v1_queries_and_migration_activation_bounda
         assert client.get("/api/decisions").status_code == 200
         assert client.get("/api/spend/recent").status_code == 200
 
+    # Ordinary startup + legacy HTTP queries must still leave strictly 23 tables (no implicit backfill)
+    assert _list_user_tables(combined_db) == set(V1_ACTIVE_TABLES)
+
+    # 3. Explicit opt-in on a disposable copy activates additive v2 tables and preserves integrity
+    opt_in_db = tmp_path / "combined_opt_in_copy.db"
+    shutil.copy2(combined_db, opt_in_db)
+    monkeypatch.setenv("RIALU_DB", str(opt_in_db))
+    db_mod.init_db(include_v2=True)
+
+    opt_in_tables = _list_user_tables(opt_in_db)
+    assert set(V1_ACTIVE_TABLES).issubset(opt_in_tables)
+    assert "schema_migrations" in opt_in_tables
+    assert "v2_projects" in opt_in_tables
+    assert len(opt_in_tables) == 51
+    # Original default-startup DB remains untouched at 23 tables
+    assert len(_list_user_tables(combined_db)) == 23
+
     with db_mod.db() as conn:
         integrity = verify_schema_integrity(conn)
+        assert conn.execute(
+            "SELECT COUNT(*) FROM projects WHERE slug = ?",
+            ("synth-integration-alpha",),
+        ).fetchone()[0] == 1
+        assert conn.execute(
+            "SELECT COUNT(*) FROM v2_projects WHERE legacy_project_id = ?",
+            (proj["id"],),
+        ).fetchone()[0] == 1
     assert integrity["ok"] is True
     assert integrity["foreign_key_violations"] == []
     assert integrity["checksum_mismatches"] == []
