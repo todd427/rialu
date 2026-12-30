@@ -41,13 +41,14 @@ from tests.v2.test_policy_contract import _make_env, _refresh_all, _sample_propo
 def test_g5_policy_compatibility_rejects_incompatible_and_v2_0_data(tmp_path: Path):
     valid_policy = json.loads(DEFAULT_POLICY_PATH.read_text(encoding="utf-8"))
 
-    # 1. Old v2.0.0 schema_version rejected explicitly
-    old_v20 = dict(valid_policy)
-    old_v20["schema_version"] = "2.0.0"
-    p_old = tmp_path / "old-policy.json"
-    p_old.write_text(json.dumps(old_v20), encoding="utf-8")
-    with pytest.raises(PolicyCompatibilityError, match="schema_version"):
-        PolicyEvaluator(policy_path=p_old)
+    # 1. Old v2.0.0 and v2.1.0 schema_version rejected explicitly
+    for old_ver in ("2.0.0", "2.1.0"):
+        old_pol = dict(valid_policy)
+        old_pol["schema_version"] = old_ver
+        p_old = tmp_path / f"old-policy-{old_ver}.json"
+        p_old.write_text(json.dumps(old_pol), encoding="utf-8")
+        with pytest.raises(PolicyCompatibilityError, match="schema_version"):
+            PolicyEvaluator(policy_path=p_old)
 
     # 2. Missing required R1 section rejected
     incomplete = dict(valid_policy)
