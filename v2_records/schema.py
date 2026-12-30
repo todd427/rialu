@@ -12,11 +12,31 @@ from __future__ import annotations
 import hashlib
 import sqlite3
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Callable, Optional
 
-from slugs import backfill_project_slug_history, format_sqlite_utc
-from v2_records.ids import deterministic_legacy_uid, normalize_utc, register_alias, utc_now
+from slugs import (
+    SlugAmbiguityError,
+    SlugHistoryCorruptionError,
+    atomic_write_savepoint,
+    backfill_project_slug_history,
+    format_canonical_utc,
+    format_sqlite_utc,
+    intervals_overlap,
+    parse_utc,
+)
+from v2_records.ids import (
+    AliasAmbiguityError,
+    AliasConflictError,
+    AliasHistoryCorruptionError,
+    deterministic_legacy_uid,
+    normalize_utc,
+    register_alias,
+    utc_now,
+)
 from v2_records.transitions import normalize_legacy_project_status
+
+_DATETIME_MAX_UTC = datetime.max.replace(tzinfo=timezone.utc)
 
 V1_ACTIVE_TABLES: tuple[str, ...] = (
     "projects",
@@ -110,11 +130,471 @@ def _table_exists(conn: sqlite3.Connection, name: str) -> bool:
     return row is not None
 
 
+@dataclass(frozen=True)
+class _ValidatedSlugInterval:
+    slug: str
+    raw_from: str
+    raw_to: Optional[str]
+    from_dt: datetime
+    to_dt: Optional[datetime]
+    owner_key: str
+
+
+def _parse_and_validate_global_slug_history(
+    conn: sqlite3.Connection,
+    slug: str,
+) -> list[_ValidatedSlugInterval]:
+    """Strictly parse and verify pairwise disjointness of all project_slug_history rows for a slug."""
+    raw_rows = conn.execute(
+        """
+        SELECT id, project_id, slug, from_ts, to_ts
+        FROM project_slug_history
+        WHERE slug = ?
+        ORDER BY id ASC
+        """,
+        (slug,),
+    ).fetchall()
+
+    parsed: list[tuple[int, _ValidatedSlugInterval]] = []
+    for row in raw_rows:
+        try:
+            from_dt = parse_utc(row["from_ts"])
+        except ValueError as exc:
+            raise SlugHistoryCorruptionError(
+                slug, f"row {row['id']} has malformed from_ts {row['from_ts']!r}"
+            ) from exc
+        if from_dt is None:
+            raise SlugHistoryCorruptionError(slug, f"row {row['id']} has NULL from_ts")
+
+        if row["to_ts"] is None:
+            to_dt = None
+        else:
+            try:
+                to_dt = parse_utc(row["to_ts"])
+            except ValueError as exc:
+                raise SlugHistoryCorruptionError(
+                    slug, f"row {row['id']} has malformed to_ts {row['to_ts']!r}"
+                ) from exc
+            if to_dt is None or to_dt <= from_dt:
+                raise SlugHistoryCorruptionError(
+                    slug,
+                    f"row {row['id']} has non-positive interval [{row['from_ts']!r}, {row['to_ts']!r})",
+                )
+
+        parsed.append(
+            (
+                int(row["id"]),
+                _ValidatedSlugInterval(
+                    slug=str(row["slug"]),
+                    raw_from=str(row["from_ts"]),
+                    raw_to=str(row["to_ts"]) if row["to_ts"] is not None else None,
+                    from_dt=from_dt,
+                    to_dt=to_dt,
+                    owner_key=str(int(row["project_id"])),
+                ),
+            )
+        )
+
+    parsed.sort(key=lambda item: (item[1].from_dt, item[1].to_dt or _DATETIME_MAX_UTC, item[0]))
+    intervals = [item[1] for item in parsed]
+    for i in range(1, len(intervals)):
+        prev = intervals[i - 1]
+        curr = intervals[i]
+        if intervals_overlap(prev.from_dt, prev.to_dt, curr.from_dt, curr.to_dt):
+            raise SlugAmbiguityError(slug, [int(prev.owner_key), int(curr.owner_key)])
+    return intervals
+
+
+def _parse_and_validate_global_legacy_slug_aliases(
+    conn: sqlite3.Connection,
+    slug: str,
+) -> list[_ValidatedSlugInterval]:
+    """Strictly parse and verify pairwise disjointness of all project legacy_slug alias rows for a slug."""
+    raw_rows = conn.execute(
+        """
+        SELECT entity_id, alias_value, valid_from_utc, valid_to_utc
+        FROM v2_entity_aliases
+        WHERE entity_type = 'project' AND alias_kind = 'legacy_slug' AND alias_value = ?
+        """,
+        (slug,),
+    ).fetchall()
+
+    intervals: list[_ValidatedSlugInterval] = []
+    for row in raw_rows:
+        try:
+            from_dt = parse_utc(row["valid_from_utc"])
+        except ValueError as exc:
+            raise AliasHistoryCorruptionError(
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value=slug,
+                detail=f"malformed valid_from_utc {row['valid_from_utc']!r} for entity {row['entity_id']!r}",
+            ) from exc
+        if from_dt is None:
+            raise AliasHistoryCorruptionError(
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value=slug,
+                detail=f"NULL valid_from_utc for entity {row['entity_id']!r}",
+            )
+
+        if row["valid_to_utc"] is None:
+            to_dt = None
+        else:
+            try:
+                to_dt = parse_utc(row["valid_to_utc"])
+            except ValueError as exc:
+                raise AliasHistoryCorruptionError(
+                    entity_type="project",
+                    alias_kind="legacy_slug",
+                    alias_value=slug,
+                    detail=f"malformed valid_to_utc {row['valid_to_utc']!r} for entity {row['entity_id']!r}",
+                ) from exc
+            if to_dt is None or to_dt <= from_dt:
+                raise AliasHistoryCorruptionError(
+                    entity_type="project",
+                    alias_kind="legacy_slug",
+                    alias_value=slug,
+                    detail=(
+                        f"non-positive interval [{row['valid_from_utc']!r}, {row['valid_to_utc']!r}) "
+                        f"for entity {row['entity_id']!r}"
+                    ),
+                )
+
+        intervals.append(
+            _ValidatedSlugInterval(
+                slug=str(row["alias_value"]),
+                raw_from=str(row["valid_from_utc"]),
+                raw_to=str(row["valid_to_utc"]) if row["valid_to_utc"] is not None else None,
+                from_dt=from_dt,
+                to_dt=to_dt,
+                owner_key=str(row["entity_id"]),
+            )
+        )
+
+    intervals.sort(key=lambda r: (r.from_dt, r.to_dt or _DATETIME_MAX_UTC, r.owner_key, r.raw_from))
+    for i in range(1, len(intervals)):
+        prev = intervals[i - 1]
+        curr = intervals[i]
+        if intervals_overlap(prev.from_dt, prev.to_dt, curr.from_dt, curr.to_dt):
+            raise AliasAmbiguityError(
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value=slug,
+                candidate_entity_ids=[prev.owner_key, curr.owner_key],
+            )
+    return intervals
+
+
+def _validate_and_sync_project_legacy_slugs(
+    conn: sqlite3.Connection,
+    *,
+    legacy_id: int,
+    project_uid: str,
+    current_slug: str,
+    created_dt: datetime,
+    created_utc: str,
+    has_created_at: bool,
+    has_slug_history: bool,
+) -> bool:
+    """Validate project slug/alias timelines and register initial legacy_slug only when genuinely absent.
+
+    Returns True iff an initial legacy_slug alias was registered via register_alias();
+    returns False when existing valid authoritative history was validated and retained.
+    Fails closed without rewriting historic rows or inferring missing intervals on any
+    corruption, ambiguity, conflict, gap, or divergence from projects / project_slug_history.
+    """
+    if not isinstance(current_slug, str) or not current_slug:
+        raise AliasHistoryCorruptionError(
+            entity_type="project",
+            alias_kind="legacy_slug",
+            alias_value=str(current_slug),
+            detail=f"legacy project {legacy_id} has empty slug",
+        )
+
+    proj_hist: list[_ValidatedSlugInterval] = []
+    if has_slug_history:
+        raw_hist = conn.execute(
+            """
+            SELECT id, project_id, slug, from_ts, to_ts
+            FROM project_slug_history
+            WHERE project_id = ?
+            ORDER BY id ASC
+            """,
+            (legacy_id,),
+        ).fetchall()
+        if not raw_hist:
+            raise SlugHistoryCorruptionError(
+                current_slug, f"project {legacy_id} has no rows in project_slug_history"
+            )
+
+        parsed_hist: list[tuple[int, _ValidatedSlugInterval]] = []
+        for hrow in raw_hist:
+            hslug = str(hrow["slug"]) if hrow["slug"] is not None else ""
+            if not hslug:
+                raise SlugHistoryCorruptionError(
+                    current_slug, f"row {hrow['id']} for project {legacy_id} has empty slug"
+                )
+            try:
+                from_dt = parse_utc(hrow["from_ts"])
+            except ValueError as exc:
+                raise SlugHistoryCorruptionError(
+                    hslug, f"row {hrow['id']} has malformed from_ts {hrow['from_ts']!r}"
+                ) from exc
+            if from_dt is None:
+                raise SlugHistoryCorruptionError(hslug, f"row {hrow['id']} has NULL from_ts")
+
+            if hrow["to_ts"] is None:
+                to_dt = None
+            else:
+                try:
+                    to_dt = parse_utc(hrow["to_ts"])
+                except ValueError as exc:
+                    raise SlugHistoryCorruptionError(
+                        hslug, f"row {hrow['id']} has malformed to_ts {hrow['to_ts']!r}"
+                    ) from exc
+                if to_dt is None or to_dt <= from_dt:
+                    raise SlugHistoryCorruptionError(
+                        hslug,
+                        f"row {hrow['id']} has non-positive interval [{hrow['from_ts']!r}, {hrow['to_ts']!r})",
+                    )
+
+            parsed_hist.append(
+                (
+                    int(hrow["id"]),
+                    _ValidatedSlugInterval(
+                        slug=hslug,
+                        raw_from=str(hrow["from_ts"]),
+                        raw_to=str(hrow["to_ts"]) if hrow["to_ts"] is not None else None,
+                        from_dt=from_dt,
+                        to_dt=to_dt,
+                        owner_key=str(legacy_id),
+                    ),
+                )
+            )
+
+        parsed_hist.sort(key=lambda item: (item[1].from_dt, item[1].to_dt or _DATETIME_MAX_UTC, item[0]))
+        proj_hist = [item[1] for item in parsed_hist]
+
+        for i in range(1, len(proj_hist)):
+            prev = proj_hist[i - 1]
+            curr = proj_hist[i]
+            if intervals_overlap(prev.from_dt, prev.to_dt, curr.from_dt, curr.to_dt):
+                raise SlugAmbiguityError(curr.slug, [legacy_id, legacy_id])
+            if prev.to_dt != curr.from_dt:
+                raise SlugHistoryCorruptionError(
+                    curr.slug,
+                    f"non-contiguous slug history gap for project {legacy_id} "
+                    f"between {prev.raw_to!r} and {curr.raw_from!r}",
+                )
+
+        if proj_hist[-1].to_dt is not None:
+            raise SlugHistoryCorruptionError(
+                current_slug, f"project {legacy_id} has no active open row in project_slug_history"
+            )
+        if proj_hist[-1].slug != current_slug:
+            raise SlugHistoryCorruptionError(
+                current_slug,
+                f"projects.slug {current_slug!r} disagrees with active project_slug_history "
+                f"slug {proj_hist[-1].slug!r} for project {legacy_id}",
+            )
+        if has_created_at and proj_hist[0].from_dt != created_dt:
+            raise SlugHistoryCorruptionError(
+                proj_hist[0].slug,
+                f"earliest project_slug_history start {proj_hist[0].raw_from!r} disagrees with "
+                f"projects.created_at {created_utc!r} for project {legacy_id}",
+            )
+
+        for slug_val in sorted({r.slug for r in proj_hist} | {current_slug}):
+            _parse_and_validate_global_slug_history(conn, slug_val)
+
+    raw_aliases = conn.execute(
+        """
+        SELECT entity_id, alias_value, valid_from_utc, valid_to_utc
+        FROM v2_entity_aliases
+        WHERE entity_type = 'project' AND alias_kind = 'legacy_slug' AND entity_id = ?
+        """,
+        (project_uid,),
+    ).fetchall()
+
+    # Case 1: legacy_slug alias history is genuinely absent for this project_uid
+    if not raw_aliases:
+        if has_slug_history and len(proj_hist) != 1:
+            raise AliasHistoryCorruptionError(
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value=current_slug,
+                detail=(
+                    f"project_slug_history for project {legacy_id} has {len(proj_hist)} intervals "
+                    f"but v2_entity_aliases has no legacy_slug history for {project_uid!r}; "
+                    f"refusing to backdate current slug or infer missing intervals"
+                ),
+            )
+        register_alias(
+            conn,
+            entity_type="project",
+            entity_id=project_uid,
+            alias_kind="legacy_slug",
+            alias_value=current_slug,
+            valid_from_utc=created_utc,
+        )
+        return True
+
+    # Case 2: existing legacy_slug alias history present — validate strictly before retaining
+    proj_aliases: list[_ValidatedSlugInterval] = []
+    for arow in raw_aliases:
+        aslug = str(arow["alias_value"]) if arow["alias_value"] is not None else ""
+        if not aslug:
+            raise AliasHistoryCorruptionError(
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value=current_slug,
+                detail=f"empty alias_value for entity {project_uid!r}",
+            )
+        try:
+            from_dt = parse_utc(arow["valid_from_utc"])
+        except ValueError as exc:
+            raise AliasHistoryCorruptionError(
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value=aslug,
+                detail=f"malformed valid_from_utc {arow['valid_from_utc']!r} for entity {project_uid!r}",
+            ) from exc
+        if from_dt is None:
+            raise AliasHistoryCorruptionError(
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value=aslug,
+                detail=f"NULL valid_from_utc for entity {project_uid!r}",
+            )
+
+        if arow["valid_to_utc"] is None:
+            to_dt = None
+        else:
+            try:
+                to_dt = parse_utc(arow["valid_to_utc"])
+            except ValueError as exc:
+                raise AliasHistoryCorruptionError(
+                    entity_type="project",
+                    alias_kind="legacy_slug",
+                    alias_value=aslug,
+                    detail=f"malformed valid_to_utc {arow['valid_to_utc']!r} for entity {project_uid!r}",
+                ) from exc
+            if to_dt is None or to_dt <= from_dt:
+                raise AliasHistoryCorruptionError(
+                    entity_type="project",
+                    alias_kind="legacy_slug",
+                    alias_value=aslug,
+                    detail=(
+                        f"non-positive interval [{arow['valid_from_utc']!r}, {arow['valid_to_utc']!r}) "
+                        f"for entity {project_uid!r}"
+                    ),
+                )
+
+        proj_aliases.append(
+            _ValidatedSlugInterval(
+                slug=aslug,
+                raw_from=str(arow["valid_from_utc"]),
+                raw_to=str(arow["valid_to_utc"]) if arow["valid_to_utc"] is not None else None,
+                from_dt=from_dt,
+                to_dt=to_dt,
+                owner_key=project_uid,
+            )
+        )
+
+    proj_aliases.sort(key=lambda r: (r.from_dt, r.to_dt or _DATETIME_MAX_UTC, r.slug, r.raw_from))
+
+    for i in range(1, len(proj_aliases)):
+        prev = proj_aliases[i - 1]
+        curr = proj_aliases[i]
+        if intervals_overlap(prev.from_dt, prev.to_dt, curr.from_dt, curr.to_dt):
+            raise AliasAmbiguityError(
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value=curr.slug,
+                candidate_entity_ids=[project_uid, project_uid],
+            )
+        if prev.to_dt != curr.from_dt:
+            raise AliasHistoryCorruptionError(
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value=curr.slug,
+                detail=(
+                    f"non-contiguous legacy_slug alias history gap for {project_uid!r} "
+                    f"between {prev.raw_to!r} and {curr.raw_from!r}"
+                ),
+            )
+
+    if proj_aliases[-1].to_dt is not None:
+        raise AliasHistoryCorruptionError(
+            entity_type="project",
+            alias_kind="legacy_slug",
+            alias_value=current_slug,
+            detail=f"project {project_uid!r} has only closed legacy_slug aliases and no active open alias",
+        )
+    if proj_aliases[-1].slug != current_slug:
+        raise AliasHistoryCorruptionError(
+            entity_type="project",
+            alias_kind="legacy_slug",
+            alias_value=current_slug,
+            detail=(
+                f"active legacy_slug alias {proj_aliases[-1].slug!r} for {project_uid!r} "
+                f"disagrees with projects.slug {current_slug!r}"
+            ),
+        )
+    if has_created_at and proj_aliases[0].from_dt != created_dt:
+        raise AliasHistoryCorruptionError(
+            entity_type="project",
+            alias_kind="legacy_slug",
+            alias_value=proj_aliases[0].slug,
+            detail=(
+                f"earliest legacy_slug alias start {proj_aliases[0].raw_from!r} disagrees with "
+                f"projects.created_at {created_utc!r} for {project_uid!r}"
+            ),
+        )
+
+    if has_slug_history:
+        hist_timeline = [(r.slug, r.from_dt, r.to_dt) for r in proj_hist]
+        alias_timeline = [(r.slug, r.from_dt, r.to_dt) for r in proj_aliases]
+        if hist_timeline != alias_timeline:
+            raise AliasHistoryCorruptionError(
+                entity_type="project",
+                alias_kind="legacy_slug",
+                alias_value=current_slug,
+                detail=(
+                    f"legacy_slug alias timeline for {project_uid!r} (project {legacy_id}) "
+                    f"diverges from project_slug_history"
+                ),
+            )
+
+    for slug_val in sorted({r.slug for r in proj_aliases} | {current_slug}):
+        _parse_and_validate_global_legacy_slug_aliases(conn, slug_val)
+
+    return False
+
+
 def sync_legacy_backfill(conn: sqlite3.Connection) -> dict[str, int]:
     """Idempotently backfill project_slug_history, v2_projects, and legacy aliases.
 
-    Never mutates any v1 table row, legacy numeric ID, legacy slug, or unknown
-    legacy status value. Safe to run repeatedly across multiple upgrades.
+    Executes atomically inside an immediate write savepoint so concurrent calls
+    serialize cleanly and any validation failure or mid-write error rolls back
+    all changes all-or-nothing.
+
+    For projects: registers the initial legacy_slug alias only when genuinely
+    absent; when legacy_slug history already exists, strictly validates its
+    temporal integrity and correspondence to projects, v2_projects, and
+    project_slug_history (using accepted UTC semantics) and retains valid
+    authoritative history untouched rather than backdating current slug to
+    creation. Never mutates any v1 table row, legacy numeric ID, legacy slug,
+    or unknown legacy status value.
+
+    Count semantics:
+    - slug_history_inserted: net new rows inserted into project_slug_history.
+    - v2_projects_inserted: net new rows inserted into v2_projects.
+    - aliases_registered: register_alias() invocations performed (+1 per project
+      for legacy_project_id, +1 per project for legacy_slug ONLY when genuinely
+      absent and registered, plus +1 per non-slug legacy row — unchanged).
+    - deploy_links_inserted: net new rows inserted into v2_deploy_links.
     """
     counts = {
         "slug_history_inserted": 0,
@@ -123,129 +603,219 @@ def sync_legacy_backfill(conn: sqlite3.Connection) -> dict[str, int]:
         "deploy_links_inserted": 0,
     }
 
-    counts["slug_history_inserted"] = backfill_project_slug_history(conn)
+    with atomic_write_savepoint(conn, "sp_sync_legacy_backfill"):
+        counts["slug_history_inserted"] = backfill_project_slug_history(conn)
 
-    if not _table_exists(conn, "v2_projects") or not _table_exists(conn, "v2_entity_aliases"):
-        return counts
+        if not _table_exists(conn, "v2_projects") or not _table_exists(conn, "v2_entity_aliases"):
+            return counts
 
-    now = utc_now()
+        now = utc_now()
+        now_dt = parse_utc(now)
+        assert now_dt is not None
+        has_slug_history = _table_exists(conn, "project_slug_history")
 
-    # 1. Projects -> v2_projects + legacy_project_id & legacy_slug aliases
-    if _table_exists(conn, "projects"):
-        for row in conn.execute(
-            "SELECT id, name, slug, status, notes, created_at, updated_at FROM projects ORDER BY id ASC"
-        ).fetchall():
-            legacy_id = int(row["id"])
-            existing = conn.execute(
-                "SELECT project_uid FROM v2_projects WHERE legacy_project_id = ?",
-                (legacy_id,),
-            ).fetchone()
-            created_utc = normalize_utc(row["created_at"]) or now
-            updated_utc = normalize_utc(row["updated_at"]) or created_utc
-            if existing is None:
-                project_uid = deterministic_legacy_uid("project", "projects", legacy_id)
-                lifecycle_state, raw_status = normalize_legacy_project_status(row["status"])
-                conn.execute(
+        # 1. Projects -> v2_projects + legacy_project_id & validated legacy_slug aliases
+        if _table_exists(conn, "projects"):
+            for row in conn.execute(
+                "SELECT id, name, slug, status, notes, created_at, updated_at FROM projects ORDER BY id ASC"
+            ).fetchall():
+                legacy_id = int(row["id"])
+                legacy_id_str = str(legacy_id)
+                current_slug = str(row["slug"])
+                has_created_at = row["created_at"] is not None
+                if has_created_at:
+                    created_dt = parse_utc(row["created_at"])
+                    assert created_dt is not None
+                    created_utc = format_canonical_utc(created_dt)
+                else:
+                    created_dt = now_dt
+                    created_utc = now
+                updated_utc = normalize_utc(row["updated_at"]) or created_utc
+
+                existing = conn.execute(
+                    "SELECT project_uid FROM v2_projects WHERE legacy_project_id = ?",
+                    (legacy_id,),
+                ).fetchone()
+                if existing is None:
+                    project_uid = deterministic_legacy_uid("project", "projects", legacy_id)
+                    orphaned = conn.execute(
+                        """
+                        SELECT alias_kind, alias_value
+                        FROM v2_entity_aliases
+                        WHERE entity_type = 'project'
+                          AND entity_id = ?
+                          AND alias_kind IN ('legacy_project_id', 'legacy_slug')
+                        LIMIT 1
+                        """,
+                        (project_uid,),
+                    ).fetchone()
+                    if orphaned is not None:
+                        raise AliasHistoryCorruptionError(
+                            entity_type="project",
+                            alias_kind=str(orphaned["alias_kind"]),
+                            alias_value=str(orphaned["alias_value"]),
+                            detail=(
+                                f"orphaned alias history exists for {project_uid!r} without a "
+                                f"corresponding v2_projects row for legacy_project_id={legacy_id}"
+                            ),
+                        )
+                    lifecycle_state, raw_status = normalize_legacy_project_status(row["status"])
+                    cur = conn.execute(
+                        """
+                        INSERT OR IGNORE INTO v2_projects (
+                            project_uid, legacy_project_id, name, lifecycle_state,
+                            legacy_raw_status, owner_prose, version, created_at_utc, updated_at_utc
+                        ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
+                        """,
+                        (
+                            project_uid,
+                            legacy_id,
+                            row["name"],
+                            lifecycle_state,
+                            raw_status,
+                            row["notes"],
+                            created_utc,
+                            updated_utc,
+                        ),
+                    )
+                    if cur.rowcount != 1:
+                        raise AliasHistoryCorruptionError(
+                            entity_type="project",
+                            alias_kind="legacy_project_id",
+                            alias_value=legacy_id_str,
+                            detail=f"v2_projects UID collision for {project_uid!r} (legacy_project_id={legacy_id})",
+                        )
+                    counts["v2_projects_inserted"] += 1
+                else:
+                    project_uid = str(existing["project_uid"])
+
+                # Validate legacy_project_id correspondence before idempotent registration
+                for lid_row in conn.execute(
                     """
-                    INSERT OR IGNORE INTO v2_projects (
-                        project_uid, legacy_project_id, name, lifecycle_state,
-                        legacy_raw_status, owner_prose, version, created_at_utc, updated_at_utc
-                    ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
+                    SELECT alias_value FROM v2_entity_aliases
+                    WHERE entity_type = 'project' AND alias_kind = 'legacy_project_id' AND entity_id = ?
                     """,
-                    (
-                        project_uid,
-                        legacy_id,
-                        row["name"],
-                        lifecycle_state,
-                        raw_status,
-                        row["notes"],
-                        created_utc,
-                        updated_utc,
-                    ),
+                    (project_uid,),
+                ).fetchall():
+                    if str(lid_row["alias_value"]) != legacy_id_str:
+                        raise AliasHistoryCorruptionError(
+                            entity_type="project",
+                            alias_kind="legacy_project_id",
+                            alias_value=str(lid_row["alias_value"]),
+                            detail=(
+                                f"project {project_uid!r} is mapped to conflicting legacy_project_id "
+                                f"{lid_row['alias_value']!r} (expected {legacy_id_str!r})"
+                            ),
+                        )
+                for val_row in conn.execute(
+                    """
+                    SELECT entity_id, valid_to_utc FROM v2_entity_aliases
+                    WHERE entity_type = 'project' AND alias_kind = 'legacy_project_id' AND alias_value = ?
+                    """,
+                    (legacy_id_str,),
+                ).fetchall():
+                    if str(val_row["entity_id"]) != project_uid:
+                        raise AliasConflictError(
+                            entity_type="project",
+                            alias_kind="legacy_project_id",
+                            alias_value=legacy_id_str,
+                            conflicting_entity_ids=[str(val_row["entity_id"])],
+                            detail=(
+                                f"legacy_project_id {legacy_id_str!r} is already mapped to "
+                                f"{val_row['entity_id']!r}, not {project_uid!r}"
+                            ),
+                        )
+                    if val_row["valid_to_utc"] is not None:
+                        raise AliasHistoryCorruptionError(
+                            entity_type="project",
+                            alias_kind="legacy_project_id",
+                            alias_value=legacy_id_str,
+                            detail=f"legacy_project_id {legacy_id_str!r} for {project_uid!r} is unexpectedly closed",
+                        )
+
+                register_alias(
+                    conn,
+                    entity_type="project",
+                    entity_id=project_uid,
+                    alias_kind="legacy_project_id",
+                    alias_value=legacy_id_str,
+                    valid_from_utc=created_utc,
                 )
-                counts["v2_projects_inserted"] += 1
-            else:
-                project_uid = str(existing["project_uid"])
+                counts["aliases_registered"] += 1
 
-            register_alias(
-                conn,
-                entity_type="project",
-                entity_id=project_uid,
-                alias_kind="legacy_project_id",
-                alias_value=str(legacy_id),
-                valid_from_utc=created_utc,
-            )
-            register_alias(
-                conn,
-                entity_type="project",
-                entity_id=project_uid,
-                alias_kind="legacy_slug",
-                alias_value=str(row["slug"]),
-                valid_from_utc=created_utc,
-            )
-            counts["aliases_registered"] += 2
+                if _validate_and_sync_project_legacy_slugs(
+                    conn,
+                    legacy_id=legacy_id,
+                    project_uid=project_uid,
+                    current_slug=current_slug,
+                    created_dt=created_dt,
+                    created_utc=created_utc,
+                    has_created_at=has_created_at,
+                    has_slug_history=has_slug_history,
+                ):
+                    counts["aliases_registered"] += 1
 
-    # 2. Link legacy decisions, sessions, milestones, worklog, agents, heartbeats via aliases
-    legacy_alias_specs = (
-        ("decisions", "id", "decision", "legacy_decision_id", "created_at"),
-        ("sessions", "id", "session", "legacy_session_id", "started_at"),
-        ("milestones", "id", "workstream", "legacy_milestone_id", "created_at"),
-        ("worklog", "id", "contribution", "legacy_worklog_id", "created_at"),
-        ("agents", "id", "session", "legacy_agent_id", "created_at"),
-        ("machine_heartbeats", "machine_name", "machine", "legacy_machine_name", "received_at"),
-    )
-    for table, id_col, entity_type, alias_kind, ts_col in legacy_alias_specs:
-        if not _table_exists(conn, table):
-            continue
-        for row in conn.execute(f"SELECT {id_col}, {ts_col} FROM {table} ORDER BY {id_col} ASC").fetchall():
-            raw_id = row[id_col]
-            if raw_id is None:
+        # 2. Link legacy decisions, sessions, milestones, worklog, agents, heartbeats via aliases
+        legacy_alias_specs = (
+            ("decisions", "id", "decision", "legacy_decision_id", "created_at"),
+            ("sessions", "id", "session", "legacy_session_id", "started_at"),
+            ("milestones", "id", "workstream", "legacy_milestone_id", "created_at"),
+            ("worklog", "id", "contribution", "legacy_worklog_id", "created_at"),
+            ("agents", "id", "session", "legacy_agent_id", "created_at"),
+            ("machine_heartbeats", "machine_name", "machine", "legacy_machine_name", "received_at"),
+        )
+        for table, id_col, entity_type, alias_kind, ts_col in legacy_alias_specs:
+            if not _table_exists(conn, table):
                 continue
-            uid = deterministic_legacy_uid(entity_type, table, raw_id)
-            register_alias(
-                conn,
-                entity_type=entity_type,
-                entity_id=uid,
-                alias_kind=alias_kind,
-                alias_value=str(raw_id),
-                valid_from_utc=normalize_utc(row[ts_col]) or now,
-            )
-            counts["aliases_registered"] += 1
-
-    # 3. Stable read-only linking for existing deploy_history rows (zero mutation to deploy_history)
-    if _table_exists(conn, "deploy_history") and _table_exists(conn, "v2_deploy_links") and _table_exists(conn, "projects"):
-        for dh in conn.execute(
-            "SELECT id, service_name, platform, deployed_at FROM deploy_history ORDER BY id ASC"
-        ).fetchall():
-            matched = conn.execute(
-                """
-                SELECT vp.project_uid
-                FROM projects p
-                JOIN v2_projects vp ON vp.legacy_project_id = p.id
-                WHERE LOWER(p.slug) = LOWER(?) OR LOWER(p.name) = LOWER(?)
-                ORDER BY p.id ASC LIMIT 1
-                """,
-                (dh["service_name"], dh["service_name"]),
-            ).fetchone()
-            if matched is not None:
-                link_uid = deterministic_legacy_uid("deploy_link", "deploy_history", dh["id"])
-                cur = conn.execute(
-                    """
-                    INSERT OR IGNORE INTO v2_deploy_links (
-                        deploy_link_uid, project_uid, platform, service_name,
-                        legacy_deploy_history_id, legacy_deployment_cache_id, linked_at_utc
-                    ) VALUES (?, ?, ?, ?, ?, NULL, ?)
-                    """,
-                    (
-                        link_uid,
-                        matched["project_uid"],
-                        dh["platform"],
-                        dh["service_name"],
-                        dh["id"],
-                        normalize_utc(dh["deployed_at"]) or now,
-                    ),
+            for row in conn.execute(f"SELECT {id_col}, {ts_col} FROM {table} ORDER BY {id_col} ASC").fetchall():
+                raw_id = row[id_col]
+                if raw_id is None:
+                    continue
+                uid = deterministic_legacy_uid(entity_type, table, raw_id)
+                register_alias(
+                    conn,
+                    entity_type=entity_type,
+                    entity_id=uid,
+                    alias_kind=alias_kind,
+                    alias_value=str(raw_id),
+                    valid_from_utc=normalize_utc(row[ts_col]) or now,
                 )
-                counts["deploy_links_inserted"] += cur.rowcount
+                counts["aliases_registered"] += 1
+
+        # 3. Stable read-only linking for existing deploy_history rows (zero mutation to deploy_history)
+        if _table_exists(conn, "deploy_history") and _table_exists(conn, "v2_deploy_links") and _table_exists(conn, "projects"):
+            for dh in conn.execute(
+                "SELECT id, service_name, platform, deployed_at FROM deploy_history ORDER BY id ASC"
+            ).fetchall():
+                matched = conn.execute(
+                    """
+                    SELECT vp.project_uid
+                    FROM projects p
+                    JOIN v2_projects vp ON vp.legacy_project_id = p.id
+                    WHERE LOWER(p.slug) = LOWER(?) OR LOWER(p.name) = LOWER(?)
+                    ORDER BY p.id ASC LIMIT 1
+                    """,
+                    (dh["service_name"], dh["service_name"]),
+                ).fetchone()
+                if matched is not None:
+                    link_uid = deterministic_legacy_uid("deploy_link", "deploy_history", dh["id"])
+                    cur = conn.execute(
+                        """
+                        INSERT OR IGNORE INTO v2_deploy_links (
+                            deploy_link_uid, project_uid, platform, service_name,
+                            legacy_deploy_history_id, legacy_deployment_cache_id, linked_at_utc
+                        ) VALUES (?, ?, ?, ?, ?, NULL, ?)
+                        """,
+                        (
+                            link_uid,
+                            matched["project_uid"],
+                            dh["platform"],
+                            dh["service_name"],
+                            dh["id"],
+                            normalize_utc(dh["deployed_at"]) or now,
+                        ),
+                    )
+                    counts["deploy_links_inserted"] += cur.rowcount
 
     return counts
 
