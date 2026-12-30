@@ -1,6 +1,6 @@
 # RIALU-W5-INTEGRATION-001 — Canonical non-privileged baseline qualification
 
-**Status:** ready
+**Status:** done
 **Authored:** 2026-12-30
 **Host:** Poppy (CPU-only)
 **Execution branch:** integration/rialu-w5-integration-001
