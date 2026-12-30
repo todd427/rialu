@@ -1,5 +1,5 @@
 # RIALU-000-R3 — Canonical single-use authority and execution lineage
-**Status:** ready
+**Status:** in-progress
 **Priority:** P0
 **Authored:** 2026-12-30
 **Execution:** Poppy, CPU-only, isolated branch dev/v2.0-rialu-000-r3; follow docs/v2/wave5-execution.md. Bounded offline model corrective successor, independent review required.

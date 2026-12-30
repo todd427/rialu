@@ -1,0 +1,127 @@
+{
+  "brief": "RIALU-000-R3",
+  "title": "Canonical single-use authority and execution lineage",
+  "date_utc": "2026-12-30",
+  "author": "Poppy",
+  "compute_mode": "cpu_only",
+  "verdict_scope": "offline_model_only",
+  "author_engineering_status": "PASS_AUTHOR_ENGINEERING",
+  "independent_review_status": "PENDING",
+  "owner_acceptance_status": "PENDING",
+  "self_certification": false,
+  "live_security_clearance": false,
+  "downstream_releases_held": [
+    "TIMIRE-SEC-001 G1",
+    "GATE-008-PARITY-0",
+    "RIALU-SEC-001",
+    "RIALU-008",
+    "live_authority_controls"
+  ],
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS",
+    "G4": "PASS"
+  },
+  "git_references": {
+    "canonical_w3_baseline_sha": "2135f11ca6516f7495f2c680c7817af7a6a90e5d",
+    "wave5_registration_branch": "origin/dev/v2.0-wave5-spec",
+    "wave5_registration_sha": "f8acd895c0da822ad6a988973b0da646fcd76c30",
+    "r2_tested_implementation_sha": "9ed6f4172a7d37390c89fc2e52d522d1b5773c7e",
+    "r2_author_report_sha": "0c86a9224d3a41ea6d794845d95aefcfe5271f9c",
+    "pinned_independent_r2_review_sha": "f86d93ef727f4779fda0b37eb362bd29c6d4491b",
+    "execution_branch": "dev/v2.0-rialu-000-r3",
+    "g0_contract_design_sha": "dc38452",
+    "r3_tested_implementation_sha": "49bcb789bd7aebc01d9d223e2d8db92dda408eaa",
+    "r3_tested_implementation_tree": "b6732ac46176db3ab556379802668eb85d623ddc"
+  },
+  "policy_contract": {
+    "policy_id": "rialu-v2-authority-policy",
+    "schema_version": "2.3.0",
+    "policy_revision": "RIALU-000-R3",
+    "supersedes_schema_version": "2.2.0",
+    "backward_compatible_with_v2_0": false,
+    "backward_compatible_with_v2_1": false,
+    "backward_compatible_with_v2_2": false,
+    "draft_2020_12_schema_valid": true,
+    "stdlib_only_import_valid": true,
+    "run_id_assignment_stage": "approval",
+    "max_owner_confirmation_ttl_seconds": 60,
+    "allowed_authority_signals": ["private_identity"],
+    "local_safety_exceptions": [
+      "worker_reconnect_fail_closed_quarantine",
+      "worker_self_only_local_containment"
+    ]
+  },
+  "verification": {
+    "g0_pre_edit_baseline": {
+      "unfiltered_green_passed": 516,
+      "unfiltered_green_failed": 0,
+      "frozen_red_collected": 20,
+      "frozen_red_failed": 20,
+      "frozen_red_passed": 0
+    },
+    "g4_r3_v2_auto_collected_suite": {
+      "path": "tests/v2/",
+      "collected": 135,
+      "passed": 135,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "retained_r1_tests": 64,
+      "retained_r2_tests": 32,
+      "migrated_r2_review_red_findings": 20,
+      "migrated_r2_review_independent_greens": 7,
+      "new_r3_canonical_and_lineage_tests": 6,
+      "new_r3_race_tests": 6,
+      "new_r3_barrier_race_rounds": 600,
+      "migrated_r2_review_barrier_race_rounds": 400
+    },
+    "g4_full_repo_excl_frozen_r2_fixture": {
+      "command": "TZ=UTC RIALU_TEST=1 python -m pytest tests/ --ignore=tests/r2_review/test_r2_independent_verification.py -q",
+      "collected": 548,
+      "passed": 548,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "warnings": 12
+    },
+    "g4_full_repo_completely_unfiltered": {
+      "command": "TZ=UTC RIALU_TEST=1 python -m pytest tests/ -q",
+      "collected": 555,
+      "passed": 553,
+      "failed": 2,
+      "skipped": 0,
+      "errors": 0,
+      "warnings": 12,
+      "failed_tests_cause": "Both failures are strictly in untouched frozen R2-era tests/r2_review/test_r2_independent_verification.py where R2 setup omitted bound_run_id at approval and passed worker-chosen run_id at execute_on_worker (rightly denied by R3 REV-R2-03). All 7 independent green controls pass 7/7 in auto-collected tests/v2/test_rialu_000_r3_r2_review_regression.py."
+    },
+    "g4_frozen_r2_red_file_explicit_invocation": {
+      "path": "tests/r2_review/red_findings_r2_review.py",
+      "preserved_unmodified": true,
+      "collected": 20,
+      "passed": 15,
+      "failed": 5,
+      "security_invariant_failures": 0,
+      "r2_fixture_setup_incompatibilities": [
+        "test_rev_r2_01d (unbound R2 OwnerConfirmation in positive setup)",
+        "test_rev_r2_02a (unbound R2 OwnerConfirmation in positive setup)",
+        "test_rev_r2_02b (unbound R2 OwnerConfirmation in positive setup)",
+        "test_rev_r2_07b (unbound worker-chosen run_id in positive setup)",
+        "test_rev_r2_08b (unbound worker-chosen run_id in positive setup)"
+      ],
+      "semantic_equivalent_migrated_pass_count": 20
+    }
+  },
+  "findings_remediated": {
+    "REV-R2-01": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R2-02": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R2-03": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R2-04": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R2-05": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R2-06": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R2-07": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R2-08": "CLOSED_IN_OFFLINE_MODEL"
+  }
+}
