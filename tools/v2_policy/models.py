@@ -1,4 +1,4 @@
-"""Data models for the Rialú v2.0 (R2) offline policy reference evaluator."""
+"""Data models for the Rialú v2.0 (R3) offline policy reference evaluator."""
 
 from __future__ import annotations
 
@@ -27,6 +27,11 @@ def format_utc(ts: float) -> str:
     return datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def is_valid_id(value: Any) -> bool:
+    """Return True iff value is a non-empty, already-trimmed string identifier."""
+    return isinstance(value, str) and bool(value.strip()) and value == value.strip()
+
+
 def is_valid_int_value(value: Any) -> bool:
     """Return True iff value is an exact integer (and not a bool)."""
     return isinstance(value, int) and not isinstance(value, bool)
@@ -37,6 +42,45 @@ def is_valid_number_value(value: Any) -> bool:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
     return math.isfinite(float(value))
+
+
+def canonicalize_value(value: Any) -> Any:
+    """Recursively validate and canonicalize JSON-safe values, distinguishing None from ''."""
+    if value is None or isinstance(value, (bool, str)):
+        return value
+    if is_valid_int_value(value):
+        return int(value)
+    if is_valid_number_value(value):
+        return round(float(value), 6)
+    if isinstance(value, (list, tuple)):
+        return [canonicalize_value(item) for item in value]
+    if isinstance(value, dict):
+        out: dict[str, Any] = {}
+        for k in sorted(value.keys()):
+            if not isinstance(k, str):
+                raise ValueError(f"Canonical operation mapping key must be str, got {type(k).__name__}")
+            out[k] = canonicalize_value(value[k])
+        return out
+    raise ValueError(f"Unsupported non-canonical value of type {type(value).__name__}")
+
+
+VALID_OPERATION_KINDS = frozenset(
+    {
+        "authorise_grant",
+        "approve_budget",
+        "approve_safety_interlock",
+        "revoke_device",
+        "revoke_principal",
+        "set_publication_freeze",
+        "reconcile_persistence",
+        "mark_claim_launch_uncertain",
+        "reconcile_uncertain_claim",
+        "direct_emergency",
+        "direct_evaluate_authorise",
+        "direct_evaluate_quarantine",
+        "direct_evaluate_revoke",
+    }
+)
 
 
 class FakeClock:
@@ -97,14 +141,115 @@ class Device:
 
 
 @dataclass(frozen=True)
-class OwnerConfirmation:
-    """Explicit owner + enrolled-device confirmation proof required for private_verifier actions.
+class CanonicalOperation:
+    """Typed, immutable canonical representation of one consequential authority operation.
 
-    Binds the verified owner principal, enrolled device, trusted confirmation
-    surface, timestamp, and exact operation identity (action, request_id,
-    subject_id, target_alias) so `private_verifier` can never mint grants,
-    approve budgets, revoke credentials, or apply public quarantine without
-    independently verified owner+device proof.
+    Covers every consequential helper path and direct `evaluate()` path so owner
+    confirmations and verifier checks share one deterministic canonical payload
+    and digest (explicitly distinguishing missing `None` from empty `""` and
+    rejecting non-finite/malformed values).
+    """
+
+    operation_kind: str
+    action: str
+    request_id: str
+    project_id: Optional[str]
+    subject_id: str
+    target_alias: str
+    surface: str
+    parameters: dict[str, Any] = field(default_factory=dict)
+    approval_epoch: int = 1
+    revocation_epoch: int = 1
+    publication_epoch: int = 1
+
+    def canonical_payload(self) -> dict[str, Any]:
+        if self.operation_kind not in VALID_OPERATION_KINDS:
+            raise ValueError(f"Unsupported canonical operation_kind: {self.operation_kind!r}")
+        if (
+            not is_valid_int_value(self.approval_epoch)
+            or self.approval_epoch < 1
+            or not is_valid_int_value(self.revocation_epoch)
+            or self.revocation_epoch < 1
+            or not is_valid_int_value(self.publication_epoch)
+            or self.publication_epoch < 1
+        ):
+            raise ValueError("CanonicalOperation epochs must be positive integers")
+        return {
+            "operation_kind": self.operation_kind,
+            "action": self.action,
+            "request_id": self.request_id,
+            "project_id": self.project_id,
+            "subject_id": self.subject_id,
+            "target_alias": self.target_alias,
+            "surface": self.surface,
+            "parameters": canonicalize_value(self.parameters),
+            "approval_epoch": int(self.approval_epoch),
+            "revocation_epoch": int(self.revocation_epoch),
+            "publication_epoch": int(self.publication_epoch),
+        }
+
+    def digest(self) -> str:
+        encoded = json.dumps(
+            self.canonical_payload(), sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")
+        return "sha256:" + hashlib.sha256(encoded).hexdigest()
+
+
+def compute_owner_confirmation_digest(
+    *,
+    proof_id: str,
+    owner_id: str,
+    device_id: str,
+    confirmed_surface: str,
+    confirmed_action: str,
+    operation_kind: str,
+    confirmed_request_id: str,
+    confirmed_project_id: Optional[str],
+    confirmed_subject_id: str,
+    confirmed_target_alias: str,
+    operation_digest: str,
+    confirmed_at: float,
+    expires_at: float,
+    approval_epoch: int,
+    revocation_epoch: int,
+    publication_epoch: int,
+) -> str:
+    """Compute canonical SHA-256 integrity digest over an OwnerConfirmation proof.
+
+    Standard SHA-256 over canonical JSON for offline reference integrity only
+    (zero custom cryptography; asymmetric wire signing remains deferred).
+    """
+    canonical = {
+        "proof_id": proof_id,
+        "owner_id": owner_id,
+        "device_id": device_id,
+        "confirmed_surface": confirmed_surface,
+        "confirmed_action": confirmed_action,
+        "operation_kind": operation_kind,
+        "confirmed_request_id": confirmed_request_id,
+        "confirmed_project_id": confirmed_project_id,
+        "confirmed_subject_id": confirmed_subject_id,
+        "confirmed_target_alias": confirmed_target_alias,
+        "operation_digest": operation_digest,
+        "confirmed_at": round(float(confirmed_at), 3),
+        "expires_at": round(float(expires_at), 3),
+        "approval_epoch": int(approval_epoch),
+        "revocation_epoch": int(revocation_epoch),
+        "publication_epoch": int(publication_epoch),
+    }
+    encoded = json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return "sha256:" + hashlib.sha256(encoded).hexdigest()
+
+
+@dataclass(frozen=True)
+class OwnerConfirmation:
+    """Canonical, immutable, scoped, single-use owner + enrolled-device confirmation proof.
+
+    Created strictly outside `PolicyEvaluator` (via `create_owner_confirmation`)
+    to separate trusted owner/device proof creation from untrusted proposals and
+    from verifier consumption. Any confirmation missing canonical R3 fields
+    (`proof_id`, `operation_kind`, `operation_digest`, `expires_at`, epochs,
+    `proof_digest`) is strictly rejected fail-closed by the verifier.
     """
 
     owner: Principal
@@ -115,6 +260,73 @@ class OwnerConfirmation:
     confirmed_target_alias: str
     confirmed_surface: str = "private_control"
     confirmed_at: float = 0.0
+    proof_id: Optional[str] = None
+    operation_kind: Optional[str] = None
+    confirmed_project_id: Optional[str] = None
+    operation_digest: Optional[str] = None
+    expires_at: Optional[float] = None
+    approval_epoch: Optional[int] = None
+    revocation_epoch: Optional[int] = None
+    publication_epoch: Optional[int] = None
+    proof_digest: Optional[str] = None
+
+
+def create_owner_confirmation(
+    *,
+    owner: Principal,
+    device: Device,
+    operation: CanonicalOperation,
+    proof_id: str,
+    confirmed_at: float,
+    ttl_seconds: int = 60,
+) -> OwnerConfirmation:
+    """Trusted proof factory separate from untrusted proposals and verifier consumption."""
+    if not is_valid_id(proof_id):
+        raise ValueError("proof_id must be a non-empty trimmed string")
+    if not is_valid_number_value(confirmed_at) or float(confirmed_at) <= 0.0:
+        raise ValueError("confirmed_at must be a positive finite timestamp")
+    if not is_valid_int_value(ttl_seconds) or ttl_seconds <= 0:
+        raise ValueError("ttl_seconds must be a positive integer")
+    op_digest = operation.digest()
+    conf_ts = float(confirmed_at)
+    exp_ts = conf_ts + int(ttl_seconds)
+    p_digest = compute_owner_confirmation_digest(
+        proof_id=proof_id,
+        owner_id=owner.principal_id,
+        device_id=device.device_id,
+        confirmed_surface=operation.surface,
+        confirmed_action=operation.action,
+        operation_kind=operation.operation_kind,
+        confirmed_request_id=operation.request_id,
+        confirmed_project_id=operation.project_id,
+        confirmed_subject_id=operation.subject_id,
+        confirmed_target_alias=operation.target_alias,
+        operation_digest=op_digest,
+        confirmed_at=conf_ts,
+        expires_at=exp_ts,
+        approval_epoch=operation.approval_epoch,
+        revocation_epoch=operation.revocation_epoch,
+        publication_epoch=operation.publication_epoch,
+    )
+    return OwnerConfirmation(
+        owner=owner,
+        device=device,
+        confirmed_action=operation.action,
+        confirmed_request_id=operation.request_id,
+        confirmed_subject_id=operation.subject_id,
+        confirmed_target_alias=operation.target_alias,
+        confirmed_surface=operation.surface,
+        confirmed_at=conf_ts,
+        proof_id=proof_id,
+        operation_kind=operation.operation_kind,
+        confirmed_project_id=operation.project_id,
+        operation_digest=op_digest,
+        expires_at=exp_ts,
+        approval_epoch=operation.approval_epoch,
+        revocation_epoch=operation.revocation_epoch,
+        publication_epoch=operation.publication_epoch,
+        proof_digest=p_digest,
+    )
 
 
 @dataclass(frozen=True)
@@ -812,3 +1024,360 @@ class EmergencyTargetStatus:
     durable_ack: bool = True
     persistence_degraded: bool = False
     order_id: Optional[str] = None
+
+
+# ── Canonical Operation Builders (Shared Single Source of Truth) ─────────────
+
+
+def canonical_authorise_grant_operation(
+    *,
+    proposal: Proposal,
+    request_id: str,
+    surface: str = "private_control",
+    ttl_seconds: int = 600,
+    grant_action: str = "execute",
+    immutable_extract_digest: Optional[str] = None,
+    recovery_scope: Optional[str] = None,
+    budget_approval_id: Optional[str] = None,
+    bound_run_id: Optional[str] = None,
+    executor_role: Optional[str] = None,
+    approval_epoch: int = 1,
+    revocation_epoch: int = 1,
+    publication_epoch: int = 1,
+) -> CanonicalOperation:
+    """Build the canonical operation for `authorise_proposal`."""
+    return CanonicalOperation(
+        operation_kind="authorise_grant",
+        action="authorise",
+        request_id=request_id,
+        project_id=proposal.project_id,
+        subject_id=proposal.subject_id,
+        target_alias=proposal.target,
+        surface=surface,
+        parameters={
+            "proposal_id": proposal.proposal_id,
+            "proposal_action": proposal.action,
+            "grant_action": grant_action,
+            "brief_revision": proposal.brief_revision,
+            "repository": proposal.repository,
+            "commit": proposal.commit,
+            "target": proposal.target,
+            "tool": proposal.tool,
+            "limits": proposal.limits.to_dict(),
+            "allowed_resources": list(proposal.allowed_resources),
+            "executor_role": executor_role if executor_role is not None else proposal.executor_role,
+            "ttl_seconds": ttl_seconds,
+            "immutable_extract_digest": immutable_extract_digest,
+            "recovery_scope": recovery_scope,
+            "budget_approval_id": budget_approval_id,
+            "bound_run_id": bound_run_id,
+        },
+        approval_epoch=approval_epoch,
+        revocation_epoch=revocation_epoch,
+        publication_epoch=publication_epoch,
+    )
+
+
+def canonical_approve_budget_operation(
+    *,
+    project_id: str,
+    subject_id: str,
+    max_cost_eur: float,
+    budget_approval_id: str,
+    ttl_seconds: int = 900,
+    surface: str = "private_control",
+    approval_epoch: int = 1,
+    revocation_epoch: int = 1,
+    publication_epoch: int = 1,
+) -> CanonicalOperation:
+    """Build the canonical operation for `approve_budget`."""
+    return CanonicalOperation(
+        operation_kind="approve_budget",
+        action="authorise",
+        request_id=budget_approval_id,
+        project_id=project_id,
+        subject_id=subject_id,
+        target_alias="budget-authority",
+        surface=surface,
+        parameters={
+            "budget_approval_id": budget_approval_id,
+            "max_cost_eur": max_cost_eur,
+            "ttl_seconds": ttl_seconds,
+        },
+        approval_epoch=approval_epoch,
+        revocation_epoch=revocation_epoch,
+        publication_epoch=publication_epoch,
+    )
+
+
+def canonical_approve_safety_interlock_operation(
+    *,
+    policy_id: str,
+    metric_name: str,
+    threshold: float,
+    dwell_seconds: float,
+    project_id: Optional[str],
+    worker_alias: Optional[str] = None,
+    surface: str = "private_control",
+    approval_epoch: int = 1,
+    revocation_epoch: int = 1,
+    publication_epoch: int = 1,
+) -> CanonicalOperation:
+    """Build the canonical operation for `approve_safety_interlock`."""
+    return CanonicalOperation(
+        operation_kind="approve_safety_interlock",
+        action="authorise",
+        request_id=f"interlock-approve-{policy_id}",
+        project_id=project_id,
+        subject_id=policy_id,
+        target_alias=worker_alias or "fleet",
+        surface=surface,
+        parameters={
+            "policy_id": policy_id,
+            "metric_name": metric_name,
+            "threshold": threshold,
+            "dwell_seconds": dwell_seconds,
+            "worker_alias": worker_alias,
+        },
+        approval_epoch=approval_epoch,
+        revocation_epoch=revocation_epoch,
+        publication_epoch=publication_epoch,
+    )
+
+
+def canonical_mark_claim_uncertain_operation(
+    *,
+    grant_request_id: str,
+    request_id: str = "mark-launch-uncertain",
+    surface: str = "private_control",
+    approval_epoch: int = 1,
+    revocation_epoch: int = 1,
+    publication_epoch: int = 1,
+) -> CanonicalOperation:
+    """Build the canonical operation for `mark_claim_launch_uncertain`."""
+    return CanonicalOperation(
+        operation_kind="mark_claim_launch_uncertain",
+        action="quarantine",
+        request_id=request_id,
+        project_id=None,
+        subject_id=grant_request_id,
+        target_alias="claim-reconciliation",
+        surface=surface,
+        parameters={
+            "grant_request_id": grant_request_id,
+        },
+        approval_epoch=approval_epoch,
+        revocation_epoch=revocation_epoch,
+        publication_epoch=publication_epoch,
+    )
+
+
+def canonical_reconcile_uncertain_claim_operation(
+    *,
+    grant_request_id: str,
+    confirmed_not_started: bool,
+    request_id: str = "reconcile-uncertain-claim",
+    surface: str = "private_control",
+    approval_epoch: int = 1,
+    revocation_epoch: int = 1,
+    publication_epoch: int = 1,
+) -> CanonicalOperation:
+    """Build the canonical operation for `reconcile_uncertain_claim`."""
+    return CanonicalOperation(
+        operation_kind="reconcile_uncertain_claim",
+        action="quarantine",
+        request_id=request_id,
+        project_id=None,
+        subject_id=grant_request_id,
+        target_alias="claim-reconciliation",
+        surface=surface,
+        parameters={
+            "grant_request_id": grant_request_id,
+            "confirmed_not_started": confirmed_not_started,
+        },
+        approval_epoch=approval_epoch,
+        revocation_epoch=revocation_epoch,
+        publication_epoch=publication_epoch,
+    )
+
+
+def canonical_reconcile_persistence_operation(
+    *,
+    request_id: str = "reconcile-persistence",
+    surface: str = "private_control",
+    approval_epoch: int = 1,
+    revocation_epoch: int = 1,
+    publication_epoch: int = 1,
+) -> CanonicalOperation:
+    """Build the canonical operation for `reconcile_persistence`."""
+    return CanonicalOperation(
+        operation_kind="reconcile_persistence",
+        action="quarantine",
+        request_id=request_id,
+        project_id=None,
+        subject_id="persistence-reconciliation",
+        target_alias="private-store",
+        surface=surface,
+        parameters={},
+        approval_epoch=approval_epoch,
+        revocation_epoch=revocation_epoch,
+        publication_epoch=publication_epoch,
+    )
+
+
+def canonical_revoke_device_operation(
+    *,
+    target_device_id: str,
+    request_id: str = "revoke-device",
+    surface: str = "private_control",
+    approval_epoch: int = 1,
+    revocation_epoch: int = 1,
+    publication_epoch: int = 1,
+) -> CanonicalOperation:
+    """Build the canonical operation for `revoke_device`."""
+    return CanonicalOperation(
+        operation_kind="revoke_device",
+        action="revoke",
+        request_id=request_id,
+        project_id=None,
+        subject_id=target_device_id,
+        target_alias=target_device_id,
+        surface=surface,
+        parameters={
+            "target_device_id": target_device_id,
+        },
+        approval_epoch=approval_epoch,
+        revocation_epoch=revocation_epoch,
+        publication_epoch=publication_epoch,
+    )
+
+
+def canonical_revoke_principal_operation(
+    *,
+    target_principal_id: str,
+    request_id: str = "revoke-principal",
+    surface: str = "private_control",
+    approval_epoch: int = 1,
+    revocation_epoch: int = 1,
+    publication_epoch: int = 1,
+) -> CanonicalOperation:
+    """Build the canonical operation for `revoke_principal`."""
+    return CanonicalOperation(
+        operation_kind="revoke_principal",
+        action="revoke",
+        request_id=request_id,
+        project_id=None,
+        subject_id=target_principal_id,
+        target_alias=target_principal_id,
+        surface=surface,
+        parameters={
+            "target_principal_id": target_principal_id,
+        },
+        approval_epoch=approval_epoch,
+        revocation_epoch=revocation_epoch,
+        publication_epoch=publication_epoch,
+    )
+
+
+def canonical_publication_freeze_operation(
+    *,
+    frozen: bool = True,
+    request_id: str = "pub-freeze",
+    surface: str = "private_control",
+    approval_epoch: int = 1,
+    revocation_epoch: int = 1,
+    publication_epoch: int = 1,
+) -> CanonicalOperation:
+    """Build the canonical operation for `set_publication_freeze(frozen=True)`."""
+    return CanonicalOperation(
+        operation_kind="set_publication_freeze",
+        action="quarantine",
+        request_id=request_id,
+        project_id=None,
+        subject_id="publication-pipeline",
+        target_alias="publisher-isolated",
+        surface=surface,
+        parameters={
+            "frozen": frozen,
+        },
+        approval_epoch=approval_epoch,
+        revocation_epoch=revocation_epoch,
+        publication_epoch=publication_epoch,
+    )
+
+
+def canonical_direct_evaluate_operation(
+    *,
+    req: ActionRequest,
+    approval_epoch: int = 1,
+    revocation_epoch: int = 1,
+    publication_epoch: int = 1,
+) -> CanonicalOperation:
+    """Build the canonical operation for a direct `evaluate()` call on authorise/quarantine/revoke."""
+    op_kind = f"direct_evaluate_{req.action}"
+    params: dict[str, Any] = {
+        "payload": dict(req.payload),
+        "budget_approval_id": req.budget_approval.budget_approval_id if req.budget_approval else None,
+        "grant_request_id": req.grant.request_id if req.grant else None,
+    }
+    if req.proposal is not None:
+        p = req.proposal
+        params["proposal"] = {
+            "proposal_id": p.proposal_id,
+            "project_id": p.project_id,
+            "subject_id": p.subject_id,
+            "action": p.action,
+            "brief_revision": p.brief_revision,
+            "repository": p.repository,
+            "commit": p.commit,
+            "target": p.target,
+            "tool": p.tool,
+            "limits": p.limits.to_dict(),
+            "allowed_resources": list(p.allowed_resources),
+            "executor_role": p.executor_role,
+        }
+    else:
+        params["proposal"] = None
+    return CanonicalOperation(
+        operation_kind=op_kind,
+        action=req.action,
+        request_id=req.request_id,
+        project_id=req.project_id,
+        subject_id=req.subject_id,
+        target_alias=req.target_alias,
+        surface=req.surface,
+        parameters=params,
+        approval_epoch=approval_epoch,
+        revocation_epoch=revocation_epoch,
+        publication_epoch=publication_epoch,
+    )
+
+
+def canonical_direct_emergency_operation(
+    *,
+    action: str,
+    target_workers: list[str],
+    request_id: str,
+    activate_lockdown: bool = False,
+    surface: str = "worker_direct_emergency",
+    approval_epoch: int = 1,
+    revocation_epoch: int = 1,
+    publication_epoch: int = 1,
+) -> CanonicalOperation:
+    """Build the canonical operation for `issue_direct_emergency`."""
+    return CanonicalOperation(
+        operation_kind="direct_emergency",
+        action=action,
+        request_id=request_id,
+        project_id=None,
+        subject_id=f"emergency-{action}",
+        target_alias="fleet" if (activate_lockdown and not target_workers) else ",".join(target_workers),
+        surface=surface,
+        parameters={
+            "target_workers": list(target_workers),
+            "activate_lockdown": activate_lockdown,
+        },
+        approval_epoch=approval_epoch,
+        revocation_epoch=revocation_epoch,
+        publication_epoch=publication_epoch,
+    )

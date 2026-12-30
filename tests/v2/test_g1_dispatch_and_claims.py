@@ -42,6 +42,7 @@ def test_g1_valid_dispatch_lineage_and_no_caller_claim_flag_shortcut():
         surface="private_control",
         proposal=proposal,
         request_id="grant-g1-1",
+        bound_run_id="run-g1-1",
     )
     assert auth_res.allowed and grant is not None
 
@@ -369,7 +370,7 @@ def test_g1_restart_between_claim_and_start_and_quarantine_invalidation_and_repl
     # Case A: Clean restart between claim and start -> ONE start allowed, replay after restart denied
     prop_a = _sample_proposal(proposal_id="prop-interrupted-ok", subject_id="job-int-a")
     _, grant_a = ev.authorise_proposal(
-        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=prop_a, request_id="grant-int-a"
+        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=prop_a, request_id="grant-int-a", bound_run_id="run-int-a"
     )
     assert grant_a is not None
     assert ev.consume_grant(scheduler=p["scheduler_a"], grant=grant_a, proposal=prop_a).allowed
@@ -468,7 +469,7 @@ def test_g1_restart_between_claim_and_start_and_quarantine_invalidation_and_repl
 
     # Fresh approval + fresh Timire claim succeeds cleanly
     _, fresh_grant = ev.authorise_proposal(
-        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=prop_b, request_id="grant-int-b-fresh"
+        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=prop_b, request_id="grant-int-b-fresh", bound_run_id="run-int-b-fresh"
     )
     assert fresh_grant is not None
     assert ev.consume_grant(scheduler=p["scheduler_a"], grant=fresh_grant, proposal=prop_b).allowed

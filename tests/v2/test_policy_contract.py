@@ -172,8 +172,8 @@ def test_policy_contract_matches_json_schema_and_completeness():
 
     jsonschema.Draft202012Validator(schema).validate(policy)
 
-    assert policy["schema_version"] == "2.2.0"
-    assert policy["policy_revision"] == "RIALU-000-R2"
+    assert policy["schema_version"] == "2.3.0"
+    assert policy["policy_revision"] == "RIALU-000-R3"
     assert policy["default_decision"] == "deny"
     assert policy["deny_unspecified_actions"] is True
     assert policy["deny_cross_project"] is True
@@ -223,6 +223,7 @@ def test_allowed_scoped_read_and_held_proposal_and_approved_dispatch_and_replay_
         proposal=proposal,
         request_id="grant-001",
         ttl_seconds=600,
+        bound_run_id="run-001",
     )
     assert auth_res.allowed is True
     assert grant is not None

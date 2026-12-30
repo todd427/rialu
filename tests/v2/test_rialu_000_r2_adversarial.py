@@ -39,6 +39,9 @@ from tools.v2_policy import (
     Principal,
     ResourceLimits,
     SyntheticTelemetrySample,
+    canonical_authorise_grant_operation,
+    canonical_direct_evaluate_operation,
+    create_owner_confirmation,
     validate_policy_data,
 )
 from tests.v2.test_policy_contract import (
@@ -100,14 +103,29 @@ def test_r2_exhaustive_role_action_surface_matrix_416_combinations():
                 req_id = f"mtx-{role}-{action}-{surface}"
 
                 if should_allow and rule.get("requires_owner_confirmation", False):
-                    owner_conf = OwnerConfirmation(
+                    op_direct = canonical_direct_evaluate_operation(
+                        req=ActionRequest(
+                            request_id=req_id,
+                            principal=actor,
+                            device=device,
+                            action=action,
+                            surface=surface,
+                            project_id=project_id,
+                            subject_id=subject_id,
+                            target_alias=target_alias,
+                            grant=grant,
+                            proposal=proposal,
+                            payload=payload,
+                        ),
+                        approval_epoch=ev.store.approval_epoch,
+                        revocation_epoch=ev.store.revocation_epoch,
+                        publication_epoch=ev.store.publication_epoch,
+                    )
+                    owner_conf = create_owner_confirmation(
                         owner=p["owner"],
                         device=d["workstation"],
-                        confirmed_action=action,
-                        confirmed_request_id=req_id,
-                        confirmed_subject_id=subject_id,
-                        confirmed_target_alias=target_alias,
-                        confirmed_surface="private_control",
+                        operation=op_direct,
+                        proof_id=f"proof-{req_id}",
                         confirmed_at=clock.now_ts,
                     )
 
@@ -206,15 +224,22 @@ def test_r2_private_verifier_owner_confirmation_positive_and_adversarial():
     ev, clock, p, d = _make_env()
     prop = _sample_proposal(proposal_id="prop-pv-ok", subject_id="job-pv-ok")
 
-    # Valid OwnerConfirmation bound to exact request_id / subject_id / target_alias
-    conf = OwnerConfirmation(
+    # Valid canonical OwnerConfirmation bound to exact operation & epochs
+    op_ok = canonical_authorise_grant_operation(
+        proposal=prop,
+        request_id="grant-pv-ok",
+        surface="private_control",
+        ttl_seconds=600,
+        grant_action="execute",
+        approval_epoch=ev.store.approval_epoch,
+        revocation_epoch=ev.store.revocation_epoch,
+        publication_epoch=ev.store.publication_epoch,
+    )
+    conf = create_owner_confirmation(
         owner=p["owner"],
         device=d["workstation"],
-        confirmed_action="authorise",
-        confirmed_request_id="grant-pv-ok",
-        confirmed_subject_id="job-pv-ok",
-        confirmed_target_alias="worker-alpha",
-        confirmed_surface="private_control",
+        operation=op_ok,
+        proof_id="proof-pv-ok",
         confirmed_at=clock.now_ts,
     )
     res_ok, grant = ev.authorise_proposal(
@@ -241,10 +266,26 @@ def test_r2_private_verifier_owner_confirmation_positive_and_adversarial():
     assert not res_replay_conf.allowed and res_replay_conf.reason_code == "OWNER_CONFIRMATION_MISMATCH"
     assert g_bad is None
 
-    # Stale confirmation (>60s old) MUST fail
+    # Stale/expired confirmation (>60s old) MUST fail
+    op_stale = canonical_authorise_grant_operation(
+        proposal=prop,
+        request_id="grant-pv-stale",
+        surface="private_control",
+        ttl_seconds=600,
+        grant_action="execute",
+        approval_epoch=ev.store.approval_epoch,
+        revocation_epoch=ev.store.revocation_epoch,
+        publication_epoch=ev.store.publication_epoch,
+    )
+    stale_conf = create_owner_confirmation(
+        owner=p["owner"],
+        device=d["workstation"],
+        operation=op_stale,
+        proof_id="proof-pv-stale",
+        confirmed_at=clock.now_ts,
+    )
     clock.advance(61)
     _refresh_all(ev, clock)
-    stale_conf = dataclasses.replace(conf, confirmed_request_id="grant-pv-stale")
     res_stale, _ = ev.authorise_proposal(
         owner=p["verifier"],
         device=None,
@@ -253,17 +294,24 @@ def test_r2_private_verifier_owner_confirmation_positive_and_adversarial():
         request_id="grant-pv-stale",
         owner_confirmation=stale_conf,
     )
-    assert not res_stale.allowed and res_stale.reason_code == "STALE_AUTHORISATION_STATE"
+    assert not res_stale.allowed and res_stale.reason_code in ("OWNER_CONFIRMATION_EXPIRED", "STALE_AUTHORISATION_STATE")
 
     # Confirmation from non-owner principal or revoked device MUST fail
-    non_owner_conf = OwnerConfirmation(
+    op_nonowner = canonical_authorise_grant_operation(
+        proposal=prop,
+        request_id="grant-pv-nonowner",
+        surface="private_control",
+        ttl_seconds=600,
+        grant_action="execute",
+        approval_epoch=ev.store.approval_epoch,
+        revocation_epoch=ev.store.revocation_epoch,
+        publication_epoch=ev.store.publication_epoch,
+    )
+    non_owner_conf = create_owner_confirmation(
         owner=p["assistant"],
         device=d["workstation"],
-        confirmed_action="authorise",
-        confirmed_request_id="grant-pv-nonowner",
-        confirmed_subject_id="job-pv-ok",
-        confirmed_target_alias="worker-alpha",
-        confirmed_surface="private_control",
+        operation=op_nonowner,
+        proof_id="proof-pv-nonowner",
         confirmed_at=clock.now_ts,
     )
     assert not ev.authorise_proposal(
@@ -274,14 +322,21 @@ def test_r2_private_verifier_owner_confirmation_positive_and_adversarial():
     assert ev.revoke_device(
         owner=p["owner"], acting_device=d["workstation"], target_device_id="dev-laptop-02", request_id="rev-pv-lap"
     ).allowed
-    rev_dev_conf = OwnerConfirmation(
+    op_revdev = canonical_authorise_grant_operation(
+        proposal=prop,
+        request_id="grant-pv-revdev",
+        surface="private_control",
+        ttl_seconds=600,
+        grant_action="execute",
+        approval_epoch=ev.store.approval_epoch,
+        revocation_epoch=ev.store.revocation_epoch,
+        publication_epoch=ev.store.publication_epoch,
+    )
+    rev_dev_conf = create_owner_confirmation(
         owner=p["owner"],
         device=d["laptop"],
-        confirmed_action="authorise",
-        confirmed_request_id="grant-pv-revdev",
-        confirmed_subject_id="job-pv-ok",
-        confirmed_target_alias="worker-alpha",
-        confirmed_surface="private_control",
+        operation=op_revdev,
+        proof_id="proof-pv-revdev",
         confirmed_at=clock.now_ts,
     )
     assert ev.authorise_proposal(
@@ -358,7 +413,7 @@ def test_r2_cumulative_budget_accounting_across_multiple_grants():
     p1 = _sample_proposal(proposal_id="p-c1", subject_id="job-cum", limits=ResourceLimits(cost_eur=6.0, gpus=0))
     r1, g1 = ev.authorise_proposal(
         owner=p["owner"], device=d["workstation"], surface="private_control",
-        proposal=p1, request_id="g-c1", budget_approval=ba,
+        proposal=p1, request_id="g-c1", budget_approval=ba, bound_run_id="run-c1",
     )
     assert r1.allowed and g1 is not None
 
@@ -366,7 +421,7 @@ def test_r2_cumulative_budget_accounting_across_multiple_grants():
     p2 = _sample_proposal(proposal_id="p-c2", subject_id="job-cum", limits=ResourceLimits(cost_eur=4.0, gpus=0))
     r2, g2 = ev.authorise_proposal(
         owner=p["owner"], device=d["workstation"], surface="private_control",
-        proposal=p2, request_id="g-c2", budget_approval=ba,
+        proposal=p2, request_id="g-c2", budget_approval=ba, bound_run_id="run-c2",
     )
     assert r2.allowed and g2 is not None
 

@@ -208,7 +208,7 @@ def test_g4_outstanding_order_reconciled_after_fleet_lockdown_lifted_and_restart
 
     # New post-recovery approval -> Timire claim -> worker recheck succeeds!
     _, post_grant = ev.authorise_proposal(
-        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=pre_prop, request_id="grant-post-g4"
+        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=pre_prop, request_id="grant-post-g4", bound_run_id="run-post-g4"
     )
     assert post_grant is not None
     assert ev.consume_grant(scheduler=p["scheduler_a"], grant=post_grant, proposal=pre_prop).allowed
@@ -307,7 +307,7 @@ def test_g4_accidental_disconnect_alone_and_preapproved_local_safety_interlock()
     # Start a real job on worker-gamma via full approval -> claim -> execute
     prop = _sample_proposal(proposal_id="prop-interlock", subject_id="job-interlock", target="worker-gamma")
     _, grant = ev.authorise_proposal(
-        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=prop, request_id="grant-interlock"
+        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=prop, request_id="grant-interlock", bound_run_id="run-interlock"
     )
     assert grant is not None
     assert ev.consume_grant(scheduler=p["scheduler_a"], grant=grant, proposal=prop).allowed

@@ -48,6 +48,7 @@ def _start_job_on(ev: PolicyEvaluator, p: dict, d: dict, *, worker_alias: str, w
         surface="private_control",
         proposal=prop,
         request_id=f"grant-{tag}",
+        bound_run_id=f"run-{tag}",
     )
     assert auth_res.allowed and grant is not None
     assert ev.consume_grant(scheduler=p["scheduler_a"], grant=grant, proposal=prop).allowed

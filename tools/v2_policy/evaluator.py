@@ -1,4 +1,4 @@
-"""Reference offline policy evaluator for Rialú v2.0 (RIALU-000-R2).
+"""Reference offline policy evaluator for Rialú v2.0 (RIALU-000-R3).
 
 Loads and validates `docs/v2/contracts/policy-v2.json` directly so the
 machine-readable contract and executable reference specification stay locked
@@ -21,6 +21,7 @@ from typing import Any, Optional
 from .models import (
     ActionRequest,
     BudgetApproval,
+    CanonicalOperation,
     ClaimRecord,
     DecisionResult,
     Device,
@@ -37,10 +38,24 @@ from .models import (
     ResourceLimits,
     SafetyInterlockPolicy,
     SyntheticTelemetrySample,
+    VALID_OPERATION_KINDS,
     WorkerNode,
+    canonical_approve_budget_operation,
+    canonical_approve_safety_interlock_operation,
+    canonical_authorise_grant_operation,
+    canonical_direct_emergency_operation,
+    canonical_direct_evaluate_operation,
+    canonical_mark_claim_uncertain_operation,
+    canonical_publication_freeze_operation,
+    canonical_reconcile_persistence_operation,
+    canonical_reconcile_uncertain_claim_operation,
+    canonical_revoke_device_operation,
+    canonical_revoke_principal_operation,
     compute_binding_digest,
     compute_budget_digest,
+    compute_owner_confirmation_digest,
     format_utc,
+    is_valid_id,
     is_valid_int_value,
     is_valid_number_value,
 )
@@ -54,7 +69,7 @@ DEFAULT_POLICY_PATH = (
     / "policy-v2.json"
 )
 
-SUPPORTED_SCHEMA_PATTERN = re.compile(r"^2\.2\.[0-9]+$")
+SUPPORTED_SCHEMA_PATTERN = re.compile(r"^2\.3\.[0-9]+$")
 REQUIRED_ROLES = frozenset(
     {
         "owner",
@@ -150,7 +165,7 @@ def _require_non_empty_str_list(value: Any, name: str, *, min_len: int = 1) -> l
 
 
 def validate_policy_data(policy: Any) -> None:
-    """Validate policy compatibility and every mandatory R2 contract invariant explicitly."""
+    """Validate policy compatibility and every mandatory R3 contract invariant explicitly."""
     if not isinstance(policy, dict):
         raise PolicyCompatibilityError("Policy document must be a JSON object")
 
@@ -166,7 +181,9 @@ def validate_policy_data(policy: Any) -> None:
         "roles",
         "actions",
         "trust_surfaces",
+        "allowed_authority_signals",
         "non_authority_signals",
+        "owner_confirmation_contract",
         "freshness_and_revocation",
         "dispatch_contract",
         "required_grant_bindings",
@@ -185,18 +202,23 @@ def validate_policy_data(policy: Any) -> None:
         raise PolicyCompatibilityError(
             f"Incompatible policy data: missing required sections {sorted(missing)}"
         )
+    extra_top = set(policy.keys()) - required_top_keys
+    if extra_top:
+        raise PolicyCompatibilityError(
+            f"Incompatible policy data: unexpected top-level sections {sorted(extra_top)}"
+        )
 
     schema_version = policy.get("schema_version")
     if not isinstance(schema_version, str) or not SUPPORTED_SCHEMA_PATTERN.match(schema_version):
         raise PolicyCompatibilityError(
-            f"Incompatible policy schema_version {schema_version!r}; evaluator requires 2.2.x"
+            f"Incompatible policy schema_version {schema_version!r}; evaluator requires 2.3.x"
         )
 
-    if not isinstance(policy.get("policy_id"), str) or not policy["policy_id"].strip():
-        raise PolicyCompatibilityError("Policy policy_id must be a non-empty string")
-    if policy.get("policy_revision") != "RIALU-000-R2":
+    if not is_valid_id(policy.get("policy_id")):
+        raise PolicyCompatibilityError("Policy policy_id must be a non-empty trimmed string")
+    if policy.get("policy_revision") != "RIALU-000-R3":
         raise PolicyCompatibilityError(
-            f"Incompatible policy_revision {policy.get('policy_revision')!r}; expected 'RIALU-000-R2'"
+            f"Incompatible policy_revision {policy.get('policy_revision')!r}; expected 'RIALU-000-R3'"
         )
     if policy.get("status") not in ("proposed-for-owner-review", "accepted", "superseded"):
         raise PolicyCompatibilityError(f"Invalid policy status {policy.get('status')!r}")
@@ -204,14 +226,18 @@ def validate_policy_data(policy: Any) -> None:
     compat = policy.get("compatibility")
     if not isinstance(compat, dict):
         raise PolicyCompatibilityError("Policy compatibility must be an object")
-    if compat.get("supported_schema_major_minor") != "2.2":
-        raise PolicyCompatibilityError("Policy compatibility.supported_schema_major_minor must be '2.2'")
+    if compat.get("supported_schema_major_minor") != "2.3":
+        raise PolicyCompatibilityError("Policy compatibility.supported_schema_major_minor must be '2.3'")
+    if compat.get("supersedes_schema_version") != "2.2.0":
+        raise PolicyCompatibilityError("Policy compatibility.supersedes_schema_version must be '2.2.0'")
     if compat.get("reject_incompatible_policy_data") is not True:
         raise PolicyCompatibilityError("Policy must reject incompatible policy data")
     if compat.get("backward_compatible_with_v2_0") is not False:
         raise PolicyCompatibilityError("Policy must mark backward_compatible_with_v2_0=false")
     if compat.get("backward_compatible_with_v2_1") is not False:
         raise PolicyCompatibilityError("Policy must mark backward_compatible_with_v2_1=false")
+    if compat.get("backward_compatible_with_v2_2") is not False:
+        raise PolicyCompatibilityError("Policy must mark backward_compatible_with_v2_2=false")
     _require_non_empty_str_list(compat.get("breaking_changes"), "compatibility.breaking_changes", min_len=1)
 
     if policy.get("default_decision") != "deny":
@@ -233,7 +259,7 @@ def validate_policy_data(policy: Any) -> None:
     if not isinstance(trust_surfaces, dict) or not REQUIRED_SURFACES.issubset(set(trust_surfaces.keys())):
         raise PolicyCompatibilityError("Policy trust_surfaces missing required surfaces")
     for s_name, s_cfg in trust_surfaces.items():
-        if not isinstance(s_name, str) or not s_name.strip() or not isinstance(s_cfg, dict):
+        if not is_valid_id(s_name) or not isinstance(s_cfg, dict):
             raise PolicyCompatibilityError(f"Malformed trust_surface entry {s_name!r}")
         if set(s_cfg.keys()) != REQUIRED_SURFACE_FLAGS:
             raise PolicyCompatibilityError(f"trust_surface {s_name!r} has invalid flag keys")
@@ -254,7 +280,14 @@ def validate_policy_data(policy: Any) -> None:
     if any(trust_surfaces["publisher_isolated"].values()):
         raise PolicyCompatibilityError("publisher_isolated trust surface must have all trust flags false")
 
-    # Non-authority signals validation
+    # Allowed & non-authority signals validation (strict disjoint allowlist)
+    allowed_signals = _require_non_empty_str_list(
+        policy.get("allowed_authority_signals"),
+        "allowed_authority_signals",
+        min_len=1,
+    )
+    if "private_identity" not in allowed_signals:
+        raise PolicyCompatibilityError("Policy allowed_authority_signals must include 'private_identity'")
     nas_list = _require_non_empty_str_list(
         policy.get("non_authority_signals"),
         "non_authority_signals",
@@ -262,13 +295,42 @@ def validate_policy_data(policy: Any) -> None:
     )
     if not REQUIRED_NON_AUTHORITY_SIGNALS.issubset(set(nas_list)):
         raise PolicyCompatibilityError("Policy non_authority_signals missing mandatory signals")
+    if set(allowed_signals) & set(nas_list):
+        raise PolicyCompatibilityError("Policy allowed_authority_signals and non_authority_signals must be disjoint")
 
-    # Freshness and revocation validation
+    # OwnerConfirmation canonical contract validation
+    oc_cfg = policy.get("owner_confirmation_contract")
+    if not isinstance(oc_cfg, dict):
+        raise PolicyCompatibilityError("Policy owner_confirmation_contract must be an object")
+    for bool_key in (
+        "require_canonical_operation_binding",
+        "require_single_use_proof_persistence",
+        "require_monotonic_epoch_binding",
+        "require_bounded_proof_lifetime_on_all_paths",
+        "separate_proof_creation_from_verifier",
+        "forbid_cross_operation_reuse",
+        "do_not_consume_proof_on_denied_mutation",
+    ):
+        if oc_cfg.get(bool_key) is not True:
+            raise PolicyCompatibilityError(f"Policy owner_confirmation_contract.{bool_key} must be true")
+    if (
+        not is_valid_int_value(oc_cfg.get("max_owner_confirmation_ttl_seconds"))
+        or oc_cfg["max_owner_confirmation_ttl_seconds"] <= 0
+    ):
+        raise PolicyCompatibilityError("Invalid owner_confirmation_contract.max_owner_confirmation_ttl_seconds")
+    _require_non_empty_str_list(
+        oc_cfg.get("local_safety_exceptions"),
+        "owner_confirmation_contract.local_safety_exceptions",
+        min_len=1,
+    )
+
+    # Freshness and revocation validation (complete normative coverage incl reconnect lockdown flag)
     freshness = policy.get("freshness_and_revocation")
     if not isinstance(freshness, dict):
         raise PolicyCompatibilityError("Policy freshness_and_revocation must be an object")
     for int_key in (
         "max_auth_staleness_seconds",
+        "max_owner_confirmation_ttl_seconds",
         "revocation_propagation_target_seconds",
         "max_grant_ttl_seconds",
         "max_interact_ttl_seconds",
@@ -277,31 +339,55 @@ def validate_policy_data(policy: Any) -> None:
     ):
         if not is_valid_int_value(freshness.get(int_key)) or freshness[int_key] <= 0:
             raise PolicyCompatibilityError(f"Invalid {int_key}")
-    if freshness.get("deny_at_grant_expiry") is not True:
-        raise PolicyCompatibilityError("Policy must deny at grant expiry")
-    if freshness.get("fail_closed_on_stale_auth") is not True:
-        raise PolicyCompatibilityError("Policy must fail closed on stale auth")
-    if freshness.get("fail_closed_on_clock_rollback") is not True:
-        raise PolicyCompatibilityError("Policy must fail closed on clock rollback")
-    if freshness.get("fail_closed_on_missing_worker_sync") is not True:
-        raise PolicyCompatibilityError("Policy must fail closed on missing worker sync")
-    if freshness.get("enforce_worker_revocation_epoch") is not True:
-        raise PolicyCompatibilityError("Policy must enforce worker revocation epoch")
+    if freshness["max_owner_confirmation_ttl_seconds"] != oc_cfg["max_owner_confirmation_ttl_seconds"]:
+        raise PolicyCompatibilityError(
+            "freshness_and_revocation.max_owner_confirmation_ttl_seconds must match owner_confirmation_contract"
+        )
+    if freshness.get("auth_freshness_interval_semantics") != "closed_0_to_max_seconds":
+        raise PolicyCompatibilityError("Invalid auth_freshness_interval_semantics")
+    if freshness.get("grant_validity_interval_semantics") != "half_open_issued_inclusive_expiry_exclusive":
+        raise PolicyCompatibilityError("Invalid grant_validity_interval_semantics")
+    for bool_key in (
+        "deny_at_grant_expiry",
+        "fail_closed_on_stale_auth",
+        "fail_closed_on_clock_rollback",
+        "fail_closed_on_missing_worker_sync",
+        "enforce_worker_revocation_epoch",
+        "preserve_running_jobs_on_accidental_disconnect",
+        "quarantine_reconnecting_worker_under_lockdown",
+        "reconcile_outstanding_orders_on_reconnect",
+    ):
+        if freshness.get(bool_key) is not True:
+            raise PolicyCompatibilityError(f"Policy freshness_and_revocation.{bool_key} must be true")
     if freshness.get("live_sla_claimed") is not False:
         raise PolicyCompatibilityError("Offline policy must not claim a live SLA")
 
-    # Dispatch contract validation
+    # Dispatch contract validation (complete normative coverage)
     dispatch = policy.get("dispatch_contract")
     if not isinstance(dispatch, dict):
         raise PolicyCompatibilityError("Policy dispatch_contract must be an object")
-    if dispatch.get("require_timire_claim_before_execute") is not True:
-        raise PolicyCompatibilityError("Policy must require Timire claim before execute")
+    for bool_key in (
+        "require_timire_claim_before_execute",
+        "require_trusted_local_authority_for_grant",
+        "require_trusted_local_authority_for_claim",
+        "require_worker_identity_binding",
+        "require_executor_role_binding",
+        "require_unique_run_id",
+        "require_authoritative_run_id_before_start",
+        "require_attempt_id_binding",
+        "forbid_worker_identity_substitution",
+        "require_authoritative_dispatch_payload",
+        "reclaim_expired_unstarted_claims",
+        "never_reclaim_uncertain_launch_claims",
+    ):
+        if dispatch.get(bool_key) is not True:
+            raise PolicyCompatibilityError(f"Policy dispatch_contract.{bool_key} must be true")
+    if dispatch.get("run_id_assignment_stage") != "approval":
+        raise PolicyCompatibilityError("Policy dispatch_contract.run_id_assignment_stage must be 'approval'")
     if dispatch.get("allow_direct_execution_shortcut") is not False:
         raise PolicyCompatibilityError("Policy must forbid direct execution shortcuts")
-    if dispatch.get("require_executor_role_binding") is not True:
-        raise PolicyCompatibilityError("Policy must require executor_role binding")
-    if dispatch.get("require_unique_run_id") is not True:
-        raise PolicyCompatibilityError("Policy must require unique run_id")
+    if dispatch.get("allow_caller_claim_flag_substitution") is not False:
+        raise PolicyCompatibilityError("Policy must forbid caller claim flag substitution")
     if dispatch.get("max_claims_per_grant") != 1 or dispatch.get("max_starts_per_grant") != 1:
         raise PolicyCompatibilityError("Policy must enforce max 1 claim and 1 start per grant")
 
@@ -325,55 +411,98 @@ def validate_policy_data(policy: Any) -> None:
     if not is_valid_int_value(ceilings.get("max_gpus")) or ceilings["max_gpus"] < 0:
         raise PolicyCompatibilityError("Invalid max_gpus")
     if not is_valid_number_value(ceilings.get("default_cost_eur")) or float(ceilings["default_cost_eur"]) != 0.0:
-        raise PolicyCompatibilityError("R2 policy default_cost_eur must be 0.0")
+        raise PolicyCompatibilityError("R3 policy default_cost_eur must be 0.0")
     if (
         not is_valid_number_value(ceilings.get("require_explicit_budget_approval_above_eur"))
         or float(ceilings["require_explicit_budget_approval_above_eur"]) != 0.0
     ):
-        raise PolicyCompatibilityError("R2 policy require_explicit_budget_approval_above_eur must be 0.0")
-    if ceilings.get("enforce_budget_approval_on_all_actions") is not True:
-        raise PolicyCompatibilityError("Policy must enforce budget approval on all actions")
-    if ceilings.get("enforce_cumulative_budget_accounting") is not True:
-        raise PolicyCompatibilityError("Policy must enforce cumulative budget accounting")
-    if ceilings.get("forbid_budget_approval_overwrite") is not True:
-        raise PolicyCompatibilityError("Policy must forbid budget approval overwrite")
+        raise PolicyCompatibilityError("R3 policy require_explicit_budget_approval_above_eur must be 0.0")
+    for bool_key in (
+        "enforce_budget_approval_on_all_actions",
+        "enforce_cumulative_budget_accounting",
+        "forbid_budget_approval_overwrite",
+        "forbid_budget_approval_substitution",
+        "enforce_machine_capacity_profile",
+    ):
+        if ceilings.get(bool_key) is not True:
+            raise PolicyCompatibilityError(f"Policy resource_ceilings.{bool_key} must be true")
 
-    # Emergency, recovery, interlock, publication, conflict sections
+    # Emergency, recovery, interlock, publication, conflict sections (complete normative checks)
     emerg_actions = _require_non_empty_str_list(policy.get("emergency_actions"), "emergency_actions", min_len=4)
     if not set(emerg_actions).issubset(REQUIRED_ACTIONS):
         raise PolicyCompatibilityError("Policy emergency_actions contains unknown action")
-    if not isinstance(policy.get("emergency_precedence"), dict):
+    emerg_prec = policy.get("emergency_precedence")
+    if not isinstance(emerg_prec, dict):
         raise PolicyCompatibilityError("Policy emergency_precedence must be an object")
-    if policy["emergency_precedence"].get("atomic_fleet_lockdown_before_worker_handling") is not True:
-        raise PolicyCompatibilityError("Policy must require atomic fleet lockdown before worker handling")
+    for bool_key in (
+        "preempts_ordinary_dispatch",
+        "bypass_hosted_service",
+        "bypass_scheduler",
+        "atomic_fleet_lockdown_before_worker_handling",
+        "requires_per_worker_ack",
+        "unreachable_reported_as_unconfirmed",
+        "deny_unregistered_emergency_targets",
+        "durable_across_restart",
+        "requires_separate_authorised_resume",
+        "preserve_outstanding_orders_across_restart",
+    ):
+        if emerg_prec.get(bool_key) is not True:
+            raise PolicyCompatibilityError(f"Policy emergency_precedence.{bool_key} must be true")
 
     scopes = policy.get("recovery_scopes")
     if not isinstance(scopes, dict) or set(scopes.get("allowed_scopes", [])) != VALID_RECOVERY_SCOPES:
         raise PolicyCompatibilityError("Policy recovery_scopes.allowed_scopes invalid")
     if scopes.get("allow_caller_flag_scope_widening") is not False:
         raise PolicyCompatibilityError("Policy must forbid caller flag scope widening")
-    if scopes.get("invalidate_pre_emergency_resume_grants") is not True:
-        raise PolicyCompatibilityError("Policy must invalidate pre-emergency resume grants")
+    for bool_key in (
+        "require_single_use_grant_per_scope",
+        "invalidate_pre_emergency_approvals_and_claims",
+        "invalidate_pre_emergency_resume_grants",
+        "block_ordinary_approval_during_lockdown",
+        "unify_direct_evaluate_and_helper_recovery_checks",
+        "do_not_consume_authority_on_denied_mutation",
+    ):
+        if scopes.get(bool_key) is not True:
+            raise PolicyCompatibilityError(f"Policy recovery_scopes.{bool_key} must be true")
 
     interlock_cfg = policy.get("safety_interlock_contract")
     if not isinstance(interlock_cfg, dict):
         raise PolicyCompatibilityError("Policy safety_interlock_contract must be an object")
-    if (
-        interlock_cfg.get("require_pre_approved_policy") is not True
-        or interlock_cfg.get("require_authenticated_bound_worker_principal") is not True
-        or interlock_cfg.get("reject_revoked_interlock_approver") is not True
-        or interlock_cfg.get("real_hardware_thresholds_selected") is not False
+    for bool_key in (
+        "require_pre_approved_policy",
+        "require_authenticated_bound_worker_principal",
+        "reject_revoked_interlock_approver",
+        "block_interlock_approval_during_lockdown",
+        "forbid_interlock_policy_overwrite",
+        "enforce_monotonic_clock_watermark",
     ):
-        raise PolicyCompatibilityError("Policy safety_interlock_contract flags invalid")
+        if interlock_cfg.get(bool_key) is not True:
+            raise PolicyCompatibilityError(f"Policy safety_interlock_contract.{bool_key} must be true")
+    for false_key in (
+        "halt_on_unknown_telemetry",
+        "halt_on_stale_telemetry",
+        "real_hardware_thresholds_selected",
+    ):
+        if interlock_cfg.get(false_key) is not False:
+            raise PolicyCompatibilityError(f"Policy safety_interlock_contract.{false_key} must be false")
 
     pub_cfg = policy.get("publication_controls")
     if not isinstance(pub_cfg, dict):
         raise PolicyCompatibilityError("Policy publication_controls must be an object")
+    for bool_key in (
+        "requires_immutable_extract",
+        "requires_owner_extract_approval",
+        "requires_publication_reviewer_role",
+        "must_check_publication_freeze",
+        "enforce_freeze_and_extract_on_publisher_export",
+        "enforce_freeze_and_epoch_by_publisher_role_not_alias",
+        "require_approved_destination_match",
+        "invalidate_pre_freeze_publication_grants",
+    ):
+        if pub_cfg.get(bool_key) is not True:
+            raise PolicyCompatibilityError(f"Policy publication_controls.{bool_key} must be true")
     if (
-        pub_cfg.get("must_check_publication_freeze") is not True
-        or pub_cfg.get("enforce_freeze_and_extract_on_publisher_export") is not True
-        or pub_cfg.get("invalidate_pre_freeze_publication_grants") is not True
-        or pub_cfg.get("automatic_public_feed_allowed") is not False
+        pub_cfg.get("automatic_public_feed_allowed") is not False
         or pub_cfg.get("unfreeze_authorises_publication") is not False
     ):
         raise PolicyCompatibilityError("Policy publication_controls flags invalid")
@@ -382,7 +511,12 @@ def validate_policy_data(policy: Any) -> None:
     if not isinstance(conflict_cfg, dict):
         raise PolicyCompatibilityError("Policy conflict_rules must be an object")
     if (
-        conflict_cfg.get("late_start_reopens_finished_run") is not False
+        conflict_cfg.get("authoritative_source_for_decisions") != "private_verifier"
+        or conflict_cfg.get("authoritative_source_for_permissions") != "private_verifier"
+        or conflict_cfg.get("hosted_imports_treated_as_untrusted") is not True
+        or conflict_cfg.get("last_writer_wins_for_decisions") is not False
+        or conflict_cfg.get("last_writer_wins_for_permissions") is not False
+        or conflict_cfg.get("late_start_reopens_finished_run") is not False
         or conflict_cfg.get("older_terminal_event_overwrites_newer_terminal_state") is not False
     ):
         raise PolicyCompatibilityError("Policy conflict_rules flags invalid")
@@ -497,6 +631,7 @@ class PolicyEvaluator:
         self._redaction_sentinel = str(
             self.policy["receipt_requirements"]["redaction_sentinel"]
         )
+        self._allowed_authority_signals = frozenset(self.policy["allowed_authority_signals"])
         self._non_authority_signals = frozenset(self.policy["non_authority_signals"])
         self._required_grant_bindings = tuple(self.policy["required_grant_bindings"])
 
@@ -758,64 +893,208 @@ class PolicyEvaluator:
                 return ("WORKER_REVOCATION_EPOCH_STALE", "denied_stale_revocation_epoch")
         return None
 
+    def _check_principal_identity_and_signal(
+        self,
+        principal: Optional[Principal],
+        *,
+        action: str,
+        surface: str,
+    ) -> Optional[tuple[str, str]]:
+        """Strict trimmed non-empty identity & allowlist auth-signal check."""
+        if principal is None or not principal.known or not is_valid_id(principal.principal_id):
+            return ("UNKNOWN_PRINCIPAL", "denied_unknown_principal")
+        if principal.principal_id in self.store.revoked_principals:
+            return ("PRINCIPAL_REVOKED", "denied_revoked_principal")
+
+        sig = principal.auth_signal
+        if not is_valid_id(sig):
+            return ("INVALID_AUTH_SIGNAL", "denied_invalid_auth_signal")
+        if sig in self._non_authority_signals:
+            if (
+                principal.role != "owner"
+                and surface == "hosted_public"
+                and action in ("read", "propose", "observe")
+                and sig in ("hosted_credential", "hosted_session")
+            ):
+                return None
+            return ("NON_AUTHORITY_SIGNAL", "denied_non_authority_signal")
+        if sig not in self._allowed_authority_signals:
+            return ("INVALID_AUTH_SIGNAL", "denied_invalid_auth_signal")
+        return None
+
+    def _check_device_identity(
+        self, device: Optional[Device], expected_owner_id: str
+    ) -> Optional[tuple[str, str]]:
+        """Strict trimmed non-empty enrolled device identity check."""
+        if device is None or not is_valid_id(device.device_id):
+            return ("DEVICE_AUTH_REQUIRED", "denied_missing_device")
+        if not is_valid_id(device.owner_id):
+            return ("DEVICE_OWNER_MISMATCH", "denied_device_owner_mismatch")
+        if not device.enrolled or not device.device_authenticated:
+            return ("DEVICE_NOT_AUTHENTICATED", "denied_unauthenticated_device")
+        if device.owner_id != expected_owner_id:
+            return ("DEVICE_OWNER_MISMATCH", "denied_device_owner_mismatch")
+        if device.device_id in self.store.revoked_devices:
+            return ("DEVICE_REVOKED", "denied_revoked_device")
+        return None
+
     def _verify_owner_confirmation(
         self,
         req: ActionRequest,
         *,
+        expected_operation: CanonicalOperation,
         require_project_scope: bool,
-        require_fresh_auth: bool,
     ) -> Optional[tuple[str, str]]:
-        """Validate an OwnerConfirmation proof for private_verifier consequential actions."""
+        """Validate a canonical, immutable, scoped, single-use OwnerConfirmation proof.
+
+        Pure validation only (emits zero receipts and does NOT consume the proof;
+        proof consumption occurs atomically at commit time of an allowed mutation).
+        """
         conf = req.owner_confirmation
         if conf is None:
             return ("OWNER_CONFIRMATION_REQUIRED", "denied_owner_confirmation_required")
         owner = conf.owner
         device = conf.device
-        if owner is None or not owner.known or not owner.principal_id:
+        if owner is None or not owner.known or not is_valid_id(owner.principal_id):
             return ("OWNER_CONFIRMATION_INVALID", "denied_owner_confirmation_invalid")
         if owner.role != "owner":
             return ("OWNER_CONFIRMATION_INVALID", "denied_owner_confirmation_invalid")
         if owner.principal_id in self.store.revoked_principals:
             return ("PRINCIPAL_REVOKED", "denied_revoked_principal")
+        if not is_valid_id(owner.auth_signal):
+            return ("INVALID_AUTH_SIGNAL", "denied_invalid_auth_signal")
         if owner.auth_signal in self._non_authority_signals:
             return ("NON_AUTHORITY_SIGNAL", "denied_non_authority_signal")
+        if owner.auth_signal not in self._allowed_authority_signals:
+            return ("INVALID_AUTH_SIGNAL", "denied_invalid_auth_signal")
+
         if require_project_scope:
-            if not req.project_id or req.project_id not in owner.assigned_projects:
+            if not is_valid_id(expected_operation.project_id) or expected_operation.project_id not in owner.assigned_projects:
                 return ("CROSS_PROJECT_ACCESS_DENIED", "denied_cross_project")
 
-        if device is None or not device.device_id:
-            return ("DEVICE_AUTH_REQUIRED", "denied_missing_device")
-        if not device.enrolled or not device.device_authenticated:
-            return ("DEVICE_NOT_AUTHENTICATED", "denied_unauthenticated_device")
-        if device.owner_id != owner.principal_id:
-            return ("DEVICE_OWNER_MISMATCH", "denied_device_owner_mismatch")
-        if device.device_id in self.store.revoked_devices:
-            return ("DEVICE_REVOKED", "denied_revoked_device")
+        dev_err = self._check_device_identity(device, owner.principal_id)
+        if dev_err is not None:
+            return dev_err
 
         surf_cfg = self.policy["trust_surfaces"].get(conf.confirmed_surface)
         if not surf_cfg or not surf_cfg.get("trusted_for_owner_approval", False):
             return ("UNTRUSTED_SURFACE", "denied_untrusted_surface")
+        if conf.confirmed_surface != expected_operation.surface:
+            return ("UNTRUSTED_SURFACE", "denied_untrusted_surface")
         if req.action == "authorise" and conf.confirmed_surface != "private_control":
             return ("UNTRUSTED_SURFACE", "denied_untrusted_surface")
 
+        # Require complete canonical R3 proof fields (explicitly distinguish missing vs empty)
         if (
-            conf.confirmed_action != req.action
-            or conf.confirmed_request_id != req.request_id
-            or conf.confirmed_subject_id != req.subject_id
-            or conf.confirmed_target_alias != req.target_alias
+            not is_valid_id(conf.proof_id)
+            or not is_valid_id(conf.operation_kind)
+            or conf.operation_kind not in VALID_OPERATION_KINDS
+            or not is_valid_id(conf.operation_digest)
+            or not conf.operation_digest.startswith("sha256:")
+            or not is_valid_id(conf.proof_digest)
+            or not conf.proof_digest.startswith("sha256:")
+            or not is_valid_number_value(conf.confirmed_at)
+            or float(conf.confirmed_at) <= 0.0
+            or not is_valid_number_value(conf.expires_at)
+            or float(conf.expires_at) <= float(conf.confirmed_at)
+            or not is_valid_int_value(conf.approval_epoch)
+            or conf.approval_epoch < 1
+            or not is_valid_int_value(conf.revocation_epoch)
+            or conf.revocation_epoch < 1
+            or not is_valid_int_value(conf.publication_epoch)
+            or conf.publication_epoch < 1
+        ):
+            return ("OWNER_CONFIRMATION_INVALID", "denied_owner_confirmation_invalid")
+
+        # Verify canonical proof digest integrity
+        recomputed_proof_digest = compute_owner_confirmation_digest(
+            proof_id=conf.proof_id,
+            owner_id=owner.principal_id,
+            device_id=device.device_id,
+            confirmed_surface=conf.confirmed_surface,
+            confirmed_action=conf.confirmed_action,
+            operation_kind=conf.operation_kind,
+            confirmed_request_id=conf.confirmed_request_id,
+            confirmed_project_id=conf.confirmed_project_id,
+            confirmed_subject_id=conf.confirmed_subject_id,
+            confirmed_target_alias=conf.confirmed_target_alias,
+            operation_digest=conf.operation_digest,
+            confirmed_at=float(conf.confirmed_at),
+            expires_at=float(conf.expires_at),
+            approval_epoch=conf.approval_epoch,
+            revocation_epoch=conf.revocation_epoch,
+            publication_epoch=conf.publication_epoch,
+        )
+        if recomputed_proof_digest != conf.proof_digest:
+            return ("OWNER_CONFIRMATION_TAMPERED", "denied_owner_confirmation_tampered")
+
+        # Compute expected canonical operation digest (reject non-finite/malformed params)
+        try:
+            expected_digest = expected_operation.digest()
+        except ValueError:
+            return ("INVALID_RESOURCE_VALUE", "denied_invalid_operation")
+
+        # Exact canonical operation match (every consequential parameter bound!)
+        if (
+            conf.operation_kind != expected_operation.operation_kind
+            or conf.confirmed_action != expected_operation.action
+            or conf.confirmed_request_id != expected_operation.request_id
+            or conf.confirmed_project_id != expected_operation.project_id
+            or conf.confirmed_subject_id != expected_operation.subject_id
+            or conf.confirmed_target_alias != expected_operation.target_alias
+            or conf.operation_digest != expected_digest
         ):
             return ("OWNER_CONFIRMATION_MISMATCH", "denied_owner_confirmation_mismatch")
 
-        if not is_valid_number_value(conf.confirmed_at) or float(conf.confirmed_at) <= 0.0:
-            return ("OWNER_CONFIRMATION_INVALID", "denied_owner_confirmation_invalid")
+        # Monotonic clock watermark, bounded proof lifetime, expiry & freshness on ALL paths
         now = self.clock.now_ts
+        if self.store.last_observed_ts is not None and now < self.store.last_observed_ts:
+            return ("CLOCK_ROLLBACK_DETECTED", "denied_clock_rollback")
         if now < float(conf.confirmed_at):
             return ("CLOCK_ROLLBACK_DETECTED", "denied_clock_rollback")
-        if require_fresh_auth:
-            max_age = self.policy["freshness_and_revocation"]["max_auth_staleness_seconds"]
-            if (now - float(conf.confirmed_at)) > max_age:
-                return ("STALE_AUTHORISATION_STATE", "denied_stale_auth_state")
+        max_conf_ttl = self.policy["freshness_and_revocation"]["max_owner_confirmation_ttl_seconds"]
+        if (float(conf.expires_at) - float(conf.confirmed_at)) > max_conf_ttl:
+            return ("OWNER_CONFIRMATION_TTL_EXCEEDED", "denied_owner_confirmation_ttl_exceeded")
+        if now >= float(conf.expires_at):
+            return ("OWNER_CONFIRMATION_EXPIRED", "denied_owner_confirmation_expired")
+        if (now - float(conf.confirmed_at)) > max_conf_ttl:
+            return ("STALE_AUTHORISATION_STATE", "denied_stale_auth_state")
+
+        # Monotonic epoch verification across all 3 authority epochs
+        if conf.approval_epoch != self.store.approval_epoch:
+            return ("APPROVAL_EPOCH_MISMATCH", "denied_invalidated_confirmation")
+        if conf.revocation_epoch != self.store.revocation_epoch:
+            return ("REVOCATION_EPOCH_MISMATCH", "denied_invalidated_confirmation")
+        if conf.publication_epoch != self.store.publication_epoch:
+            return ("PUBLICATION_EPOCH_MISMATCH", "denied_invalidated_confirmation")
+
+        # Durable single-use replay/conflict check (pure read; consumption occurs at commit)
+        replay_err = self.store.check_owner_confirmation_replay(conf.proof_id, conf.proof_digest)
+        if replay_err is not None:
+            return replay_err
         return None
+
+    def _consume_owner_confirmation_atomic(
+        self,
+        conf: Optional[OwnerConfirmation],
+        expected_operation: Optional[CanonicalOperation],
+        now: float,
+    ) -> Optional[tuple[str, str]]:
+        """Atomically persist single-use consumption of a verified OwnerConfirmation."""
+        if conf is None:
+            return None
+        assert conf.proof_id is not None and conf.proof_digest is not None
+        assert conf.operation_digest is not None and conf.operation_kind is not None
+        return self.store.consume_owner_confirmation(
+            proof_id=conf.proof_id,
+            proof_digest=conf.proof_digest,
+            operation_digest=conf.operation_digest,
+            operation_kind=conf.operation_kind,
+            request_id=conf.confirmed_request_id,
+            owner_id=conf.owner.principal_id,
+            device_id=conf.device.device_id,
+            consumed_at=now,
+        )
 
     def _effective_approver_identity(
         self, actor: Principal, device: Optional[Device], owner_confirmation: Optional[OwnerConfirmation]
@@ -836,6 +1115,7 @@ class PolicyEvaluator:
         budget_approval_id: Optional[str] = None,
         require_budget_approval: bool = True,
         grant_request_id: Optional[str] = None,
+        forbid_budget_substitution: bool = False,
     ) -> Optional[tuple[str, str]]:
         ceilings = self.policy["resource_ceilings"]
         if not isinstance(limits.arbitrary_shell, bool):
@@ -877,6 +1157,7 @@ class PolicyEvaluator:
                     budget_approval=budget_approval,
                     budget_approval_id=budget_approval_id,
                     grant_request_id=grant_request_id,
+                    forbid_budget_substitution=forbid_budget_substitution,
                 )
         return None
 
@@ -889,16 +1170,32 @@ class PolicyEvaluator:
         budget_approval: Optional[BudgetApproval] = None,
         budget_approval_id: Optional[str] = None,
         grant_request_id: Optional[str] = None,
+        forbid_budget_substitution: bool = False,
     ) -> Optional[tuple[str, str]]:
-        ba = budget_approval
-        if ba is None and budget_approval_id:
-            ba = self.store.budget_approvals.get(budget_approval_id)
-        if ba is None:
-            return ("BUDGET_APPROVAL_REQUIRED", "denied_budget_approval_required")
-
-        stored = self.store.budget_approvals.get(ba.budget_approval_id)
-        if stored is None or stored != ba:
-            return ("BUDGET_APPROVAL_UNAUTHORISED", "denied_budget_unauthorised")
+        if forbid_budget_substitution:
+            # Post-mint stages (consume/execute/etc.) MUST use strictly the exact
+            # persisted BudgetApproval referenced by grant.budget_approval_id.
+            if not is_valid_id(budget_approval_id):
+                return ("BUDGET_APPROVAL_REQUIRED", "denied_budget_approval_required")
+            if budget_approval is not None and budget_approval.budget_approval_id != budget_approval_id:
+                return ("BUDGET_APPROVAL_MISMATCH", "denied_budget_approval_mismatch")
+            stored = self.store.budget_approvals.get(budget_approval_id)
+            if stored is None:
+                return ("BUDGET_APPROVAL_UNAUTHORISED", "denied_budget_unauthorised")
+            if budget_approval is not None and stored != budget_approval:
+                return ("BUDGET_APPROVAL_UNAUTHORISED", "denied_budget_unauthorised")
+            ba = stored
+        else:
+            ba = budget_approval
+            if ba is None and budget_approval_id:
+                ba = self.store.budget_approvals.get(budget_approval_id)
+            if ba is None:
+                return ("BUDGET_APPROVAL_REQUIRED", "denied_budget_approval_required")
+            if budget_approval_id is not None and ba.budget_approval_id != budget_approval_id:
+                return ("BUDGET_APPROVAL_MISMATCH", "denied_budget_approval_mismatch")
+            stored = self.store.budget_approvals.get(ba.budget_approval_id)
+            if stored is None or stored != ba:
+                return ("BUDGET_APPROVAL_UNAUTHORISED", "denied_budget_unauthorised")
 
         surface_cfg = self.policy["trust_surfaces"].get(ba.surface)
         if not surface_cfg or not surface_cfg.get("trusted_for_owner_approval", False):
@@ -1084,10 +1381,22 @@ class PolicyEvaluator:
             return ("ACTION_NOT_PERMITTED_FOR_ROLE", "denied_by_matrix")
         return None
 
-    def _is_publisher_grant(self, action: str, target: str, recovery_scope: Optional[str] = None) -> bool:
+    def _is_publisher_grant(
+        self,
+        action: str,
+        target: str,
+        recovery_scope: Optional[str] = None,
+        executor_role: Optional[str] = None,
+    ) -> bool:
         return (
             action == "publish"
-            or (action == "export" and target == "publisher-isolated")
+            or (
+                action == "export"
+                and (
+                    executor_role == "publication_reviewer"
+                    or target == "publisher-isolated"
+                )
+            )
             or (action == "resume" and recovery_scope == "publication_unfreeze")
         )
 
@@ -1161,9 +1470,15 @@ class PolicyEvaluator:
             return ("APPROVAL_EPOCH_MISMATCH", "denied_invalidated_grant")
 
         # Enforce publication_epoch on publication / publisher-export / publication_unfreeze grants
-        if self._is_publisher_grant(grant.action, grant.target, grant.recovery_scope):
+        if self._is_publisher_grant(
+            grant.action, grant.target, grant.recovery_scope, grant.executor_role
+        ):
             if grant.publication_epoch != self.store.publication_epoch:
                 return ("PUBLICATION_EPOCH_MISMATCH", "denied_invalidated_grant")
+
+        # Execute grants MUST carry an authoritative non-empty bound_run_id
+        if grant.action == "execute" and not is_valid_id(grant.bound_run_id):
+            return ("GRANT_MISSING_REQUIRED_BINDING", "denied_invalid_grant")
 
         max_ttl = (
             self.policy["freshness_and_revocation"]["max_interact_ttl_seconds"]
@@ -1180,7 +1495,7 @@ class PolicyEvaluator:
         if now >= grant.expires_at:
             return ("GRANT_EXPIRED", "denied_invalid_grant")
 
-        # Enforce budget approval across ALL actions with positive cost_eur
+        # Enforce budget approval across ALL actions with positive cost_eur (no caller substitution!)
         limit_err = self._check_limits(
             grant.limits,
             project_id=grant.project_id,
@@ -1189,6 +1504,7 @@ class PolicyEvaluator:
             budget_approval_id=grant.budget_approval_id,
             require_budget_approval=True,
             grant_request_id=grant.request_id,
+            forbid_budget_substitution=True,
         )
         if limit_err is not None:
             return limit_err
@@ -1331,6 +1647,11 @@ class PolicyEvaluator:
         if claim.approval_epoch != grant.approval_epoch or claim.approval_epoch != self.store.approval_epoch:
             return None, ("CLAIM_EPOCH_MISMATCH", "denied_invalidated_claim")
 
+        if not is_valid_id(claim.run_id) or claim.run_id != grant.bound_run_id:
+            return None, ("RUN_ID_BINDING_MISMATCH", "denied_run_id_mismatch")
+        if not is_valid_id(claim.attempt_id):
+            return None, ("INVALID_ATTEMPT_ID", "denied_invalid_attempt_id")
+
         now = self.clock.now_ts
         if now < claim.claimed_at:
             return None, ("CLOCK_ROLLBACK_DETECTED", "denied_clock_rollback")
@@ -1344,41 +1665,39 @@ class PolicyEvaluator:
         req: ActionRequest,
         grant: Grant,
         claim: ClaimRecord,
-        attempt_id: str,
-    ) -> tuple[Optional[str], Optional[tuple[str, str]]]:
-        """Validate non-empty run_id, grant/claim binding, and collision-free run_id / attempt_id."""
+    ) -> tuple[Optional[tuple[str, str]], Optional[tuple[str, str]]]:
+        """Strictly enforce authoritative grant/claim run_id & attempt_id with zero worker substitution."""
+        if not is_valid_id(grant.bound_run_id) or not is_valid_id(claim.run_id):
+            return None, ("INVALID_RUN_ID", "denied_invalid_run_id")
+        if claim.run_id != grant.bound_run_id:
+            return None, ("RUN_ID_BINDING_MISMATCH", "denied_run_id_mismatch")
+        if not is_valid_id(claim.attempt_id):
+            return None, ("INVALID_ATTEMPT_ID", "denied_invalid_attempt_id")
+
+        # Worker caller cannot substitute run_id
         if "run_id" in req.payload and req.payload["run_id"] is not None:
             raw_run_id = req.payload["run_id"]
-            if not isinstance(raw_run_id, str) or not raw_run_id.strip():
+            if not is_valid_id(raw_run_id):
                 return None, ("INVALID_RUN_ID", "denied_invalid_run_id")
-            run_id = raw_run_id.strip()
-        else:
-            run_id = grant.bound_run_id or claim.run_id or grant.request_id
+            if raw_run_id != claim.run_id:
+                return None, ("RUN_ID_BINDING_MISMATCH", "denied_run_id_mismatch")
+        run_id = claim.run_id
 
-        if grant.bound_run_id is not None and run_id != grant.bound_run_id:
-            return None, ("RUN_ID_BINDING_MISMATCH", "denied_run_id_mismatch")
-        if claim.run_id is not None and run_id != claim.run_id:
-            return None, ("RUN_ID_BINDING_MISMATCH", "denied_run_id_mismatch")
-
-        # Reject collision against any existing active or historical run in store or workers
-        if run_id in self.store.runs:
-            return None, ("RUN_ID_CONFLICT", "denied_run_id_conflict")
-        for w in self.store.workers.values():
-            if run_id in w.running_jobs or run_id in w.active_allocations:
-                return None, ("RUN_ID_CONFLICT", "denied_run_id_conflict")
-        for other_req_id, other_claim in self.store.claims.items():
-            if other_req_id != grant.request_id and other_claim.run_id == run_id:
-                return None, ("RUN_ID_CONFLICT", "denied_run_id_conflict")
-
-        # Reject explicit attempt_id collision with another already-executed grant
+        # Worker caller cannot substitute attempt_id
         if req.attempt_id is not None:
-            if not isinstance(req.attempt_id, str) or not req.attempt_id.strip():
+            if not is_valid_id(req.attempt_id):
                 return None, ("INVALID_ATTEMPT_ID", "denied_invalid_attempt_id")
-            for other_req_id, exec_rec in self.store.executed_grants.items():
-                if other_req_id != grant.request_id and exec_rec.get("attempt_id") == attempt_id:
-                    return None, ("ATTEMPT_ID_CONFLICT", "denied_attempt_id_conflict")
+            if req.attempt_id != claim.attempt_id:
+                return None, ("ATTEMPT_ID_BINDING_MISMATCH", "denied_attempt_id_mismatch")
+        attempt_id = claim.attempt_id
 
-        return run_id, None
+        # Reject collision against any existing grant, claim, active/historical run, or worker
+        if self.store.is_run_id_in_use(run_id, exclude_grant_request_id=grant.request_id):
+            return None, ("RUN_ID_CONFLICT", "denied_run_id_conflict")
+        if self.store.is_attempt_id_in_use(attempt_id, exclude_grant_request_id=grant.request_id):
+            return None, ("ATTEMPT_ID_CONFLICT", "denied_attempt_id_conflict")
+
+        return (run_id, attempt_id), None
 
     def _precheck_request(
         self,
@@ -1387,37 +1706,18 @@ class PolicyEvaluator:
         expected_recovery_scope: Optional[str] = None,
         require_budget_approval_on_proposal: bool = False,
         is_resume_authorisation: bool = False,
+        expected_operation: Optional[CanonicalOperation] = None,
     ) -> tuple[Optional[dict[str, Any]], Optional[tuple[str, str]]]:
         """Validate all policy gates without mutating state or emitting receipts."""
-        # 1. Missing or unknown principal
-        if req.principal is None or not req.principal.known or not req.principal.principal_id:
-            return None, ("UNKNOWN_PRINCIPAL", "denied_unknown_principal")
+        # 1-3. Strict principal identity, revocation, and allowlisted auth_signal check
+        prin_err = self._check_principal_identity_and_signal(
+            req.principal, action=req.action, surface=req.surface
+        )
+        if prin_err is not None:
+            return None, prin_err
 
+        assert req.principal is not None
         principal = req.principal
-
-        # 2. Revoked principal
-        if principal.principal_id in self.store.revoked_principals:
-            return None, ("PRINCIPAL_REVOKED", "denied_revoked_principal")
-
-        # 3. Non-authority signals can never confer owner, privileged/export, or private/isolated authority
-        if principal.auth_signal in self._non_authority_signals:
-            if (
-                principal.role == "owner"
-                or req.surface != "hosted_public"
-                or req.action in (
-                    "authorise",
-                    "consume",
-                    "execute",
-                    "interact",
-                    "stop",
-                    "quarantine",
-                    "revoke",
-                    "resume",
-                    "export",
-                    "publish",
-                )
-            ):
-                return None, ("NON_AUTHORITY_SIGNAL", "denied_non_authority_signal")
 
         # 4. Unspecified role or action -> default deny
         if principal.role not in self.policy["roles"] or req.action not in self.policy["actions"]:
@@ -1444,21 +1744,25 @@ class PolicyEvaluator:
 
         # 7. Separate user + device authentication where required
         if rule.get("requires_separate_device_auth", False):
-            if req.device is None or not req.device.device_id:
-                return None, ("DEVICE_AUTH_REQUIRED", "denied_missing_device")
-            if not req.device.enrolled or not req.device.device_authenticated:
-                return None, ("DEVICE_NOT_AUTHENTICATED", "denied_unauthenticated_device")
-            if req.device.owner_id != principal.principal_id:
-                return None, ("DEVICE_OWNER_MISMATCH", "denied_device_owner_mismatch")
-            if req.device.device_id in self.store.revoked_devices:
-                return None, ("DEVICE_REVOKED", "denied_revoked_device")
+            dev_err = self._check_device_identity(req.device, principal.principal_id)
+            if dev_err is not None:
+                return None, dev_err
 
-        # 7b. Explicit owner+device confirmation for private_verifier consequential actions
-        if rule.get("requires_owner_confirmation", False):
+        # 7b. Canonical single-use OwnerConfirmation check (mandatory for private_verifier;
+        #     also applied uniformly if an owner explicitly attaches an owner_confirmation).
+        effective_op = expected_operation
+        if rule.get("requires_owner_confirmation", False) or req.owner_confirmation is not None:
+            if effective_op is None:
+                effective_op = canonical_direct_evaluate_operation(
+                    req=req,
+                    approval_epoch=self.store.approval_epoch,
+                    revocation_epoch=self.store.revocation_epoch,
+                    publication_epoch=self.store.publication_epoch,
+                )
             conf_err = self._verify_owner_confirmation(
                 req,
+                expected_operation=effective_op,
                 require_project_scope=bool(rule.get("requires_project_scope", False)),
-                require_fresh_auth=bool(rule.get("requires_fresh_auth_state", False)),
             )
             if conf_err is not None:
                 return None, conf_err
@@ -1473,7 +1777,7 @@ class PolicyEvaluator:
 
         # 8. Project scope check (cross-project denied)
         if rule.get("requires_project_scope", False):
-            if not req.project_id or req.project_id not in principal.assigned_projects:
+            if not is_valid_id(req.project_id) or req.project_id not in principal.assigned_projects:
                 return None, ("CROSS_PROJECT_ACCESS_DENIED", "denied_cross_project")
 
         # 9. Degraded persistence reconciliation gate blocks authority-increasing actions
@@ -1569,6 +1873,27 @@ class PolicyEvaluator:
             if req.action == "consume":
                 if req.grant.request_id in self.store.consumed_grants or req.grant.request_id in self.store.claims:
                     return None, ("GRANT_REPLAY_DENIED", "denied_grant_already_consumed")
+                # Strict run_id validation & collision check at Timire claim
+                if not is_valid_id(req.grant.bound_run_id):
+                    return None, ("INVALID_RUN_ID", "denied_invalid_run_id")
+                if "run_id" in req.payload and req.payload["run_id"] is not None:
+                    raw_run = req.payload["run_id"]
+                    if not is_valid_id(raw_run):
+                        return None, ("INVALID_RUN_ID", "denied_invalid_run_id")
+                    if raw_run != req.grant.bound_run_id:
+                        return None, ("RUN_ID_BINDING_MISMATCH", "denied_run_id_mismatch")
+                if self.store.is_run_id_in_use(
+                    req.grant.bound_run_id, exclude_grant_request_id=req.grant.request_id
+                ):
+                    return None, ("RUN_ID_CONFLICT", "denied_run_id_conflict")
+                # Strict attempt_id validation & uniqueness check at Timire claim
+                if req.attempt_id is not None:
+                    if not is_valid_id(req.attempt_id):
+                        return None, ("INVALID_ATTEMPT_ID", "denied_invalid_attempt_id")
+                    if self.store.is_attempt_id_in_use(
+                        req.attempt_id, exclude_grant_request_id=req.grant.request_id
+                    ):
+                        return None, ("ATTEMPT_ID_CONFLICT", "denied_attempt_id_conflict")
                 cap_err = self._check_worker_capacity(req.target_alias, req.grant.limits)
                 if cap_err is not None:
                     return None, cap_err
@@ -1579,6 +1904,13 @@ class PolicyEvaluator:
                 claim, claim_err = self._verify_timire_claim(req, req.grant, req.target_alias)
                 if claim_err is not None:
                     return None, claim_err
+                assert claim is not None
+                # Validate run_id & attempt_id exact binding BEFORE capacity / execution
+                lineage_ids, lineage_err = self._validate_run_and_attempt_uniqueness(
+                    req, req.grant, claim
+                )
+                if lineage_err is not None:
+                    return None, lineage_err
                 # Recheck capacity without double-counting this claim's own reservation
                 cap_err = self._check_worker_capacity(
                     req.target_alias,
@@ -1587,10 +1919,26 @@ class PolicyEvaluator:
                 )
                 if cap_err is not None:
                     return None, cap_err
-                assert claim is not None
-                return {"rule": rule, "claim": claim}, None
+                assert lineage_ids is not None
+                return {
+                    "rule": rule,
+                    "claim": claim,
+                    "bound_run_id": lineage_ids[0],
+                    "bound_attempt_id": lineage_ids[1],
+                    "canonical_operation": effective_op,
+                }, None
 
             else:
+                # Unified recovery preconditions on BOTH direct evaluate(action="resume") and helpers
+                # Checked BEFORE single-use grant consumption so denied mutations never consume authority!
+                if req.action == "resume" and req.grant.recovery_scope == "worker_resume":
+                    worker = self.store.workers.get(req.target_alias)
+                    if worker is None:
+                        return None, ("UNREGISTERED_WORKER", "denied_unregistered_worker")
+                    if not worker.connected:
+                        return None, ("WORKER_DISCONNECTED", "denied_worker_disconnected")
+                    if self.store.unreconciled_orders_for(req.target_alias):
+                        return None, ("OUTSTANDING_ORDERS_UNRECONCILED", "denied_outstanding_orders")
                 # Single-use replay check for resume, publish, interact, export (publisher), stop (scheduler)
                 if req.grant.request_id in self.store.consumed_single_use_grants:
                     return None, ("GRANT_REPLAY_DENIED", "denied_grant_replay")
@@ -1600,8 +1948,8 @@ class PolicyEvaluator:
             extract_digest = req.payload.get("extract_digest")
             if (
                 req.grant is None
-                or not req.grant.immutable_extract_digest
-                or not extract_digest
+                or not is_valid_id(req.grant.immutable_extract_digest)
+                or not is_valid_id(extract_digest)
                 or req.grant.immutable_extract_digest != extract_digest
             ):
                 return None, ("UNAPPROVED_PUBLICATION", "denied_unapproved_publication")
@@ -1618,7 +1966,7 @@ class PolicyEvaluator:
             if limit_err is not None:
                 return None, limit_err
 
-        return {"rule": rule}, None
+        return {"rule": rule, "canonical_operation": effective_op}, None
 
     # ── Core Policy Engine ───────────────────────────────────────────────────
 
@@ -1667,6 +2015,7 @@ class PolicyEvaluator:
                 else:
                     assert ctx is not None
                     rule = ctx["rule"]
+                    canonical_op = ctx.get("canonical_operation")
                     claim_id: Optional[str] = None
                     run_id: Optional[str] = None
                     attempt_id = req.attempt_id or self.store.next_attempt_id()
@@ -1676,11 +2025,13 @@ class PolicyEvaluator:
                     if rule.get("requires_grant", False) and req.grant is not None:
                         if req.action == "consume":
                             assert req.principal is not None
-                            bound_run = req.grant.bound_run_id or (
-                                req.payload.get("run_id")
-                                if isinstance(req.payload.get("run_id"), str) and req.payload.get("run_id").strip()
-                                else None
-                            )
+                            assert req.grant.bound_run_id is not None
+                            bound_run = req.grant.bound_run_id
+                            if req.attempt_id is not None:
+                                attempt_id = req.attempt_id
+                            else:
+                                while self.store.is_attempt_id_in_use(attempt_id):
+                                    attempt_id = self.store.next_attempt_id()
                             claim_id = self.store.next_claim_id(req.grant.request_id)
                             claim_rec = ClaimRecord(
                                 claim_id=claim_id,
@@ -1724,63 +2075,52 @@ class PolicyEvaluator:
                         elif req.action == "execute":
                             claim = ctx["claim"]
                             claim_id = claim.claim_id
-                            validated_run_id, run_err = self._validate_run_and_attempt_uniqueness(
-                                req, req.grant, claim, attempt_id
+                            run_id = ctx["bound_run_id"]
+                            attempt_id = ctx["bound_attempt_id"]
+                            ok_exec = self.store.mark_grant_executed(
+                                req.grant.request_id,
+                                req.target_alias,
+                                now,
+                                claim_id=claim.claim_id,
+                                attempt_id=attempt_id,
+                                run_id=run_id,
+                                approval_epoch=req.grant.approval_epoch,
+                                executor_role=req.grant.executor_role,
+                                project_id=req.grant.project_id,
+                                subject_id=req.grant.subject_id,
                             )
-                            if run_err is not None:
+                            if not ok_exec:
                                 early_deny = self._emit_in_tx(
                                     req,
                                     allowed=False,
-                                    reason_code=run_err[0],
-                                    disposition=run_err[1],
-                                    details={"surface": req.surface, "project_id": req.project_id},
+                                    reason_code="EXECUTION_REPLAY_DENIED",
+                                    disposition="denied_execution_replay",
                                     attempt_id=attempt_id,
                                     claim_id=claim_id,
                                     tx_info=tx_info,
                                 )
                             else:
-                                assert validated_run_id is not None
-                                run_id = validated_run_id
-                                ok_exec = self.store.mark_grant_executed(
-                                    req.grant.request_id,
-                                    req.target_alias,
+                                claim.state = "started"
+                                claim.started_at = now
+                                claim.run_id = run_id
+                                claim.reserved_resources = {}
+                                worker = self.store.workers[req.target_alias]
+                                worker.execution_side_effects += 1
+                                worker.running_jobs[run_id] = "running"
+                                worker.active_allocations[run_id] = {
+                                    "gpus": int(req.grant.limits.gpus),
+                                    "cpu_cores": int(req.grant.limits.cpu_cores),
+                                    "memory_gb": int(req.grant.limits.memory_gb),
+                                }
+                                self.store.record_run_event(
+                                    run_id,
+                                    "started",
                                     now,
-                                    claim_id=claim.claim_id,
+                                    grant_id=req.grant.request_id,
+                                    claim_id=claim_id,
                                     attempt_id=attempt_id,
-                                    run_id=run_id,
-                                    approval_epoch=req.grant.approval_epoch,
+                                    worker_alias=req.target_alias,
                                 )
-                                if not ok_exec:
-                                    early_deny = self._emit_in_tx(
-                                        req,
-                                        allowed=False,
-                                        reason_code="EXECUTION_REPLAY_DENIED",
-                                        disposition="denied_execution_replay",
-                                        attempt_id=attempt_id,
-                                        claim_id=claim_id,
-                                        tx_info=tx_info,
-                                    )
-                                else:
-                                    claim.state = "started"
-                                    claim.started_at = now
-                                    claim.run_id = run_id
-                                    claim.reserved_resources = {}
-                                    worker = self.store.workers[req.target_alias]
-                                    worker.execution_side_effects += 1
-                                    worker.running_jobs[run_id] = "running"
-                                    worker.active_allocations[run_id] = {
-                                        "gpus": int(req.grant.limits.gpus),
-                                        "cpu_cores": int(req.grant.limits.cpu_cores),
-                                        "memory_gb": int(req.grant.limits.memory_gb),
-                                    }
-                                    self.store.record_run_event(
-                                        run_id,
-                                        "started",
-                                        now,
-                                        grant_id=req.grant.request_id,
-                                        claim_id=claim_id,
-                                        attempt_id=attempt_id,
-                                    )
 
                         else:
                             assert req.principal is not None
@@ -1799,6 +2139,31 @@ class PolicyEvaluator:
                                     attempt_id=attempt_id,
                                     tx_info=tx_info,
                                 )
+                            elif req.action == "resume":
+                                # Unify direct evaluate(action="resume") effect with helper methods
+                                if req.grant.recovery_scope == "worker_resume":
+                                    w = self.store.workers[req.target_alias]
+                                    w.quarantined = False
+                                    w.lockdown = False
+                                elif req.grant.recovery_scope == "fleet_lockdown_release":
+                                    self.store.global_lockdown = False
+                                elif req.grant.recovery_scope == "publication_unfreeze":
+                                    self.store.publication_frozen = False
+
+                    if early_deny is None and req.owner_confirmation is not None:
+                        conf_consume_err = self._consume_owner_confirmation_atomic(
+                            req.owner_confirmation, canonical_op, now
+                        )
+                        if conf_consume_err is not None:
+                            early_deny = self._emit_in_tx(
+                                req,
+                                allowed=False,
+                                reason_code=conf_consume_err[0],
+                                disposition=conf_consume_err[1],
+                                attempt_id=attempt_id,
+                                claim_id=claim_id,
+                                tx_info=tx_info,
+                            )
 
                     if early_deny is not None:
                         res = early_deny
@@ -1816,6 +2181,8 @@ class PolicyEvaluator:
                         if req.owner_confirmation is not None:
                             details["confirmed_by_owner_id"] = req.owner_confirmation.owner.principal_id
                             details["confirmed_by_device_id"] = req.owner_confirmation.device.device_id
+                            details["proof_id"] = req.owner_confirmation.proof_id
+                            details["operation_kind"] = req.owner_confirmation.operation_kind
 
                         res = self._emit_in_tx(
                             req,
@@ -1880,7 +2247,18 @@ class PolicyEvaluator:
         )
         try:
             with self.store.transaction(allow_local_on_failure=False) as tx_info:
-                _, err = self._precheck_request(req)
+                expected_op = canonical_approve_budget_operation(
+                    project_id=project_id,
+                    subject_id=subject_id,
+                    max_cost_eur=max_cost_eur,
+                    budget_approval_id=budget_approval_id,
+                    ttl_seconds=ttl_seconds,
+                    surface=surface,
+                    approval_epoch=self.store.approval_epoch,
+                    revocation_epoch=self.store.revocation_epoch,
+                    publication_epoch=self.store.publication_epoch,
+                )
+                _, err = self._precheck_request(req, expected_operation=expected_op)
                 if err is not None:
                     res = self._emit_in_tx(
                         req,
@@ -1892,7 +2270,7 @@ class PolicyEvaluator:
                     )
                     return res, None
 
-                if not isinstance(budget_approval_id, str) or not budget_approval_id.strip():
+                if not is_valid_id(budget_approval_id):
                     res = self._emit_in_tx(
                         req,
                         allowed=False,
@@ -1903,7 +2281,7 @@ class PolicyEvaluator:
                     )
                     return res, None
 
-                if not isinstance(subject_id, str) or not subject_id.strip():
+                if not is_valid_id(subject_id):
                     res = self._emit_in_tx(
                         req,
                         allowed=False,
@@ -1961,6 +2339,18 @@ class PolicyEvaluator:
                     return res, None
 
                 now = self._advance_clock_watermark()
+                conf_err = self._consume_owner_confirmation_atomic(owner_confirmation, expected_op, now)
+                if conf_err is not None:
+                    res = self._emit_in_tx(
+                        req,
+                        allowed=False,
+                        reason_code=conf_err[0],
+                        disposition=conf_err[1],
+                        details={"surface": surface, "project_id": project_id},
+                        tx_info=tx_info,
+                    )
+                    return res, None
+
                 expires_at = now + ttl_seconds
                 epoch = self.store.approval_epoch
                 approver_id, approver_device_id = self._effective_approver_identity(
@@ -1996,6 +2386,8 @@ class PolicyEvaluator:
                 if owner_confirmation is not None:
                     details["confirmed_by_owner_id"] = owner_confirmation.owner.principal_id
                     details["confirmed_by_device_id"] = owner_confirmation.device.device_id
+                    details["proof_id"] = owner_confirmation.proof_id
+                    details["operation_kind"] = owner_confirmation.operation_kind
                 res = self._emit_in_tx(
                     req,
                     allowed=True,
@@ -2079,7 +2471,10 @@ class PolicyEvaluator:
             return proposal_executor_role if proposal_executor_role in VALID_EXECUTE_ROLES else None
         if grant_action in ("interact", "resume"):
             return "owner"
-        if grant_action == "publish" or (grant_action == "export" and target == "publisher-isolated"):
+        if grant_action == "publish" or (
+            grant_action == "export"
+            and (proposal_executor_role == "publication_reviewer" or target == "publisher-isolated")
+        ):
             return "publication_reviewer"
         if grant_action == "stop":
             return "scheduler"
@@ -2123,8 +2518,25 @@ class PolicyEvaluator:
         )
         try:
             with self.store.transaction(allow_local_on_failure=False) as tx_info:
+                expected_op = canonical_authorise_grant_operation(
+                    proposal=proposal,
+                    request_id=request_id,
+                    surface=surface,
+                    ttl_seconds=ttl_seconds,
+                    grant_action=grant_action,
+                    immutable_extract_digest=immutable_extract_digest,
+                    recovery_scope=recovery_scope,
+                    budget_approval_id=budget_approval.budget_approval_id if budget_approval is not None else None,
+                    bound_run_id=bound_run_id,
+                    executor_role=proposal.executor_role,
+                    approval_epoch=self.store.approval_epoch,
+                    revocation_epoch=self.store.revocation_epoch,
+                    publication_epoch=self.store.publication_epoch,
+                )
                 _, err = self._precheck_request(
-                    req, is_resume_authorisation=(grant_action == "resume")
+                    req,
+                    is_resume_authorisation=(grant_action == "resume"),
+                    expected_operation=expected_op,
                 )
                 if err is not None:
                     details: dict[str, Any] = {
@@ -2145,7 +2557,7 @@ class PolicyEvaluator:
                     )
                     return res, None
 
-                if not isinstance(request_id, str) or not request_id.strip():
+                if not is_valid_id(request_id):
                     res = self._emit_in_tx(
                         req,
                         allowed=False,
@@ -2168,7 +2580,7 @@ class PolicyEvaluator:
                     )
                     return res, None
 
-                # Validate non-empty core bound fields on proposal
+                # Validate non-empty trimmed core bound fields on proposal
                 for bfield in (
                     proposal.project_id,
                     proposal.subject_id,
@@ -2178,7 +2590,7 @@ class PolicyEvaluator:
                     proposal.target,
                     proposal.tool,
                 ):
-                    if not isinstance(bfield, str) or not bfield.strip():
+                    if not is_valid_id(bfield):
                         res = self._emit_in_tx(
                             req,
                             allowed=False,
@@ -2189,9 +2601,9 @@ class PolicyEvaluator:
                         )
                         return res, None
 
-                # Validate bound_run_id if provided
+                # Validate bound_run_id uniqueness across ALL grants, claims, runs, and workers
                 if bound_run_id is not None:
-                    if not isinstance(bound_run_id, str) or not bound_run_id.strip():
+                    if not is_valid_id(bound_run_id):
                         res = self._emit_in_tx(
                             req,
                             allowed=False,
@@ -2201,7 +2613,7 @@ class PolicyEvaluator:
                             tx_info=tx_info,
                         )
                         return res, None
-                    if bound_run_id in self.store.runs:
+                    if self.store.is_run_id_in_use(bound_run_id):
                         res = self._emit_in_tx(
                             req,
                             allowed=False,
@@ -2301,32 +2713,7 @@ class PolicyEvaluator:
                     )
                     return res, None
 
-                # Publication & publisher-export grants require explicit immutable extract digest and unfrozen pipeline
-                if grant_action == "publish" or (
-                    grant_action == "export" and proposal.target == "publisher-isolated"
-                ):
-                    if self.store.publication_frozen:
-                        res = self._emit_in_tx(
-                            req,
-                            allowed=False,
-                            reason_code="PUBLICATION_FROZEN",
-                            disposition="denied_publication_frozen",
-                            details={"surface": surface, "project_id": proposal.project_id},
-                            tx_info=tx_info,
-                        )
-                        return res, None
-                    if not isinstance(immutable_extract_digest, str) or not immutable_extract_digest.strip():
-                        res = self._emit_in_tx(
-                            req,
-                            allowed=False,
-                            reason_code="UNAPPROVED_PUBLICATION",
-                            disposition="denied_unapproved_publication",
-                            details={"surface": surface, "project_id": proposal.project_id},
-                            tx_info=tx_info,
-                        )
-                        return res, None
-
-                # Resolve and validate bound executor_role
+                # Resolve and validate bound executor_role FIRST so publisher role applies uniformly
                 exec_role = self._resolve_grant_executor_role(
                     grant_action, proposal.target, proposal.executor_role
                 )
@@ -2340,6 +2727,32 @@ class PolicyEvaluator:
                         tx_info=tx_info,
                     )
                     return res, None
+
+                # Publication & publisher-export grants require explicit immutable extract digest
+                # and unfrozen pipeline by actual publisher role/action (NOT literal target alias!)
+                if grant_action == "publish" or (
+                    grant_action == "export" and exec_role == "publication_reviewer"
+                ):
+                    if self.store.publication_frozen:
+                        res = self._emit_in_tx(
+                            req,
+                            allowed=False,
+                            reason_code="PUBLICATION_FROZEN",
+                            disposition="denied_publication_frozen",
+                            details={"surface": surface, "project_id": proposal.project_id},
+                            tx_info=tx_info,
+                        )
+                        return res, None
+                    if not is_valid_id(immutable_extract_digest):
+                        res = self._emit_in_tx(
+                            req,
+                            allowed=False,
+                            reason_code="UNAPPROVED_PUBLICATION",
+                            disposition="denied_unapproved_publication",
+                            details={"surface": surface, "project_id": proposal.project_id},
+                            tx_info=tx_info,
+                        )
+                        return res, None
 
                 # Validate TTL BEFORE emitting any allow receipt
                 max_ttl = (
@@ -2392,6 +2805,23 @@ class PolicyEvaluator:
                         return res, None
 
                 issued_at = self._advance_clock_watermark()
+                conf_err = self._consume_owner_confirmation_atomic(owner_confirmation, expected_op, issued_at)
+                if conf_err is not None:
+                    res = self._emit_in_tx(
+                        req,
+                        allowed=False,
+                        reason_code=conf_err[0],
+                        disposition=conf_err[1],
+                        details={"surface": surface, "project_id": proposal.project_id},
+                        tx_info=tx_info,
+                    )
+                    return res, None
+
+                # Authoritatively assign immutable non-empty bound_run_id at approval for execute grants
+                effective_bound_run_id = bound_run_id
+                if grant_action == "execute" and effective_bound_run_id is None:
+                    effective_bound_run_id = self.store.next_run_id(request_id)
+
                 expires_at = issued_at + ttl_seconds
                 epoch = self.store.approval_epoch
                 pub_epoch = self.store.publication_epoch
@@ -2418,7 +2848,7 @@ class PolicyEvaluator:
                     budget_approval_id=ba_id,
                     executor_role=exec_role,
                     publication_epoch=pub_epoch,
-                    bound_run_id=bound_run_id,
+                    bound_run_id=effective_bound_run_id,
                 )
                 grant = Grant(
                     request_id=request_id,
@@ -2444,7 +2874,7 @@ class PolicyEvaluator:
                     budget_approval_id=ba_id,
                     executor_role=exec_role,
                     publication_epoch=pub_epoch,
-                    bound_run_id=bound_run_id,
+                    bound_run_id=effective_bound_run_id,
                 )
                 dispatch_spec = {
                     "action": proposal.action,
@@ -2458,6 +2888,7 @@ class PolicyEvaluator:
                     "executor_role": exec_role,
                     "limits": proposal.limits.to_dict(),
                     "allowed_resources": list(proposal.allowed_resources),
+                    "bound_run_id": effective_bound_run_id,
                 }
                 self.store.record_issued_grant(grant, dispatch_spec=dispatch_spec)
 
@@ -2477,6 +2908,8 @@ class PolicyEvaluator:
                 if owner_confirmation is not None:
                     details["confirmed_by_owner_id"] = owner_confirmation.owner.principal_id
                     details["confirmed_by_device_id"] = owner_confirmation.device.device_id
+                    details["proof_id"] = owner_confirmation.proof_id
+                    details["operation_kind"] = owner_confirmation.operation_kind
                 res = self._emit_in_tx(
                     req,
                     allowed=True,
@@ -2581,7 +3014,17 @@ class PolicyEvaluator:
         )
         try:
             with self.store.transaction(allow_local_on_failure=False) as tx_info:
-                auth_err = self._check_owner_admin_auth(req, require_fresh=False)
+                expected_op = canonical_mark_claim_uncertain_operation(
+                    grant_request_id=grant_request_id,
+                    request_id=request_id,
+                    surface=surface,
+                    approval_epoch=self.store.approval_epoch,
+                    revocation_epoch=self.store.revocation_epoch,
+                    publication_epoch=self.store.publication_epoch,
+                )
+                auth_err = self._check_owner_admin_auth(
+                    req, require_fresh=False, expected_operation=expected_op
+                )
                 if auth_err is not None:
                     return self._emit_in_tx(
                         req,
@@ -2601,14 +3044,30 @@ class PolicyEvaluator:
                         details={"surface": surface},
                         tx_info=tx_info,
                     )
-                self._advance_clock_watermark()
+                now = self._advance_clock_watermark()
+                conf_err = self._consume_owner_confirmation_atomic(owner_confirmation, expected_op, now)
+                if conf_err is not None:
+                    return self._emit_in_tx(
+                        req,
+                        allowed=False,
+                        reason_code=conf_err[0],
+                        disposition=conf_err[1],
+                        details={"surface": surface},
+                        tx_info=tx_info,
+                    )
                 claim.launch_uncertain = True
+                details: dict[str, Any] = {"surface": surface, "worker_alias": claim.target_worker}
+                if owner_confirmation is not None:
+                    details["confirmed_by_owner_id"] = owner_confirmation.owner.principal_id
+                    details["confirmed_by_device_id"] = owner_confirmation.device.device_id
+                    details["proof_id"] = owner_confirmation.proof_id
+                    details["operation_kind"] = owner_confirmation.operation_kind
                 return self._emit_in_tx(
                     req,
                     allowed=True,
                     reason_code="CLAIM_MARKED_UNCERTAIN",
                     disposition="marked_launch_uncertain",
-                    details={"surface": surface, "worker_alias": claim.target_worker},
+                    details=details,
                     grant_id=grant_request_id,
                     claim_id=claim.claim_id,
                     tx_info=tx_info,
@@ -2641,7 +3100,27 @@ class PolicyEvaluator:
         )
         try:
             with self.store.transaction(allow_local_on_failure=False) as tx_info:
-                auth_err = self._check_owner_admin_auth(req, require_fresh=True)
+                if not isinstance(confirmed_not_started, bool):
+                    return self._emit_in_tx(
+                        req,
+                        allowed=False,
+                        reason_code="INVALID_RESOURCE_VALUE",
+                        disposition="denied_invalid_reconciliation",
+                        details={"surface": surface},
+                        tx_info=tx_info,
+                    )
+                expected_op = canonical_reconcile_uncertain_claim_operation(
+                    grant_request_id=grant_request_id,
+                    confirmed_not_started=confirmed_not_started,
+                    request_id=request_id,
+                    surface=surface,
+                    approval_epoch=self.store.approval_epoch,
+                    revocation_epoch=self.store.revocation_epoch,
+                    publication_epoch=self.store.publication_epoch,
+                )
+                auth_err = self._check_owner_admin_auth(
+                    req, require_fresh=True, expected_operation=expected_op
+                )
                 if auth_err is not None:
                     return self._emit_in_tx(
                         req,
@@ -2661,18 +3140,34 @@ class PolicyEvaluator:
                         details={"surface": surface},
                         tx_info=tx_info,
                     )
-                self._advance_clock_watermark()
+                now = self._advance_clock_watermark()
                 if confirmed_not_started:
+                    conf_err = self._consume_owner_confirmation_atomic(owner_confirmation, expected_op, now)
+                    if conf_err is not None:
+                        return self._emit_in_tx(
+                            req,
+                            allowed=False,
+                            reason_code=conf_err[0],
+                            disposition=conf_err[1],
+                            details={"surface": surface},
+                            tx_info=tx_info,
+                        )
                     claim.launch_uncertain = False
                     claim.state = "invalidated"
                     claim.invalidated_reason = "UNCERTAIN_LAUNCH_RECONCILED_NOT_STARTED"
                     claim.reserved_resources = {}
+                    details: dict[str, Any] = {"surface": surface, "worker_alias": claim.target_worker}
+                    if owner_confirmation is not None:
+                        details["confirmed_by_owner_id"] = owner_confirmation.owner.principal_id
+                        details["confirmed_by_device_id"] = owner_confirmation.device.device_id
+                        details["proof_id"] = owner_confirmation.proof_id
+                        details["operation_kind"] = owner_confirmation.operation_kind
                     return self._emit_in_tx(
                         req,
                         allowed=True,
                         reason_code="UNCERTAIN_CLAIM_RELEASED",
                         disposition="reconciled_claim_released",
-                        details={"surface": surface, "worker_alias": claim.target_worker},
+                        details=details,
                         grant_id=grant_request_id,
                         claim_id=claim.claim_id,
                         tx_info=tx_info,
@@ -2696,17 +3191,83 @@ class PolicyEvaluator:
         worker_alias: str,
         run_id: str,
         final_state: str = "finished",
+        worker_principal: Optional[Principal] = None,
+        attempt_id: Optional[str] = None,
     ) -> dict[str, Any]:
-        """Mark an active running job completed/stopped and release its capacity allocation."""
-        if final_state not in ("finished", "stopped", "failed", "cancelled", "superseded"):
+        """Mark an active running job completed/stopped and release its capacity allocation.
+
+        Validates matching worker ownership, run existence, optional authenticated
+        worker principal & attempt_id, and allocation consistency atomically before
+        mutating any state so store.runs and worker allocations can never diverge.
+        """
+        terminal_states = ("finished", "stopped", "failed", "cancelled", "superseded")
+        if final_state not in terminal_states:
             raise ValueError(f"Invalid terminal run state: {final_state}")
+        if not is_valid_id(worker_alias):
+            raise ValueError("worker_alias must be a non-empty trimmed string")
+        if not is_valid_id(run_id):
+            raise ValueError("run_id must be a non-empty trimmed string")
+        if attempt_id is not None and not is_valid_id(attempt_id):
+            raise ValueError("attempt_id must be a non-empty trimmed string")
+
         with self.store.transaction(allow_local_on_failure=False):
+            worker = self.store.workers.get(worker_alias)
+            if worker is None:
+                raise ValueError(f"Unregistered worker_alias: {worker_alias!r}")
+
+            if worker_principal is not None:
+                prin_err = self._check_principal_identity_and_signal(
+                    worker_principal, action="execute", surface="private_control"
+                )
+                if prin_err is not None:
+                    raise ValueError(f"Worker principal authentication failed: {prin_err[0]}")
+                id_err = self._check_worker_identity(
+                    worker_principal, worker_alias, require_connected=False
+                )
+                if id_err is not None:
+                    raise ValueError(f"Worker principal identity mismatch: {id_err[0]}")
+
+            run_rec = self.store.runs.get(run_id)
+            if run_rec is None:
+                raise ValueError(f"Unknown run_id: {run_id!r}")
+            if run_rec.get("state") in terminal_states:
+                raise ValueError(f"Run {run_id!r} is already in terminal state {run_rec.get('state')!r}")
+
+            # Verify authoritative worker ownership across run record, executed grant, and worker tables
+            if run_rec.get("worker_alias") and run_rec["worker_alias"] != worker_alias:
+                raise ValueError(
+                    f"Run {run_id!r} belongs to worker {run_rec['worker_alias']!r}, not {worker_alias!r}"
+                )
+            grant_id = run_rec.get("grant_id")
+            if grant_id:
+                exec_rec = self.store.executed_grants.get(grant_id)
+                if exec_rec is not None and exec_rec.get("worker_alias") != worker_alias:
+                    raise ValueError(
+                        f"Executed grant {grant_id!r} belongs to worker {exec_rec.get('worker_alias')!r}, not {worker_alias!r}"
+                    )
+                if exec_rec is not None and attempt_id is not None and exec_rec.get("attempt_id") != attempt_id:
+                    raise ValueError(
+                        f"attempt_id mismatch for run {run_id!r}: expected {exec_rec.get('attempt_id')!r}"
+                    )
+            if attempt_id is not None and run_rec.get("attempt_id") and run_rec["attempt_id"] != attempt_id:
+                raise ValueError(
+                    f"attempt_id mismatch for run {run_id!r}: expected {run_rec.get('attempt_id')!r}"
+                )
+
+            if run_id not in worker.running_jobs:
+                raise ValueError(f"Run {run_id!r} is not active on worker {worker_alias!r}")
+            for other_alias, other_worker in self.store.workers.items():
+                if other_alias != worker_alias and (
+                    run_id in other_worker.running_jobs or run_id in other_worker.active_allocations
+                ):
+                    raise ValueError(f"Run {run_id!r} is owned by another worker {other_alias!r}")
+
             now = self._advance_clock_watermark()
-            worker = self.store.workers[worker_alias]
-            if run_id in worker.running_jobs:
-                worker.running_jobs[run_id] = final_state
+            worker.running_jobs[run_id] = final_state
             worker.active_allocations.pop(run_id, None)
-            return self.store.record_run_event(run_id, final_state, now)
+            return self.store.record_run_event(
+                run_id, final_state, now, worker_alias=worker_alias
+            )
 
     # ── Direct Multi-Device Emergency Control, Interlocks & Scoped Recovery ──
 
@@ -2716,15 +3277,16 @@ class PolicyEvaluator:
         *,
         require_fresh: bool = False,
         allow_private_verifier_with_confirmation: bool = True,
+        expected_operation: Optional[CanonicalOperation] = None,
     ) -> Optional[tuple[str, str]]:
         """Strict auth for owner/fleet admin operations (NEVER admits worker role)."""
-        if req.principal is None or not req.principal.known or not req.principal.principal_id:
-            return ("UNKNOWN_PRINCIPAL", "denied_unknown_principal")
-        if req.principal.principal_id in self.store.revoked_principals:
-            return ("PRINCIPAL_REVOKED", "denied_revoked_principal")
-        if req.principal.auth_signal in self._non_authority_signals:
-            return ("NON_AUTHORITY_SIGNAL", "denied_non_authority_signal")
+        prin_err = self._check_principal_identity_and_signal(
+            req.principal, action=req.action, surface=req.surface
+        )
+        if prin_err is not None:
+            return prin_err
 
+        assert req.principal is not None
         role = req.principal.role
         if role not in ("owner", "private_verifier"):
             return ("ACTION_NOT_PERMITTED_FOR_ROLE", "denied_by_matrix")
@@ -2743,17 +3305,30 @@ class PolicyEvaluator:
             return ("UNTRUSTED_SURFACE", "denied_untrusted_surface")
 
         if role == "owner":
-            if req.device is None or not req.device.device_id:
-                return ("DEVICE_AUTH_REQUIRED", "denied_missing_device")
-            if not req.device.enrolled or not req.device.device_authenticated:
-                return ("DEVICE_NOT_AUTHENTICATED", "denied_unauthenticated_device")
-            if req.device.owner_id != req.principal.principal_id:
-                return ("DEVICE_OWNER_MISMATCH", "denied_device_owner_mismatch")
-            if req.device.device_id in self.store.revoked_devices:
-                return ("DEVICE_REVOKED", "denied_revoked_device")
+            dev_err = self._check_device_identity(req.device, req.principal.principal_id)
+            if dev_err is not None:
+                return dev_err
+            if req.owner_confirmation is not None:
+                eff_op = expected_operation or canonical_direct_evaluate_operation(
+                    req=req,
+                    approval_epoch=self.store.approval_epoch,
+                    revocation_epoch=self.store.revocation_epoch,
+                    publication_epoch=self.store.publication_epoch,
+                )
+                conf_err = self._verify_owner_confirmation(
+                    req, expected_operation=eff_op, require_project_scope=False
+                )
+                if conf_err is not None:
+                    return conf_err
         else:
+            eff_op = expected_operation or canonical_direct_evaluate_operation(
+                req=req,
+                approval_epoch=self.store.approval_epoch,
+                revocation_epoch=self.store.revocation_epoch,
+                publication_epoch=self.store.publication_epoch,
+            )
             conf_err = self._verify_owner_confirmation(
-                req, require_project_scope=False, require_fresh_auth=require_fresh
+                req, expected_operation=eff_op, require_project_scope=False
             )
             if conf_err is not None:
                 return conf_err
@@ -2787,7 +3362,17 @@ class PolicyEvaluator:
             owner_confirmation=owner_confirmation,
         )
         with self.store.transaction(allow_local_on_failure=True) as tx_info:
-            auth_err = self._check_owner_admin_auth(req, require_fresh=False)
+            expected_op = canonical_revoke_device_operation(
+                target_device_id=target_device_id,
+                request_id=request_id,
+                surface=surface,
+                approval_epoch=self.store.approval_epoch,
+                revocation_epoch=self.store.revocation_epoch,
+                publication_epoch=self.store.publication_epoch,
+            )
+            auth_err = self._check_owner_admin_auth(
+                req, require_fresh=False, expected_operation=expected_op
+            )
             if auth_err is not None:
                 res = self._emit_in_tx(
                     req,
@@ -2797,7 +3382,7 @@ class PolicyEvaluator:
                     details={"surface": surface},
                     tx_info=tx_info,
                 )
-            elif not isinstance(target_device_id, str) or not target_device_id.strip():
+            elif not is_valid_id(target_device_id):
                 res = self._emit_in_tx(
                     req,
                     allowed=False,
@@ -2808,38 +3393,51 @@ class PolicyEvaluator:
                 )
             else:
                 now = self._advance_clock_watermark()
-                self.store.revoked_devices.add(target_device_id)
-                self.store.revocation_epoch += 1
-                self.store.invalidate_grants_and_claims(
-                    reason="DEVICE_REVOKED",
-                    approved_device_id=target_device_id,
-                    include_resume=True,
-                )
-                for alias, w in self.store.workers.items():
-                    self.store.revocation_deliveries[alias] = {
-                        "target_epoch": self.store.revocation_epoch,
-                        "revoked_at": now,
-                        "delivered_at": None,
-                        "lag_seconds": None,
-                        "within_propagation_target": None,
-                        "confirmed": False,
-                        "delivery_state": "pending" if w.connected else "unconfirmed_isolated",
+                conf_err = self._consume_owner_confirmation_atomic(owner_confirmation, expected_op, now)
+                if conf_err is not None:
+                    res = self._emit_in_tx(
+                        req,
+                        allowed=False,
+                        reason_code=conf_err[0],
+                        disposition=conf_err[1],
+                        details={"surface": surface},
+                        tx_info=tx_info,
+                    )
+                else:
+                    self.store.revoked_devices.add(target_device_id)
+                    self.store.revocation_epoch += 1
+                    self.store.invalidate_grants_and_claims(
+                        reason="DEVICE_REVOKED",
+                        approved_device_id=target_device_id,
+                        include_resume=True,
+                    )
+                    for alias, w in self.store.workers.items():
+                        self.store.revocation_deliveries[alias] = {
+                            "target_epoch": self.store.revocation_epoch,
+                            "revoked_at": now,
+                            "delivered_at": None,
+                            "lag_seconds": None,
+                            "within_propagation_target": None,
+                            "confirmed": False,
+                            "delivery_state": "pending" if w.connected else "unconfirmed_isolated",
+                        }
+                    details: dict[str, Any] = {
+                        "surface": surface,
+                        "revocation_epoch": self.store.revocation_epoch,
                     }
-                details: dict[str, Any] = {
-                    "surface": surface,
-                    "revocation_epoch": self.store.revocation_epoch,
-                }
-                if owner_confirmation is not None:
-                    details["confirmed_by_owner_id"] = owner_confirmation.owner.principal_id
-                    details["confirmed_by_device_id"] = owner_confirmation.device.device_id
-                res = self._emit_in_tx(
-                    req,
-                    allowed=True,
-                    reason_code="POLICY_ALLOW",
-                    disposition="allowed_revoke",
-                    details=details,
-                    tx_info=tx_info,
-                )
+                    if owner_confirmation is not None:
+                        details["confirmed_by_owner_id"] = owner_confirmation.owner.principal_id
+                        details["confirmed_by_device_id"] = owner_confirmation.device.device_id
+                        details["proof_id"] = owner_confirmation.proof_id
+                        details["operation_kind"] = owner_confirmation.operation_kind
+                    res = self._emit_in_tx(
+                        req,
+                        allowed=True,
+                        reason_code="POLICY_ALLOW",
+                        disposition="allowed_revoke",
+                        details=details,
+                        tx_info=tx_info,
+                    )
         return self._apply_degraded_tx_outcome(res, tx_info)
 
     def revoke_principal(
@@ -2865,7 +3463,17 @@ class PolicyEvaluator:
             owner_confirmation=owner_confirmation,
         )
         with self.store.transaction(allow_local_on_failure=True) as tx_info:
-            auth_err = self._check_owner_admin_auth(req, require_fresh=False)
+            expected_op = canonical_revoke_principal_operation(
+                target_principal_id=target_principal_id,
+                request_id=request_id,
+                surface=surface,
+                approval_epoch=self.store.approval_epoch,
+                revocation_epoch=self.store.revocation_epoch,
+                publication_epoch=self.store.publication_epoch,
+            )
+            auth_err = self._check_owner_admin_auth(
+                req, require_fresh=False, expected_operation=expected_op
+            )
             if auth_err is not None:
                 res = self._emit_in_tx(
                     req,
@@ -2875,7 +3483,7 @@ class PolicyEvaluator:
                     details={"surface": surface},
                     tx_info=tx_info,
                 )
-            elif not isinstance(target_principal_id, str) or not target_principal_id.strip():
+            elif not is_valid_id(target_principal_id):
                 res = self._emit_in_tx(
                     req,
                     allowed=False,
@@ -2886,52 +3494,66 @@ class PolicyEvaluator:
                 )
             else:
                 now = self._advance_clock_watermark()
-                self.store.revoked_principals.add(target_principal_id)
-                self.store.revocation_epoch += 1
-                # Invalidate grants approved by this principal AND claims claimed by this principal
-                self.store.invalidate_grants_and_claims(
-                    reason="PRINCIPAL_REVOKED",
-                    approved_by=target_principal_id,
-                    claimant_id=target_principal_id,
-                    include_resume=True,
-                )
-                # Also invalidate grants/claims targeting any worker bound to this revoked worker principal
-                for alias, w in self.store.workers.items():
-                    if w.principal_id == target_principal_id:
-                        self.store.invalidate_grants_and_claims(
-                            reason="PRINCIPAL_REVOKED",
-                            worker_alias=alias,
-                            include_resume=True,
-                        )
-                    self.store.revocation_deliveries[alias] = {
-                        "target_epoch": self.store.revocation_epoch,
-                        "revoked_at": now,
-                        "delivered_at": None,
-                        "lag_seconds": None,
-                        "within_propagation_target": None,
-                        "confirmed": False,
-                        "delivery_state": "pending" if w.connected else "unconfirmed_isolated",
+                conf_err = self._consume_owner_confirmation_atomic(owner_confirmation, expected_op, now)
+                if conf_err is not None:
+                    res = self._emit_in_tx(
+                        req,
+                        allowed=False,
+                        reason_code=conf_err[0],
+                        disposition=conf_err[1],
+                        details={"surface": surface},
+                        tx_info=tx_info,
+                    )
+                else:
+                    self.store.revoked_principals.add(target_principal_id)
+                    self.store.revocation_epoch += 1
+                    # Invalidate grants approved by this principal AND claims claimed by this principal
+                    self.store.invalidate_grants_and_claims(
+                        reason="PRINCIPAL_REVOKED",
+                        approved_by=target_principal_id,
+                        claimant_id=target_principal_id,
+                        include_resume=True,
+                    )
+                    # Also invalidate grants/claims targeting any worker bound to this revoked worker principal
+                    for alias, w in self.store.workers.items():
+                        if w.principal_id == target_principal_id:
+                            self.store.invalidate_grants_and_claims(
+                                reason="PRINCIPAL_REVOKED",
+                                worker_alias=alias,
+                                include_resume=True,
+                            )
+                        self.store.revocation_deliveries[alias] = {
+                            "target_epoch": self.store.revocation_epoch,
+                            "revoked_at": now,
+                            "delivered_at": None,
+                            "lag_seconds": None,
+                            "within_propagation_target": None,
+                            "confirmed": False,
+                            "delivery_state": "pending" if w.connected else "unconfirmed_isolated",
+                        }
+                    details: dict[str, Any] = {
+                        "surface": surface,
+                        "revocation_epoch": self.store.revocation_epoch,
                     }
-                details: dict[str, Any] = {
-                    "surface": surface,
-                    "revocation_epoch": self.store.revocation_epoch,
-                }
-                if owner_confirmation is not None:
-                    details["confirmed_by_owner_id"] = owner_confirmation.owner.principal_id
-                    details["confirmed_by_device_id"] = owner_confirmation.device.device_id
-                res = self._emit_in_tx(
-                    req,
-                    allowed=True,
-                    reason_code="POLICY_ALLOW",
-                    disposition="allowed_revoke_principal",
-                    details=details,
-                    tx_info=tx_info,
-                )
+                    if owner_confirmation is not None:
+                        details["confirmed_by_owner_id"] = owner_confirmation.owner.principal_id
+                        details["confirmed_by_device_id"] = owner_confirmation.device.device_id
+                        details["proof_id"] = owner_confirmation.proof_id
+                        details["operation_kind"] = owner_confirmation.operation_kind
+                    res = self._emit_in_tx(
+                        req,
+                        allowed=True,
+                        reason_code="POLICY_ALLOW",
+                        disposition="allowed_revoke_principal",
+                        details=details,
+                        tx_info=tx_info,
+                    )
         return self._apply_degraded_tx_outcome(res, tx_info)
 
     def propagate_revocation(self, worker_alias: str) -> dict[str, Any]:
-        """Simulate revocation propagation to a worker durably and honestly report lag vs 30s target."""
-        with self.store.transaction(allow_local_on_failure=True):
+        """Simulate revocation propagation to a worker durably and report commit outcome truthfully."""
+        delivered_locally = False
+        with self.store.transaction(allow_local_on_failure=True) as tx_info:
             now = self._advance_clock_watermark()
             worker = self.store.workers.get(worker_alias)
             rec = self.store.revocation_deliveries.get(worker_alias)
@@ -2939,7 +3561,7 @@ class PolicyEvaluator:
                 "revocation_propagation_target_seconds"
             ]
             if worker is None or not worker.connected:
-                status = {
+                status: dict[str, Any] = {
                     "worker_alias": worker_alias,
                     "target_epoch": self.store.revocation_epoch,
                     "revoked_at": rec["revoked_at"] if rec else now,
@@ -2947,30 +3569,81 @@ class PolicyEvaluator:
                     "lag_seconds": (now - rec["revoked_at"]) if rec else 0.0,
                     "within_propagation_target": False,
                     "confirmed": False,
+                    "durable_ack": True,
+                    "persistence_degraded": False,
                     "delivery_state": "unconfirmed_isolated",
                     "live_sla_claimed": False,
                 }
                 self.store.revocation_deliveries[worker_alias] = status
-                return status
+            else:
+                revoked_at = rec["revoked_at"] if rec else now
+                lag = max(0.0, now - revoked_at)
+                within = lag <= target_sec
+                worker.last_revocation_epoch = self.store.revocation_epoch
+                worker.last_auth_sync_ts = now
+                delivered_locally = True
+                status = {
+                    "worker_alias": worker_alias,
+                    "target_epoch": self.store.revocation_epoch,
+                    "revoked_at": revoked_at,
+                    "delivered_at": now,
+                    "lag_seconds": lag,
+                    "within_propagation_target": within,
+                    "confirmed": True,
+                    "durable_ack": True,
+                    "persistence_degraded": False,
+                    "delivery_state": "confirmed_within_target" if within else "confirmed_delayed",
+                    "live_sla_claimed": False,
+                }
+                self.store.revocation_deliveries[worker_alias] = status
+                # Buffer propagation receipt in tx_info so degraded write failures preserve evidence atomically
+                prop_req = ActionRequest(
+                    request_id=f"propagate-revocation-{worker_alias}-ep{self.store.revocation_epoch}",
+                    principal=Principal(
+                        principal_id="private-verifier-system",
+                        role="private_verifier",
+                        assigned_projects=frozenset(),
+                    ),
+                    action="revoke",
+                    surface="private_control",
+                    project_id=None,
+                    subject_id=f"revocation-epoch-{self.store.revocation_epoch}",
+                    target_alias=worker_alias,
+                )
+                rcpt = self._build_receipt(
+                    prop_req,
+                    allowed=True,
+                    reason_code="REVOCATION_PROPAGATED",
+                    disposition="revocation_propagated",
+                    details={
+                        "surface": "private_control",
+                        "worker_alias": worker_alias,
+                        "revocation_epoch": self.store.revocation_epoch,
+                        "within_propagation_target": within,
+                        "delivery_state": status["delivery_state"],
+                    },
+                )
+                self.store.record_receipt(rcpt)
+                tx_info["emitted_receipts"].append(rcpt)
 
-            revoked_at = rec["revoked_at"] if rec else now
-            lag = max(0.0, now - revoked_at)
-            within = lag <= target_sec
-            worker.last_revocation_epoch = self.store.revocation_epoch
-            worker.last_auth_sync_ts = now
-            status = {
-                "worker_alias": worker_alias,
-                "target_epoch": self.store.revocation_epoch,
-                "revoked_at": revoked_at,
-                "delivered_at": now,
-                "lag_seconds": lag,
-                "within_propagation_target": within,
-                "confirmed": True,
-                "delivery_state": "confirmed_within_target" if within else "confirmed_delayed",
-                "live_sla_claimed": False,
+        # Evaluate durable commit outcome strictly AFTER store.transaction() exits!
+        if not tx_info["durable_ack"]:
+            degraded_status = {
+                **status,
+                "confirmed": False,
+                "durable_ack": False,
+                "persistence_degraded": True,
+                "reconciliation_required": True,
+                "delivery_state": (
+                    "local_effect_unpersisted"
+                    if delivered_locally
+                    else "unconfirmed_degraded_persistence"
+                ),
             }
-            self.store.revocation_deliveries[worker_alias] = status
-            return status
+            with self.store._lock:
+                self.store.revocation_deliveries[worker_alias] = degraded_status
+            return degraded_status
+        return status
 
     def set_publication_freeze(
         self,
@@ -2999,7 +3672,17 @@ class PolicyEvaluator:
         )
         if frozen:
             with self.store.transaction(allow_local_on_failure=True) as tx_info:
-                auth_err = self._check_owner_admin_auth(req, require_fresh=False)
+                expected_op = canonical_publication_freeze_operation(
+                    frozen=True,
+                    request_id=request_id,
+                    surface=surface,
+                    approval_epoch=self.store.approval_epoch,
+                    revocation_epoch=self.store.revocation_epoch,
+                    publication_epoch=self.store.publication_epoch,
+                )
+                auth_err = self._check_owner_admin_auth(
+                    req, require_fresh=False, expected_operation=expected_op
+                )
                 if auth_err is not None:
                     res = self._emit_in_tx(
                         req,
@@ -3010,29 +3693,42 @@ class PolicyEvaluator:
                         tx_info=tx_info,
                     )
                 else:
-                    self._advance_clock_watermark()
-                    self.store.publication_frozen = True
-                    self.store.publication_epoch += 1
-                    self.store.invalidate_grants_and_claims(
-                        reason="PUBLICATION_FROZEN",
-                        publication_only=True,
-                        include_resume=True,
-                    )
-                    details: dict[str, Any] = {
-                        "surface": surface,
-                        "publication_epoch": self.store.publication_epoch,
-                    }
-                    if owner_confirmation is not None:
-                        details["confirmed_by_owner_id"] = owner_confirmation.owner.principal_id
-                        details["confirmed_by_device_id"] = owner_confirmation.device.device_id
-                    res = self._emit_in_tx(
-                        req,
-                        allowed=True,
-                        reason_code="POLICY_ALLOW",
-                        disposition="allowed_publication_freeze",
-                        details=details,
-                        tx_info=tx_info,
-                    )
+                    now = self._advance_clock_watermark()
+                    conf_err = self._consume_owner_confirmation_atomic(owner_confirmation, expected_op, now)
+                    if conf_err is not None:
+                        res = self._emit_in_tx(
+                            req,
+                            allowed=False,
+                            reason_code=conf_err[0],
+                            disposition=conf_err[1],
+                            details={"surface": surface},
+                            tx_info=tx_info,
+                        )
+                    else:
+                        self.store.publication_frozen = True
+                        self.store.publication_epoch += 1
+                        self.store.invalidate_grants_and_claims(
+                            reason="PUBLICATION_FROZEN",
+                            publication_only=True,
+                            include_resume=True,
+                        )
+                        details: dict[str, Any] = {
+                            "surface": surface,
+                            "publication_epoch": self.store.publication_epoch,
+                        }
+                        if owner_confirmation is not None:
+                            details["confirmed_by_owner_id"] = owner_confirmation.owner.principal_id
+                            details["confirmed_by_device_id"] = owner_confirmation.device.device_id
+                            details["proof_id"] = owner_confirmation.proof_id
+                            details["operation_kind"] = owner_confirmation.operation_kind
+                        res = self._emit_in_tx(
+                            req,
+                            allowed=True,
+                            reason_code="POLICY_ALLOW",
+                            disposition="allowed_publication_freeze",
+                            details=details,
+                            tx_info=tx_info,
+                        )
             return self._apply_degraded_tx_outcome(res, tx_info)
 
         # Unfreeze requires explicit single-use `publication_unfreeze` scope (owner + device only)
@@ -3739,7 +4435,16 @@ class PolicyEvaluator:
         )
         try:
             with self.store.transaction(allow_local_on_failure=False) as tx_info:
-                auth_err = self._check_owner_admin_auth(req, require_fresh=True)
+                expected_op = canonical_reconcile_persistence_operation(
+                    request_id=request_id,
+                    surface=surface,
+                    approval_epoch=self.store.approval_epoch,
+                    revocation_epoch=self.store.revocation_epoch,
+                    publication_epoch=self.store.publication_epoch,
+                )
+                auth_err = self._check_owner_admin_auth(
+                    req, require_fresh=True, expected_operation=expected_op
+                )
                 if auth_err is not None:
                     return self._emit_in_tx(
                         req,
@@ -3749,7 +4454,17 @@ class PolicyEvaluator:
                         details={"surface": surface},
                         tx_info=tx_info,
                     )
-                self._advance_clock_watermark()
+                now = self._advance_clock_watermark()
+                conf_err = self._consume_owner_confirmation_atomic(owner_confirmation, expected_op, now)
+                if conf_err is not None:
+                    return self._emit_in_tx(
+                        req,
+                        allowed=False,
+                        reason_code=conf_err[0],
+                        disposition="denied_reconciliation_auth",
+                        details={"surface": surface},
+                        tx_info=tx_info,
+                    )
                 for raw_rcpt in list(self.store.pending_audit_reconciliation):
                     rcpt = Receipt.from_dict(raw_rcpt)
                     if rcpt.receipt_id not in self.store.receipts:
@@ -3766,6 +4481,8 @@ class PolicyEvaluator:
                 if owner_confirmation is not None:
                     details["confirmed_by_owner_id"] = owner_confirmation.owner.principal_id
                     details["confirmed_by_device_id"] = owner_confirmation.device.device_id
+                    details["proof_id"] = owner_confirmation.proof_id
+                    details["operation_kind"] = owner_confirmation.operation_kind
                 return self._emit_in_tx(
                     req,
                     allowed=True,
@@ -3816,7 +4533,19 @@ class PolicyEvaluator:
         )
         try:
             with self.store.transaction(allow_local_on_failure=False) as tx_info:
-                _, err = self._precheck_request(req)
+                expected_op = canonical_approve_safety_interlock_operation(
+                    policy_id=policy_id,
+                    metric_name=metric_name,
+                    threshold=threshold,
+                    dwell_seconds=dwell_seconds,
+                    project_id=effective_project_id,
+                    worker_alias=worker_alias,
+                    surface=surface,
+                    approval_epoch=self.store.approval_epoch,
+                    revocation_epoch=self.store.revocation_epoch,
+                    publication_epoch=self.store.publication_epoch,
+                )
+                _, err = self._precheck_request(req, expected_operation=expected_op)
                 if err is not None:
                     res = self._emit_in_tx(
                         req,
@@ -3839,12 +4568,7 @@ class PolicyEvaluator:
                     )
                     return res, None
 
-                if (
-                    not isinstance(policy_id, str)
-                    or not policy_id.strip()
-                    or not isinstance(metric_name, str)
-                    or not metric_name.strip()
-                ):
+                if not is_valid_id(policy_id) or not is_valid_id(metric_name):
                     res = self._emit_in_tx(
                         req,
                         allowed=False,
@@ -3906,6 +4630,18 @@ class PolicyEvaluator:
                     return res, None
 
                 now = self._advance_clock_watermark()
+                conf_err = self._consume_owner_confirmation_atomic(owner_confirmation, expected_op, now)
+                if conf_err is not None:
+                    res = self._emit_in_tx(
+                        req,
+                        allowed=False,
+                        reason_code=conf_err[0],
+                        disposition=conf_err[1],
+                        details={"surface": surface},
+                        tx_info=tx_info,
+                    )
+                    return res, None
+
                 approver_id, approver_device_id = self._effective_approver_identity(
                     owner, device, owner_confirmation
                 )
@@ -3929,6 +4665,8 @@ class PolicyEvaluator:
                 if owner_confirmation is not None:
                     details["confirmed_by_owner_id"] = owner_confirmation.owner.principal_id
                     details["confirmed_by_device_id"] = owner_confirmation.device.device_id
+                    details["proof_id"] = owner_confirmation.proof_id
+                    details["operation_kind"] = owner_confirmation.operation_kind
                 res = self._emit_in_tx(
                     req,
                     allowed=True,
@@ -3950,9 +4688,10 @@ class PolicyEvaluator:
     ) -> DecisionResult:
         """Evaluate synthetic telemetry against pre-approved local safety interlocks.
 
-        Security invariants (SEC-R1-01):
-        - `worker_principal` MUST be a known, non-revoked, non-non-authority `worker`
+        Security invariants (SEC-R1-01, REV-R2-08b):
+        - `worker_principal` MUST be a known, non-revoked, allowlisted `worker`
           principal unambiguously bound to `sample.worker_alias` (works while disconnected).
+        - Host clock rollback vs `store.last_observed_ts` fails closed (`CLOCK_ROLLBACK_DETECTED`).
         - `sample.value`, `sample.observed_ts`, and `sample.dwell_observed_seconds`
           MUST all be finite numbers (and `dwell >= 0`); unknown, stale, rolled-back,
           NaN, or infinite inputs NEVER halt a running job.
@@ -3970,38 +4709,23 @@ class PolicyEvaluator:
             target_alias=sample.worker_alias,
         )
         with self.store.transaction(allow_local_on_failure=True) as tx_info:
-            # 1. Authenticate worker_principal strictly and bind to sample.worker_alias
-            if worker_principal is None or not worker_principal.known or not worker_principal.principal_id:
+            # 1. Authenticate worker_principal strictly (trimmed ID + allowlisted auth_signal)
+            prin_err = self._check_principal_identity_and_signal(
+                worker_principal, action="stop", surface="worker_direct_emergency"
+            )
+            if prin_err is not None:
+                details: dict[str, Any] = {"worker_alias": sample.worker_alias}
+                if prin_err[0] in ("NON_AUTHORITY_SIGNAL", "INVALID_AUTH_SIGNAL") and worker_principal:
+                    details["auth_signal"] = worker_principal.auth_signal
                 res = self._emit_in_tx(
                     req,
                     allowed=False,
-                    reason_code="UNKNOWN_PRINCIPAL",
-                    disposition="denied_unknown_principal",
-                    details={"worker_alias": sample.worker_alias},
+                    reason_code=prin_err[0],
+                    disposition=prin_err[1],
+                    details=details,
                     tx_info=tx_info,
                 )
-            elif worker_principal.principal_id in self.store.revoked_principals:
-                res = self._emit_in_tx(
-                    req,
-                    allowed=False,
-                    reason_code="PRINCIPAL_REVOKED",
-                    disposition="denied_revoked_principal",
-                    details={"worker_alias": sample.worker_alias},
-                    tx_info=tx_info,
-                )
-            elif worker_principal.auth_signal in self._non_authority_signals:
-                res = self._emit_in_tx(
-                    req,
-                    allowed=False,
-                    reason_code="NON_AUTHORITY_SIGNAL",
-                    disposition="denied_non_authority_signal",
-                    details={
-                        "worker_alias": sample.worker_alias,
-                        "auth_signal": worker_principal.auth_signal,
-                    },
-                    tx_info=tx_info,
-                )
-            elif worker_principal.role != "worker":
+            elif worker_principal is None or worker_principal.role != "worker":
                 res = self._emit_in_tx(
                     req,
                     allowed=False,
@@ -4021,6 +4745,21 @@ class PolicyEvaluator:
                         reason_code=id_err[0],
                         disposition=id_err[1],
                         details={"worker_alias": sample.worker_alias},
+                        tx_info=tx_info,
+                    )
+                elif (
+                    self.store.last_observed_ts is not None
+                    and self.clock.now_ts < self.store.last_observed_ts
+                ):
+                    res = self._emit_in_tx(
+                        req,
+                        allowed=False,
+                        reason_code="CLOCK_ROLLBACK_DETECTED",
+                        disposition="denied_clock_rollback",
+                        details={
+                            "worker_alias": sample.worker_alias,
+                            "clock_rollback_detected": True,
+                        },
                         tx_info=tx_info,
                     )
                 elif (

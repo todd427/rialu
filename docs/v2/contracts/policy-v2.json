@@ -1,23 +1,24 @@
 {
-  "schema_version": "2.2.0",
+  "schema_version": "2.3.0",
   "policy_id": "rialu-v2-authority-policy",
-  "policy_revision": "RIALU-000-R2",
+  "policy_revision": "RIALU-000-R3",
   "status": "proposed-for-owner-review",
   "compatibility": {
-    "supported_schema_major_minor": "2.2",
-    "supersedes_schema_version": "2.1.0",
+    "supported_schema_major_minor": "2.3",
+    "supersedes_schema_version": "2.2.0",
     "backward_compatible_with_v2_0": false,
     "backward_compatible_with_v2_1": false,
+    "backward_compatible_with_v2_2": false,
     "reject_incompatible_policy_data": true,
     "breaking_changes": [
-      "Worker local self-containment (stop/quarantine) is strictly limited to the worker's own alias (self_only_local_containment=true) and can never clear reconciliation, freeze publication, lock down the fleet, or stop peer workers.",
-      "private_verifier consequential actions (authorise, quarantine, revoke) strictly require an independently verified OwnerConfirmation (owner + enrolled non-revoked device) bound to the exact operation (except policy-mandated reconnect self-quarantine).",
-      "All grants including resume, export, and stop enforce approval_epoch (and publication_epoch for publish, publisher export, and publication_unfreeze); every emergency or publication freeze invalidates pre-existing affected grants.",
-      "publication_reviewer.export independently enforces publication_frozen and immutable_extract_digest matching, identical to publish.",
-      "Execution grants and Timire claims bind executor_role ('worker' or 'coding_agent') and enforce unique run_id / attempt_id allocation without collision.",
-      "Worker auth freshness fails closed on last_auth_sync_ts <= 0.0 and on stale last_revocation_epoch; expired strictly-unstarted claims reclaim capacity atomically while uncertain launches remain reserved until reconciled.",
-      "BudgetApproval is immutable (no overwrite), enforces cumulative spend accounting across grants, and gates positive spend across all actions.",
-      "Degraded persistence buffers pending receipts atomically inside the store transaction lock and never returns durable_ack=true on failed commits."
+      "OwnerConfirmation is now a canonical, immutable, scoped, single-use proof created strictly outside PolicyEvaluator, binding operation_kind, canonical operation_digest over all consequential parameters, unique proof_id, bounded expires_at (<= 60s on ALL consequential paths including revoke/freeze/uncertain-launch), and monotonic (approval_epoch, revocation_epoch, publication_epoch).",
+      "Consumed OwnerConfirmation proof_id entries persist atomically in DurablePolicyStore across calls and restarts; replay or conflict denies and denied mutations never consume authority.",
+      "Every execute Grant authoritatively binds an immutable, globally unique non-empty bound_run_id at approval time; Timire consume binds unique attempt_id alongside run_id; execute strictly rejects worker substitution of run_id or attempt_id and verify_start_lineage verifies full Grant->Claim->Execution->Run linkage.",
+      "Budget enforcement uses strictly the exact persisted BudgetApproval referenced by grant.budget_approval_id; caller-supplied substitution at consume or execute is denied (BUDGET_APPROVAL_MISMATCH).",
+      "Publication freeze, publication_epoch, and immutable_extract_digest apply by actual publisher role/action and approved destination match rather than literal target alias.",
+      "propagate_revocation reports confirmed/durable_ack strictly after store.transaction() commit outcome and degrades explicitly on write failure.",
+      "Direct evaluate(action='resume') enforces identical worker connection, unreconciled order, scope, and epoch checks as helper methods without consuming single-use grants on denial; complete_run validates matching worker/run/attempt/allocation ownership atomically.",
+      "Strict allowed_authority_signals allowlist, trimmed non-empty identity validation, interlock monotonic clock watermark enforcement, and full normative policy validation including quarantine_reconnecting_worker_under_lockdown."
     ]
   },
   "default_decision": "deny",
@@ -74,6 +75,9 @@
       "trusted_for_admin": false
     }
   },
+  "allowed_authority_signals": [
+    "private_identity"
+  ],
   "non_authority_signals": [
     "hosted_credential",
     "hosted_session",
@@ -83,8 +87,23 @@
     "queue_entry",
     "machine_heartbeat"
   ],
+  "owner_confirmation_contract": {
+    "require_canonical_operation_binding": true,
+    "require_single_use_proof_persistence": true,
+    "require_monotonic_epoch_binding": true,
+    "require_bounded_proof_lifetime_on_all_paths": true,
+    "max_owner_confirmation_ttl_seconds": 60,
+    "separate_proof_creation_from_verifier": true,
+    "forbid_cross_operation_reuse": true,
+    "do_not_consume_proof_on_denied_mutation": true,
+    "local_safety_exceptions": [
+      "worker_reconnect_fail_closed_quarantine",
+      "worker_self_only_local_containment"
+    ]
+  },
   "freshness_and_revocation": {
     "max_auth_staleness_seconds": 60,
+    "max_owner_confirmation_ttl_seconds": 60,
     "revocation_propagation_target_seconds": 30,
     "max_grant_ttl_seconds": 900,
     "max_interact_ttl_seconds": 900,
@@ -109,6 +128,10 @@
     "require_worker_identity_binding": true,
     "require_executor_role_binding": true,
     "require_unique_run_id": true,
+    "require_authoritative_run_id_before_start": true,
+    "run_id_assignment_stage": "approval",
+    "require_attempt_id_binding": true,
+    "forbid_worker_identity_substitution": true,
     "require_authoritative_dispatch_payload": true,
     "allow_direct_execution_shortcut": false,
     "allow_caller_claim_flag_substitution": false,
@@ -141,6 +164,7 @@
     "enforce_budget_approval_on_all_actions": true,
     "enforce_cumulative_budget_accounting": true,
     "forbid_budget_approval_overwrite": true,
+    "forbid_budget_approval_substitution": true,
     "max_gpus": 2,
     "enforce_machine_capacity_profile": true,
     "allow_arbitrary_shell": false
@@ -173,7 +197,9 @@
     "allow_caller_flag_scope_widening": false,
     "invalidate_pre_emergency_approvals_and_claims": true,
     "invalidate_pre_emergency_resume_grants": true,
-    "block_ordinary_approval_during_lockdown": true
+    "block_ordinary_approval_during_lockdown": true,
+    "unify_direct_evaluate_and_helper_recovery_checks": true,
+    "do_not_consume_authority_on_denied_mutation": true
   },
   "safety_interlock_contract": {
     "require_pre_approved_policy": true,
@@ -181,6 +207,7 @@
     "reject_revoked_interlock_approver": true,
     "block_interlock_approval_during_lockdown": true,
     "forbid_interlock_policy_overwrite": true,
+    "enforce_monotonic_clock_watermark": true,
     "halt_on_unknown_telemetry": false,
     "halt_on_stale_telemetry": false,
     "real_hardware_thresholds_selected": false
@@ -191,6 +218,8 @@
     "requires_publication_reviewer_role": true,
     "must_check_publication_freeze": true,
     "enforce_freeze_and_extract_on_publisher_export": true,
+    "enforce_freeze_and_epoch_by_publisher_role_not_alias": true,
+    "require_approved_destination_match": true,
     "invalidate_pre_freeze_publication_grants": true,
     "automatic_public_feed_allowed": false,
     "unfreeze_authorises_publication": false
@@ -236,7 +265,9 @@
       "within_propagation_target",
       "outstanding_orders_reconciled",
       "confirmed_by_owner_id",
-      "confirmed_by_device_id"
+      "confirmed_by_device_id",
+      "proof_id",
+      "operation_kind"
     ],
     "forbidden_content_keys": [
       "secret",

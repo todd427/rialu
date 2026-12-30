@@ -1,4 +1,4 @@
-"""Thread-safe simulated durable state store for Rialú v2.0 (R2) offline policy model.
+"""Thread-safe simulated durable state store for Rialú v2.0 (R3) offline policy model.
 
 Concurrency and persistence boundary (documented explicitly):
 - Synchronisation uses Python standard-library `threading.RLock` around atomic
@@ -57,6 +57,7 @@ class DurablePolicyStore:
     consumed_grants: dict[str, dict[str, Any]] = field(default_factory=dict)
     executed_grants: dict[str, dict[str, Any]] = field(default_factory=dict)
     consumed_single_use_grants: dict[str, dict[str, Any]] = field(default_factory=dict)
+    consumed_owner_confirmations: dict[str, dict[str, Any]] = field(default_factory=dict)
     budget_approvals: dict[str, BudgetApproval] = field(default_factory=dict)
     budget_spend_committed: dict[str, dict[str, float]] = field(default_factory=dict)
     safety_interlocks: dict[str, SafetyInterlockPolicy] = field(default_factory=dict)
@@ -71,6 +72,7 @@ class DurablePolicyStore:
     attempt_seq: int = 0
     claim_seq: int = 0
     order_seq: int = 0
+    run_seq: int = 0
     degraded_persistence: bool = False
     reconciliation_required: bool = False
     pending_audit_reconciliation: list[dict[str, Any]] = field(default_factory=list)
@@ -109,6 +111,7 @@ class DurablePolicyStore:
         self.consumed_grants = restored.consumed_grants
         self.executed_grants = restored.executed_grants
         self.consumed_single_use_grants = restored.consumed_single_use_grants
+        self.consumed_owner_confirmations = restored.consumed_owner_confirmations
         self.budget_approvals = restored.budget_approvals
         self.budget_spend_committed = restored.budget_spend_committed
         self.safety_interlocks = restored.safety_interlocks
@@ -123,6 +126,7 @@ class DurablePolicyStore:
         self.attempt_seq = restored.attempt_seq
         self.claim_seq = restored.claim_seq
         self.order_seq = restored.order_seq
+        self.run_seq = restored.run_seq
         self.degraded_persistence = restored.degraded_persistence
         self.reconciliation_required = restored.reconciliation_required
         self.pending_audit_reconciliation = restored.pending_audit_reconciliation
@@ -234,6 +238,94 @@ class DurablePolicyStore:
             self.order_seq += 1
             return f"ord-{self.order_seq:06d}-{worker_alias}"
 
+    def next_run_id(self, request_id: str) -> str:
+        """Allocate a guaranteed-unique authoritative run_id across all store namespaces."""
+        with self._lock:
+            while True:
+                self.run_seq += 1
+                candidate = f"run-{self.run_seq:06d}-{request_id}"
+                if not self.is_run_id_in_use(candidate):
+                    return candidate
+
+    def is_run_id_in_use(
+        self, run_id: str, *, exclude_grant_request_id: Optional[str] = None
+    ) -> bool:
+        """Return True iff run_id is already reserved/used in grants, claims, runs, or workers."""
+        with self._lock:
+            if run_id in self.runs:
+                if exclude_grant_request_id is None or self.runs[run_id].get("grant_id") != exclude_grant_request_id:
+                    return True
+            for w in self.workers.values():
+                if run_id in w.running_jobs or run_id in w.active_allocations:
+                    return True
+            for req_id, entry in self.issued_grants.items():
+                if req_id != exclude_grant_request_id and entry["grant"].get("bound_run_id") == run_id:
+                    return True
+            for req_id, claim in self.claims.items():
+                if req_id != exclude_grant_request_id and claim.run_id == run_id:
+                    return True
+            return False
+
+    def is_attempt_id_in_use(
+        self, attempt_id: str, *, exclude_grant_request_id: Optional[str] = None
+    ) -> bool:
+        """Return True iff attempt_id is already bound to another claim, execution, or run."""
+        with self._lock:
+            for req_id, claim in self.claims.items():
+                if req_id != exclude_grant_request_id and claim.attempt_id == attempt_id:
+                    return True
+            for req_id, exec_rec in self.executed_grants.items():
+                if req_id != exclude_grant_request_id and exec_rec.get("attempt_id") == attempt_id:
+                    return True
+            for run_rec in self.runs.values():
+                if (
+                    run_rec.get("attempt_id") == attempt_id
+                    and run_rec.get("grant_id") != exclude_grant_request_id
+                ):
+                    return True
+            return False
+
+    def check_owner_confirmation_replay(
+        self, proof_id: str, proof_digest: str
+    ) -> Optional[tuple[str, str]]:
+        """Check without mutating whether proof_id has already been consumed."""
+        with self._lock:
+            existing = self.consumed_owner_confirmations.get(proof_id)
+            if existing is None:
+                return None
+            if existing.get("proof_digest") == proof_digest:
+                return ("OWNER_CONFIRMATION_REPLAY_DENIED", "denied_owner_confirmation_replay")
+            return ("OWNER_CONFIRMATION_CONFLICT", "denied_owner_confirmation_conflict")
+
+    def consume_owner_confirmation(
+        self,
+        *,
+        proof_id: str,
+        proof_digest: str,
+        operation_digest: str,
+        operation_kind: str,
+        request_id: str,
+        owner_id: str,
+        device_id: str,
+        consumed_at: float,
+    ) -> Optional[tuple[str, str]]:
+        """Atomically record single-use consumption of an OwnerConfirmation proof."""
+        with self._lock:
+            err = self.check_owner_confirmation_replay(proof_id, proof_digest)
+            if err is not None:
+                return err
+            self.consumed_owner_confirmations[proof_id] = {
+                "proof_id": proof_id,
+                "proof_digest": proof_digest,
+                "operation_digest": operation_digest,
+                "operation_kind": operation_kind,
+                "request_id": request_id,
+                "owner_id": owner_id,
+                "device_id": device_id,
+                "consumed_at": float(consumed_at),
+            }
+            return None
+
     # ── Workers & Authoritative Records ──────────────────────────────────────
 
     def register_worker(self, worker: WorkerNode) -> None:
@@ -284,9 +376,16 @@ class DurablePolicyStore:
 
                 matches = False
                 if publication_only:
+                    g_exec_role = g.get("executor_role")
                     if (
                         g_action == "publish"
-                        or (g_action == "export" and g_target == "publisher-isolated")
+                        or (
+                            g_action == "export"
+                            and (
+                                g_exec_role == "publication_reviewer"
+                                or g_target == "publisher-isolated"
+                            )
+                        )
                         or (g_action == "resume" and g_scope == "publication_unfreeze")
                     ):
                         matches = True
@@ -403,6 +502,9 @@ class DurablePolicyStore:
         attempt_id: str = "",
         run_id: Optional[str] = None,
         approval_epoch: int = 1,
+        executor_role: str = "worker",
+        project_id: Optional[str] = None,
+        subject_id: Optional[str] = None,
     ) -> bool:
         """Record single execution of a grant on a worker. Returns False on replay."""
         with self._lock:
@@ -415,6 +517,9 @@ class DurablePolicyStore:
                 "attempt_id": attempt_id,
                 "run_id": run_id,
                 "approval_epoch": approval_epoch,
+                "executor_role": executor_role,
+                "project_id": project_id,
+                "subject_id": subject_id,
             }
             return True
 
@@ -481,6 +586,7 @@ class DurablePolicyStore:
         grant_id: Optional[str] = None,
         claim_id: Optional[str] = None,
         attempt_id: Optional[str] = None,
+        worker_alias: Optional[str] = None,
     ) -> dict[str, Any]:
         """Record a run lifecycle event while enforcing monotonic terminal state.
 
@@ -502,6 +608,7 @@ class DurablePolicyStore:
                     "grant_id": grant_id,
                     "claim_id": claim_id,
                     "attempt_id": attempt_id,
+                    "worker_alias": worker_alias,
                     "events": [],
                 },
             )
@@ -511,6 +618,8 @@ class DurablePolicyStore:
                 run["claim_id"] = claim_id
             if attempt_id and not run.get("attempt_id"):
                 run["attempt_id"] = attempt_id
+            if worker_alias and not run.get("worker_alias"):
+                run["worker_alias"] = worker_alias
 
             event = {"event_type": event_type, "occurrence_ts": occurrence_ts}
             if event not in run["events"]:
@@ -532,8 +641,12 @@ class DurablePolicyStore:
             return run
 
     def verify_start_lineage(self) -> tuple[bool, list[str]]:
-        """Verify that every recorded start joins to exactly one matching, earlier approval and claim."""
+        """Verify that every recorded start joins to exactly one matching, earlier approval, claim, and run."""
         errors: list[str] = []
+        seen_run_ids: set[str] = set()
+        seen_claim_ids: set[str] = set()
+        seen_attempt_ids: set[str] = set()
+        terminal_states = {"finished", "stopped", "failed", "cancelled", "superseded"}
         with self._lock:
             for req_id, exec_rec in self.executed_grants.items():
                 grant_entry = self.issued_grants.get(req_id)
@@ -547,20 +660,65 @@ class DurablePolicyStore:
                 g = grant_entry["grant"]
                 if claim.claim_id != exec_rec.get("claim_id"):
                     errors.append(f"start {req_id} claim_id mismatch")
+                if claim.claim_id in seen_claim_ids:
+                    errors.append(f"start {req_id} duplicate claim_id {claim.claim_id}")
+                seen_claim_ids.add(claim.claim_id)
                 if claim.state != "started":
                     errors.append(f"start {req_id} claim state is {claim.state!r}, expected 'started'")
                 if claim.grant_binding_digest != g["binding_digest"]:
                     errors.append(f"start {req_id} claim digest mismatch")
+                if claim.project_id != g["project_id"] or claim.subject_id != g["subject_id"]:
+                    errors.append(f"start {req_id} project/subject mismatch")
                 if claim.target_worker != exec_rec["worker_alias"] or g["target"] != exec_rec["worker_alias"]:
                     errors.append(f"start {req_id} target worker mismatch")
                 if claim.executor_role != g.get("executor_role", "worker"):
                     errors.append(f"start {req_id} executor_role mismatch")
-                if claim.run_id != exec_rec.get("run_id"):
+                if exec_rec.get("executor_role") and exec_rec["executor_role"] != claim.executor_role:
+                    errors.append(f"start {req_id} executed executor_role mismatch")
+                g_bound_run = g.get("bound_run_id")
+                exec_run_id = exec_rec.get("run_id")
+                if not g_bound_run or not claim.run_id or not exec_run_id:
+                    errors.append(f"start {req_id} missing bound run_id")
+                elif not (g_bound_run == claim.run_id == exec_run_id):
                     errors.append(f"start {req_id} run_id mismatch")
+                if exec_run_id:
+                    if exec_run_id in seen_run_ids:
+                        errors.append(f"start {req_id} duplicate run_id {exec_run_id}")
+                    seen_run_ids.add(exec_run_id)
+                exec_attempt_id = exec_rec.get("attempt_id")
+                if not claim.attempt_id or not exec_attempt_id:
+                    errors.append(f"start {req_id} missing attempt_id")
+                elif claim.attempt_id != exec_attempt_id:
+                    errors.append(f"start {req_id} attempt_id mismatch")
+                if exec_attempt_id:
+                    if exec_attempt_id in seen_attempt_ids:
+                        errors.append(f"start {req_id} duplicate attempt_id {exec_attempt_id}")
+                    seen_attempt_ids.add(exec_attempt_id)
                 if claim.approval_epoch != g["approval_epoch"]:
                     errors.append(f"start {req_id} approval_epoch mismatch")
                 if not (g["issued_at"] <= claim.claimed_at <= exec_rec["executed_at"]):
                     errors.append(f"start {req_id} non-monotonic timestamps")
+                if exec_run_id:
+                    run_rec = self.runs.get(exec_run_id)
+                    if run_rec is None:
+                        errors.append(f"start {req_id} missing run record for {exec_run_id}")
+                    else:
+                        if run_rec.get("grant_id") != req_id:
+                            errors.append(f"start {req_id} run grant_id mismatch")
+                        if run_rec.get("claim_id") != claim.claim_id:
+                            errors.append(f"start {req_id} run claim_id mismatch")
+                        if run_rec.get("attempt_id") != claim.attempt_id:
+                            errors.append(f"start {req_id} run attempt_id mismatch")
+                        if run_rec.get("worker_alias") and run_rec["worker_alias"] != exec_rec["worker_alias"]:
+                            errors.append(f"start {req_id} run worker_alias mismatch")
+                        events = run_rec.get("events", [])
+                        term_events = [e for e in events if e.get("event_type") in terminal_states]
+                        if term_events:
+                            latest_term = max(term_events, key=lambda e: e["occurrence_ts"])
+                            if run_rec.get("state") not in terminal_states:
+                                errors.append(f"start {req_id} terminal run reopened to {run_rec.get('state')!r}")
+                            elif run_rec.get("latest_ts", -1.0) < latest_term["occurrence_ts"]:
+                                errors.append(f"start {req_id} terminal timestamp regression")
         return len(errors) == 0, errors
 
     # ── Serialization ────────────────────────────────────────────────────────
@@ -583,6 +741,7 @@ class DurablePolicyStore:
                 "consumed_grants": self.consumed_grants,
                 "executed_grants": self.executed_grants,
                 "consumed_single_use_grants": self.consumed_single_use_grants,
+                "consumed_owner_confirmations": self.consumed_owner_confirmations,
                 "budget_approvals": {k: v.to_dict() for k, v in self.budget_approvals.items()},
                 "budget_spend_committed": {
                     k: dict(v) for k, v in self.budget_spend_committed.items()
@@ -601,6 +760,7 @@ class DurablePolicyStore:
                 "attempt_seq": self.attempt_seq,
                 "claim_seq": self.claim_seq,
                 "order_seq": self.order_seq,
+                "run_seq": self.run_seq,
                 "degraded_persistence": self.degraded_persistence,
                 "reconciliation_required": self.reconciliation_required,
                 "pending_audit_reconciliation": list(self.pending_audit_reconciliation),
@@ -633,6 +793,7 @@ class DurablePolicyStore:
             consumed_grants=dict(data.get("consumed_grants", {})),
             executed_grants=dict(data.get("executed_grants", {})),
             consumed_single_use_grants=dict(data.get("consumed_single_use_grants", {})),
+            consumed_owner_confirmations=dict(data.get("consumed_owner_confirmations", {})),
             budget_approvals={
                 k: BudgetApproval.from_dict(v)
                 for k, v in data.get("budget_approvals", {}).items()
@@ -665,6 +826,7 @@ class DurablePolicyStore:
             attempt_seq=int(data.get("attempt_seq", 0)),
             claim_seq=int(data.get("claim_seq", 0)),
             order_seq=int(data.get("order_seq", 0)),
+            run_seq=int(data.get("run_seq", 0)),
             degraded_persistence=bool(data.get("degraded_persistence", False)),
             reconciliation_required=bool(data.get("reconciliation_required", False)),
             pending_audit_reconciliation=list(data.get("pending_audit_reconciliation", [])),
