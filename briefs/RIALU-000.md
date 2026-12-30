@@ -1,5 +1,5 @@
 # RIALU-000 — Architecture, security and trust boundaries
-**Status:** ready
+**Status:** done
 
 Registered 22 December 2026 on `dev/v2.0`. Prerequisites — None.
 
