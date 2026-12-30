@@ -1,5 +1,5 @@
 # RIALU-001-R3 — Post-rename backfill idempotency and history integrity
-**Status:** ready
+**Status:** done
 **Authored:** 2026-12-30
 **Host:** Tulip (CPU-only)
 **Execution branch:** dev/v2.0-rialu-001-r3
