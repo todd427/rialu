@@ -1,6 +1,6 @@
 # RIALU-001-R3-COMPARE — Independent implementation cross-qualification
 
-**Status:** ready
+**Status:** done
 **Authored:** 2026-12-30
 **Host:** Tulip (CPU-only, fresh comparison session)
 **Execution branch:** research/rialu-001-r3-compare
