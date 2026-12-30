@@ -1,0 +1,48 @@
+# RIALU-COST-001-PREP — Reproducible Fixture & Test ID Manifest
+# Pinned Canonical Baseline: 2135f11ca6516f7495f2c680c7817af7a6a90e5d (origin/integration/rialu-v2-baseline-w3)
+# Frozen Date: 2026-12-30
+
+[FROZEN_FIXTURES]
+tests/cost_prep/fixtures/synthetic_invoices.json          # COST-PREP-SYNTH-INVOICES-V1
+tests/cost_prep/fixtures/fly_replay_scenarios.json        # COST-PREP-FLY-REPLAY-V1
+tests/cost_prep/fixtures/anthropic_usage_fixture.csv      # Synthetic Anthropic Console CSV
+tests/cost_prep/fixtures/acceptance_rubric.json           # COST-PREP-ACCEPTANCE-RUBRIC-V1
+
+[OFFLINE_REPLAY_HARNESS]
+tests/cost_prep/replay_harness.py                         # Strictly network-free httpx.MockTransport + static/index.html evaluator + Decimal oracle
+
+[GREEN_PREP_SUITE — auto-collected by `RIALU_TEST=1 python -m pytest tests/ -q` (21 tests; total unfiltered suite = 498 tests)]
+tests/cost_prep/test_g0_frozen_fixtures.py::test_g0_taxonomy_covers_all_ten_required_billing_concepts
+tests/cost_prep/test_g0_frozen_fixtures.py::test_g0_every_synthetic_invoice_reconciles_to_exact_minor_units
+tests/cost_prep/test_g0_frozen_fixtures.py::test_g0_allocation_plus_unallocated_equals_gross_billed_total_without_duplication
+tests/cost_prep/test_g0_frozen_fixtures.py::test_g0_historic_correction_preserves_original_invoice_and_reconciles_net
+tests/cost_prep/test_g0_frozen_fixtures.py::test_g0_run_rate_uses_only_complete_periods_and_warns_under_three_months
+tests/cost_prep/test_g0_frozen_fixtures.py::test_g0_fx_staleness_detection_flags_march_2026_hardcoded_rate
+tests/cost_prep/test_g0_frozen_fixtures.py::test_g0_acceptance_rubric_covers_all_eight_cost_defects_and_deploy_history
+tests/cost_prep/test_g0_frozen_fixtures.py::test_g0_frozen_fixtures_contain_zero_live_secrets_or_private_identifiers
+tests/cost_prep/test_g0a_baseline_compatibility.py::test_legacy_billing_and_deployment_schema_preserved
+tests/cost_prep/test_g0a_baseline_compatibility.py::test_deployments_and_budget_refresh_consumers_compatible_offline
+tests/cost_prep/test_g0a_baseline_compatibility.py::test_suim_spend_and_usage_and_export_consumers_remain_compatible
+tests/cost_prep/test_g0a_baseline_reproduction.py::test_offline_replay_guard_blocks_unexpected_live_urls
+tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_cost_01_suspended_and_dead_apps_zeroed_before_volume_poll
+tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_cost_02_stopped_and_partial_machines_billed_full_month
+tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_cost_03_fixed_pricing_and_undated_fx_no_regional_provenance
+tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_cost_04_mixed_gbp_and_eur_summed_raw_as_eur
+tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_cost_05_upsert_overwrites_history_and_reactivates_inactive
+tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_cost_06_failed_machine_and_volume_polls_silent_degradation
+tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_cost_07_anthropic_usage_writes_eur_into_cost_usd
+tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_cost_08_budget_ui_cards_do_not_sum_to_total_all_in
+tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_db_01_deploy_history_has_zero_writers_during_polls
+
+[RED_DESIRED_INVARIANT_SUITE — NOT auto-collected; run explicitly via `RIALU_TEST=1 python -m pytest tests/cost_prep/desired_invariants_red.py -v` (11 tests, all 11 FAIL RED on unmodified baseline)]
+tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_01_suspended_app_preserves_persistent_volume_charges
+tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_01_dead_app_orphan_volume_not_zeroed
+tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_02_stopped_machine_not_billed_full_month_compute
+tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_03_dated_regional_pricing_and_fx_provenance
+tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_04_mixed_gbp_and_eur_not_summed_raw_as_eur
+tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_05_billing_poll_preserves_estimate_history_and_inactive_flag
+tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_06_failed_and_partial_polls_surface_coverage_and_preserve_volumes
+tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_07_usage_cost_usd_stores_true_usd_not_eur
+tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_08_budget_ui_cards_reconcile_to_total_all_in
+tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_08b_budget_ui_annual_period_and_other_platforms_reconcile
+tests/cost_prep/desired_invariants_red.py::test_desired_def_db_01_poller_writes_deploy_history_on_release_change

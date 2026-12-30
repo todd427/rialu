@@ -1,0 +1,98 @@
+{
+  "rubric_id": "COST-PREP-ACCEPTANCE-RUBRIC-V1",
+  "schema_version": "1.0.0",
+  "frozen_date": "2026-12-30",
+  "scope": "G0 and G0a verification criteria plus frozen G1-G6 acceptance gates for parent RIALU-COST-001 (held).",
+  "prep_gates": {
+    "G0": {
+      "required_evidence": [
+        "Pin baseline receipt SHA and verify source delta vs AUDIT-001 (ba00f941 / fd6522ad)",
+        "Catalog existing poller, routes, tables, UI views, and baseline test coverage (confirm poll_fly_billing 0%)",
+        "Freeze synthetic invoices, replay payloads, CSV fixtures, expected totals, and acceptance rubric with zero live data",
+        "Explicitly separate billed_actual, accrued_estimate, budget, payment, run_rate, credits_tax, currency_fx, incomplete_unknown, allocation, historic_correction"
+      ]
+    },
+    "G0a": {
+      "required_evidence": [
+        "Reproduce or explicitly disconfirm DEF-COST-01..08 and DEF-DB-01 on safe non-network fixtures",
+        "Preserve legacy schema and prove existing deployment/budget/usage/spend/export consumer compatibility",
+        "Freeze green baseline-reproduction tests and separate red desired-invariant tests without auto-collecting red failures or suppressing assertions",
+        "Zero production code, poller, DB, UI, router, shared test, or dependency edits"
+      ]
+    }
+  },
+  "defects": [
+    {
+      "id": "DEF-COST-01",
+      "source": "poller.py:262-266",
+      "summary": "Suspended/dead apps assigned cost_gbp=0 before volume/IP inspection",
+      "green_repro_test": "tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_cost_01_suspended_and_dead_apps_zeroed_before_volume_poll",
+      "red_desired_test": "tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_01_suspended_app_preserves_persistent_volume_charges",
+      "owner_gate": "RIALU-COST-001 G1/G2/G3"
+    },
+    {
+      "id": "DEF-COST-02",
+      "source": "poller.py:280-290",
+      "summary": "Machine specs billed as 100% full-month compute ignoring stopped/partial runtime state",
+      "green_repro_test": "tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_cost_02_stopped_and_partial_machines_billed_full_month",
+      "red_desired_test": "tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_02_stopped_machine_not_billed_full_month_compute",
+      "owner_gate": "RIALU-COST-001 G1/G3"
+    },
+    {
+      "id": "DEF-COST-03",
+      "source": "poller.py:233-241,305; routers/usage.py:16-26",
+      "summary": "Hardcoded March 2026 fixed pricing and undated USD_TO_EUR=0.92 with no regional/FX provenance or staleness warning",
+      "green_repro_test": "tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_cost_03_fixed_pricing_and_undated_fx_no_regional_provenance",
+      "red_desired_test": "tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_03_dated_regional_pricing_and_fx_provenance",
+      "owner_gate": "RIALU-COST-001 G1/G2"
+    },
+    {
+      "id": "DEF-COST-04",
+      "source": "db.py:98,114,141; poller.py:305; routers/budget.py:76-95,203; routers/export.py:73; seed_config.py:16-24",
+      "summary": "Legacy cost_gbp column holds mixed GBP seeded rows and EUR-converted Fly estimates summed raw as *_eur",
+      "green_repro_test": "tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_cost_04_mixed_gbp_and_eur_summed_raw_as_eur",
+      "red_desired_test": "tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_04_mixed_gbp_and_eur_not_summed_raw_as_eur",
+      "owner_gate": "RIALU-COST-001 G1/G4"
+    },
+    {
+      "id": "DEF-COST-05",
+      "source": "poller.py:315-330",
+      "summary": "_upsert_budget overwrites previous estimates in place, destroys history, and forces active=1",
+      "green_repro_test": "tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_cost_05_upsert_overwrites_history_and_reactivates_inactive",
+      "red_desired_test": "tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_05_billing_poll_preserves_estimate_history_and_inactive_flag",
+      "owner_gate": "RIALU-COST-001 G1/G2"
+    },
+    {
+      "id": "DEF-COST-06",
+      "source": "poller.py:269-303; routers/budget.py:98-101",
+      "summary": "Failed machine/volume polls silently retain stale rows or drop volume costs with zero coverage indicators",
+      "green_repro_test": "tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_cost_06_failed_machine_and_volume_polls_silent_degradation",
+      "red_desired_test": "tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_06_failed_and_partial_polls_surface_coverage_and_preserve_volumes",
+      "owner_gate": "RIALU-COST-001 G1/G2"
+    },
+    {
+      "id": "DEF-COST-07",
+      "source": "routers/usage.py:25-40,81,126,144,161; routers/export.py:86",
+      "summary": "_estimate_cost converts USD to EUR (* 0.92) and writes EUR into anthropic_usage.cost_usd while project_spend.cost_usd stores USD",
+      "green_repro_test": "tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_cost_07_anthropic_usage_writes_eur_into_cost_usd",
+      "red_desired_test": "tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_07_usage_cost_usd_stores_true_usd_not_eur",
+      "owner_gate": "RIALU-COST-001 G1/G4"
+    },
+    {
+      "id": "DEF-COST-08",
+      "source": "static/index.html:1794-1812",
+      "summary": "loadBudget() overwrites b-api with uSummary.month_cost_eur while b-total remains summary.total_eur (api_usage), plus annual-period/omitted-platform card mismatch",
+      "green_repro_test": "tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_cost_08_budget_ui_cards_do_not_sum_to_total_all_in",
+      "red_desired_test": "tests/cost_prep/desired_invariants_red.py::test_desired_def_cost_08_budget_ui_cards_reconcile_to_total_all_in",
+      "owner_gate": "RIALU-COST-001 G4 / RIALU-006"
+    },
+    {
+      "id": "DEF-DB-01",
+      "source": "db.py:162-172; routers/deployments.py:21-29; poller.py:34-62,87-226",
+      "summary": "deploy_history table has zero INSERT writers anywhere in codebase (COST-001 ownership per BUILD-001 A-01d)",
+      "green_repro_test": "tests/cost_prep/test_g0a_baseline_reproduction.py::test_repro_def_db_01_deploy_history_has_zero_writers_during_polls",
+      "red_desired_test": "tests/cost_prep/desired_invariants_red.py::test_desired_def_db_01_poller_writes_deploy_history_on_release_change",
+      "owner_gate": "RIALU-COST-001 G1/G5 (per BUILD-001 A-01d)"
+    }
+  ]
+}
