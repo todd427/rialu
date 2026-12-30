@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en" data-palette="system" data-text-scale="100">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rialú v2 — Ideas &amp; Research Investigations (Standalone Local Demo)</title>
+<style>
+  :root {
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --radius: 0.375rem;
+    --focus-width: 3px;
+    --text-scale: 1;
+  }
+
+  /* Product Palette Direction: Dark, Light, Paper, Contrast, System (standalone — no shared static/ edit) */
+  html[data-palette="light"],
+  html[data-palette="system"] {
+    --bg: #ffffff;
+    --bg-surface: #f5f4f0;
+    --bg-elevated: #ecebe4;
+    --text: #141413;
+    --text-muted: #45443f;
+    --border: #706e66;
+    --accent: #0f4c8a;
+    --accent-bg: #e6f0fa;
+    --accent-fg: #093562;
+    --focus: #005fcc;
+    --ok-fg: #1b5214;
+    --ok-bg: #e4f3df;
+    --warn-fg: #6b3d00;
+    --warn-bg: #fdf1d6;
+    --err-fg: #8c1919;
+    --err-bg: #fce8e8;
+    --restricted-fg: #541d75;
+    --restricted-bg: #f1e6fa;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html[data-palette="system"] {
+      --bg: #10131a;
+      --bg-surface: #181d27;
+      --bg-elevated: #222938;
+      --text: #f0f4fa;
+      --text-muted: #bcc9da;
+      --border: #62748c;
+      --accent: #7cc4fa;
+      --accent-bg: #152b44;
+      --accent-fg: #b8e0ff;
+      --focus: #9ad4ff;
+      --ok-fg: #7de2b2;
+      --ok-bg: #0f2c1f;
+      --warn-fg: #ffd370;
+      --warn-bg: #332506;
+      --err-fg: #ff9e9e;
+      --err-bg: #381414;
+      --restricted-fg: #dcb8ff;
+      --restricted-bg: #2a183c;
+    }
+  }
+
+  html[data-palette="dark"] {
+    --bg: #10131a;
+    --bg-surface: #181d27;
+    --bg-elevated: #222938;
+    --text: #f0f4fa;
+    --text-muted: #bcc9da;
+    --border: #62748c;
+    --accent: #7cc4fa;
+    --accent-bg: #152b44;
+    --accent-fg: #b8e0ff;
+    --focus: #9ad4ff;
+    --ok-fg: #7de2b2;
+    --ok-bg: #0f2c1f;
+    --warn-fg: #ffd370;
+    --warn-bg: #332506;
+    --err-fg: #ff9e9e;
+    --err-bg: #381414;
+    --restricted-fg: #dcb8ff;
+    --restricted-bg: #2a183c;
+  }
+
+  html[data-palette="paper"] {
+    --bg: #fbf8f1;
+    --bg-surface: #f2ece0;
+    --bg-elevated: #e7decb;
+    --text: #1c1915;
+    --text-muted: #4a4338;
+    --border: #786d5c;
+    --accent: #1d4e6e;
+    --accent-bg: #e1eef6;
+    --accent-fg: #103247;
+    --focus: #1d4e6e;
+    --ok-fg: #1e5128;
+    --ok-bg: #e2f0e3;
+    --warn-fg: #6b3f04;
+    --warn-bg: #f9ebd0;
+    --err-fg: #821d1d;
+    --err-bg: #f8e2e2;
+    --restricted-fg: #4d2268;
+    --restricted-bg: #eee3f5;
+  }
+
+  html[data-palette="contrast"] {
+    --bg: #000000;
+    --bg-surface: #0a0a0a;
+    --bg-elevated: #161616;
+    --text: #ffffff;
+    --text-muted: #e6e6e6;
+    --border: #ffffff;
+    --accent: #ffff00;
+    --accent-bg: #1f1f00;
+    --accent-fg: #ffff00;
+    --focus: #00ffff;
+    --ok-fg: #7dff7d;
+    --ok-bg: #002900;
+    --warn-fg: #ffea54;
+    --warn-bg: #2b2300;
+    --err-fg: #ff8a8a;
+    --err-bg: #330000;
+    --restricted-fg: #f0b3ff;
+    --restricted-bg: #240033;
+  }
+
+  html[data-text-scale="125"] { font-size: 125%; }
+  html[data-text-scale="150"] { font-size: 150%; }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    padding: 0.75rem 1rem;
+    background: var(--accent-bg);
+    color: var(--accent-fg);
+    border: 2px solid var(--focus);
+    font-weight: 700;
+    z-index: 1000;
+  }
+  .skip-link:focus {
+    left: 0.75rem;
+    top: 0.75rem;
+  }
+
+  :focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  header[role="banner"] {
+    background: var(--bg-surface);
+    border-bottom: 2px solid var(--border);
+    padding: 1rem;
+  }
+
+  .banner-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    max-width: 72rem;
+    margin: 0 auto;
+  }
+
+  .brand-title {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.3;
+  }
+
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: end;
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .boundary-banner {
+    max-width: 72rem;
+    margin: 0.75rem auto 0;
+    padding: 0.65rem 0.9rem;
+    border: 2px solid var(--warn-fg);
+    background: var(--warn-bg);
+    color: var(--warn-fg);
+    border-radius: var(--radius);
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  nav[aria-label="Workflow sections"] {
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border);
+    padding: 0.5rem 1rem;
+  }
+
+  .nav-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0 auto;
+    padding: 0;
+    max-width: 72rem;
+  }
+
+  .nav-btn {
+    padding: 0.5rem 0.9rem;
+    min-height: 2.75rem;
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .nav-btn[aria-current="page"] {
+    background: var(--accent-bg);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2rem;
+  }
+
+  main {
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 1rem;
+  }
+
+  .live-region {
+    margin-bottom: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+    border: 2px solid var(--accent);
+    background: var(--accent-bg);
+    color: var(--accent-fg);
+    font-weight: 600;
+  }
+  .live-region:empty { display: none; }
+
+  .error-region {
+    margin-bottom: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+    border: 2px solid var(--err-fg);
+    background: var(--err-bg);
+    color: var(--err-fg);
+    font-weight: 700;
+  }
+  .error-region:empty { display: none; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .grid-two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: 1rem;
+  }
+
+  label, legend {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .hint {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    margin: 0.2rem 0 0.5rem;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin-bottom: 0.85rem;
+    min-width: 0;
+  }
+
+  input[type="text"],
+  input[type="search"],
+  input[type="datetime-local"],
+  select,
+  textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.65rem;
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+  }
+
+  textarea { min-height: 4.5rem; resize: vertical; }
+
+  fieldset {
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.85rem;
+    margin: 0 0 1rem;
+  }
+
+  .choice-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.45rem 0;
+  }
+
+  .choice-option input {
+    margin-top: 0.3rem;
+    width: 1.2rem;
+    height: 1.2rem;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 2px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--accent-bg);
+    color: var(--accent-fg);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-secondary {
+    border-color: var(--border);
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    border: 1px solid currentColor;
+    margin-right: 0.35rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .badge-proposal { background: var(--warn-bg); color: var(--warn-fg); }
+  .badge-ok { background: var(--ok-bg); color: var(--ok-fg); }
+  .badge-err { background: var(--err-bg); color: var(--err-fg); }
+  .badge-restricted { background: var(--restricted-bg); color: var(--restricted-fg); }
+  .badge-info { background: var(--accent-bg); color: var(--accent-fg); }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+  }
+
+  pre.export-box {
+    background: var(--bg);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.85rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 26rem;
+    overflow-y: auto;
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+  }
+
+  footer[role="contentinfo"] {
+    max-width: 72rem;
+    margin: 2rem auto 1rem;
+    padding: 1rem;
+    border-top: 2px solid var(--border);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
+<header role="banner">
+  <div class="banner-top">
+    <div>
+      <h1 class="brand-title">Rialú v2 — Ideas &amp; Research Investigations</h1>
+      <p class="hint" id="demo-subtitle">Standalone unmounted local disposable demo (RIALU-002 · synthetic data · zero network)</p>
+    </div>
+    <div class="controls-bar">
+      <div class="control-group">
+        <label for="scope-select">Synthetic Access Scope</label>
+        <select id="scope-select" aria-describedby="scope-help">
+          <option value="owner">Owner (synthetic · includes restricted notes)</option>
+          <option value="assistant">Scoped Research Assistant (synthetic · excludes restricted)</option>
+          <option value="viewer">Read-Only Public-Safe Viewer (synthetic · read only)</option>
+        </select>
+        <span id="scope-help" class="hint">Synthetic scoped identity only — not real authentication.</span>
+      </div>
+      <div class="control-group">
+        <label for="palette-select">Colour Palette</label>
+        <select id="palette-select">
+          <option value="system">System</option>
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+          <option value="paper">Paper</option>
+          <option value="contrast">Contrast</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="text-scale-select">Text Size</label>
+        <select id="text-scale-select">
+          <option value="100">100% (Default)</option>
+          <option value="125">125% (Large)</option>
+          <option value="150">150% (Extra Large)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="boundary-banner" role="note" aria-label="Non-privileged boundary notice">
+    STATUS: PROPOSAL-ONLY LOCAL DEMO — No live Mnemos/Git connectors, no router mount, no project or infrastructure provisioning, no privileged decision approval.
+  </div>
+</header>
+
+<nav aria-label="Workflow sections">
+  <ul class="nav-list">
+    <li><button type="button" class="nav-btn" data-panel="panel-ideas" aria-current="page">1. Idea Capture</button></li>
+    <li><button type="button" class="nav-btn" data-panel="panel-notebook">2. Investigation Notebook &amp; Disagreements</button></li>
+    <li><button type="button" class="nav-btn" data-panel="panel-recall">3. Synthetic Recall</button></li>
+    <li><button type="button" class="nav-btn" data-panel="panel-decisions">4. Decision Proposal &amp; Revisit</button></li>
+    <li><button type="button" class="nav-btn" data-panel="panel-search">5. Scoped Search &amp; Export</button></li>
+    <li><button type="button" class="nav-btn" data-panel="panel-a11y">6. Accessibility &amp; Limits</button></li>
+  </ul>
+</nav>
+
+<main id="main-content" tabindex="-1">
+  <div id="status-live" class="live-region" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="error-alert" class="error-region" role="alert" aria-live="assertive" aria-atomic="true"></div>
+
+  <!-- PANEL 1: IDEA CAPTURE -->
+  <section id="panel-ideas" class="panel active" aria-labelledby="heading-ideas">
+    <h2 id="heading-ideas">1. One-Sentence Idea Capture</h2>
+    <p class="hint">Capture an idea without any project, repository, machine, deadline, or model account.</p>
+
+    <form id="idea-form" class="card" novalidate>
+      <div class="field">
+        <label for="idea-sentence">One-sentence idea (required)</label>
+        <textarea id="idea-sentence" name="idea_sentence" required aria-required="true" aria-describedby="idea-sentence-hint" placeholder="Example: Can local chunked indexing halve peak memory without losing citation provenance?"></textarea>
+        <span id="idea-sentence-hint" class="hint">Stored strictly as owner_prose; never overwritten by non-owner assistants.</span>
+      </div>
+      <div class="grid-two">
+        <div class="field">
+          <label for="idea-title">Working title (optional)</label>
+          <input id="idea-title" name="title" type="text" placeholder="Leave blank to capture without a title">
+        </div>
+        <div class="field">
+          <label for="idea-tags">Tags (comma-separated, optional)</label>
+          <input id="idea-tags" name="tags" type="text" placeholder="memory-efficiency, offline-first">
+        </div>
+      </div>
+      <div class="grid-two">
+        <div class="field">
+          <label for="idea-priority">Priority</label>
+          <select id="idea-priority" name="priority">
+            <option value="low">Low</option>
+            <option value="normal" selected>Normal</option>
+            <option value="high">High</option>
+            <option value="urgent">Urgent</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="idea-classification">Access classification</label>
+          <select id="idea-classification" name="access_classification">
+            <option value="public_safe">Public Safe</option>
+            <option value="internal" selected>Internal (Private by default)</option>
+            <option value="restricted">Restricted (Owner scope only)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="idea-link">Reference link (optional, never fetched live)</label>
+        <input id="idea-link" name="link" type="text" placeholder="local:note/2026-12-30 or doi:10.0000/synth-example">
+      </div>
+      <button type="submit" class="btn">Capture Idea</button>
+    </form>
+
+    <div class="card">
+      <h3>Captured Ideas Visible in Current Scope</h3>
+      <div id="ideas-list" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- PANEL 2: INVESTIGATION NOTEBOOK & CONTRADICTIONS -->
+  <section id="panel-notebook" class="panel" aria-labelledby="heading-notebook">
+    <h2 id="heading-notebook">2. Investigation Notebook &amp; Contradictory Contributions</h2>
+    <div class="card">
+      <div class="field">
+        <label for="investigation-select">Select investigation notebook</label>
+        <select id="investigation-select"></select>
+      </div>
+      <div id="notebook-summary"></div>
+    </div>
+
+    <div class="card">
+      <h3>Contradictory Claims &amp; Preserved Originals</h3>
+      <div id="contradictions-view"></div>
+    </div>
+
+    <div class="card">
+      <h3>Missing Evidence &amp; Unavailable Sources (Always Visible)</h3>
+      <div id="missing-evidence-view"></div>
+    </div>
+
+    <div class="card">
+      <h3>Structured Notebook Domains (Commercial Assessment Optional)</h3>
+      <div id="domains-view"></div>
+    </div>
+
+    <form id="contribution-form" class="card" novalidate>
+      <h3>Add Contribution / Notebook Entry</h3>
+      <div class="grid-two">
+        <div class="field">
+          <label for="contrib-domain">Notebook domain</label>
+          <select id="contrib-domain">
+            <option value="question">Question</option>
+            <option value="context">Context</option>
+            <option value="prior_attempts">Prior attempts</option>
+            <option value="literature_and_citations">Literature and citations</option>
+            <option value="competition">Competition</option>
+            <option value="feasibility" selected>Feasibility</option>
+            <option value="costs">Costs</option>
+            <option value="risks">Risks</option>
+            <option value="alternatives">Alternatives</option>
+            <option value="falsification_criteria">Falsification criteria</option>
+            <option value="smallest_informative_experiment">Smallest informative experiment</option>
+            <option value="commercial_assessment">Commercial assessment (optional)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="contrib-epistemic">Epistemic classification</label>
+          <select id="contrib-epistemic">
+            <option value="observation">Observation</option>
+            <option value="hypothesis">Hypothesis</option>
+            <option value="judgement">Judgement</option>
+            <option value="missing_evidence">Missing evidence</option>
+            <option value="owner_prose">Owner prose (owner scope only)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="contrib-summary">Claim summary (required)</label>
+        <input id="contrib-summary" type="text" required aria-required="true">
+      </div>
+      <div class="field">
+        <label for="contrib-body">Detailed note or owner prose</label>
+        <textarea id="contrib-body"></textarea>
+      </div>
+      <div class="grid-two">
+        <div class="field">
+          <label for="contrib-source-ref">Citation source reference (optional; never fabricated)</label>
+          <input id="contrib-source-ref" type="text" placeholder="doi:10.0000/synth-ref or local:bench-01">
+        </div>
+        <div class="field">
+          <label for="contrib-excerpt">Permitted citation excerpt</label>
+          <input id="contrib-excerpt" type="text" placeholder="Required if citation source reference is provided">
+        </div>
+      </div>
+      <div class="grid-two">
+        <div class="field">
+          <label for="contrib-contradicts">Disagrees with contribution UID (optional)</label>
+          <input id="contrib-contradicts" type="text" placeholder="cnt_...">
+        </div>
+        <div class="field">
+          <label for="contrib-class">Access classification</label>
+          <select id="contrib-class">
+            <option value="public_safe">Public Safe</option>
+            <option value="internal" selected>Internal</option>
+            <option value="restricted">Restricted (Owner scope only)</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn">Append Immutable Contribution</button>
+    </form>
+  </section>
+
+  <!-- PANEL 3: SYNTHETIC RECALL -->
+  <section id="panel-recall" class="panel" aria-labelledby="heading-recall">
+    <h2 id="heading-recall">3. Synthetic Related-Record Recall</h2>
+    <p class="hint">Uses local disposable SQLite and synthetic fixture connectors only. Never merges records by name alone.</p>
+    <div class="card">
+      <div class="field">
+        <label for="recall-query">Additional recall keywords (optional)</label>
+        <input id="recall-query" type="search" placeholder="memory indexing provenance">
+      </div>
+      <button type="button" id="run-recall-btn" class="btn">Run Scoped Synthetic Recall</button>
+    </div>
+    <div id="recall-results" class="card" aria-live="polite"></div>
+  </section>
+
+  <!-- PANEL 4: DECISION PROPOSAL & REVISIT -->
+  <section id="panel-decisions" class="panel" aria-labelledby="heading-decisions">
+    <h2 id="heading-decisions">4. Decision Proposals &amp; Deferred Revisit Queue</h2>
+    <p class="hint">All choices record immutable DEC-001 <strong>state=proposal</strong> entries only. No infrastructure provisioning or privileged owner approval occurs here.</p>
+
+    <form id="decision-form" class="card" novalidate>
+      <fieldset>
+        <legend>Select non-privileged decision proposal choice (required)</legend>
+        <div class="choice-option">
+          <input type="radio" id="choice-create" name="decision_choice" value="create">
+          <label for="choice-create">Create new project (Proposal only — records preparation link, starts zero work)</label>
+        </div>
+        <div class="choice-option">
+          <input type="radio" id="choice-extend" name="decision_choice" value="extend_existing" checked>
+          <label for="choice-extend">Extend existing project (Proposal only — references existing project UID, provisions nothing)</label>
+        </div>
+        <div class="choice-option">
+          <input type="radio" id="choice-investigate" name="decision_choice" value="investigate_further">
+          <label for="choice-investigate">Investigate further (Proposal only — continue notebook inquiry)</label>
+        </div>
+        <div class="choice-option">
+          <input type="radio" id="choice-defer" name="decision_choice" value="defer">
+          <label for="choice-defer">Defer for revisit by date or tag (Proposal only — preserves history)</label>
+        </div>
+        <div class="choice-option">
+          <input type="radio" id="choice-abandon" name="decision_choice" value="abandon">
+          <label for="choice-abandon">Abandon with reasoned closure (Proposal only — intellectual history remains searchable)</label>
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label for="decision-rationale">Decision rationale (required)</label>
+        <textarea id="decision-rationale" required aria-required="true" placeholder="Explain why this proposal is recommended based on the reviewed evidence."></textarea>
+      </div>
+
+      <fieldset>
+        <legend>Select specific reviewed evidence contributions (at least one required)</legend>
+        <div id="decision-evidence-checkboxes"></div>
+      </fieldset>
+
+      <div class="grid-two">
+        <div class="field">
+          <label for="decision-existing-project">Existing project UID (required for Extend Existing)</label>
+          <input id="decision-existing-project" type="text" placeholder="prj_...">
+        </div>
+        <div class="field">
+          <label for="decision-revisit-utc">Deferred revisit UTC timestamp (for Defer)</label>
+          <input id="decision-revisit-utc" type="text" placeholder="2027-03-01T09:00:00.000Z">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="decision-defer-tags">Deferral revisit tags (comma-separated, for Defer)</label>
+        <input id="decision-defer-tags" type="text" placeholder="q1-review, revisit-later">
+      </div>
+
+      <button type="submit" class="btn">Submit Decision Proposal (Proposal Only)</button>
+    </form>
+
+    <div class="card">
+      <h3>Immutable Proposal History for Selected Investigation</h3>
+      <div id="proposal-history-view"></div>
+    </div>
+
+    <div class="card">
+      <h3>Deferred Items Revisit Queue</h3>
+      <div class="grid-two">
+        <div class="field">
+          <label for="defer-filter-tag">Filter deferred items by tag</label>
+          <input id="defer-filter-tag" type="text" placeholder="q1-review">
+        </div>
+        <div class="field">
+          <label for="defer-filter-due">Filter due by UTC timestamp</label>
+          <input id="defer-filter-due" type="text" placeholder="2027-02-01T00:00:00.000Z">
+        </div>
+      </div>
+      <button type="button" id="filter-deferred-btn" class="btn btn-secondary">Filter Deferred Items</button>
+      <div id="deferred-list" style="margin-top:0.85rem;"></div>
+    </div>
+  </section>
+
+  <!-- PANEL 5: SCOPED SEARCH & EXPORT -->
+  <section id="panel-search" class="panel" aria-labelledby="heading-search">
+    <h2 id="heading-search">5. Scoped Search &amp; Export</h2>
+    <p class="hint">Restricted notes and canary text are excluded from items, counts, snippets, and exports whenever the active scope lacks restricted clearance.</p>
+    <div class="card">
+      <div class="grid-two">
+        <div class="field">
+          <label for="search-query">Search query</label>
+          <input id="search-query" type="search" placeholder="Try searching CANARY-RESTRICTED-OWNER-NOTE-RIALU002 or compression">
+        </div>
+        <div class="field">
+          <label for="search-tag">Tag filter (optional)</label>
+          <input id="search-tag" type="text" placeholder="memory-efficiency">
+        </div>
+      </div>
+      <button type="button" id="run-search-btn" class="btn">Run Scoped Search</button>
+      <div id="search-results" style="margin-top:0.85rem;" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+      <h3>Scoped Investigation Export</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+        <button type="button" id="export-md-btn" class="btn">Generate Scoped Markdown Export</button>
+        <button type="button" id="export-json-btn" class="btn btn-secondary">Generate Scoped JSON Export</button>
+      </div>
+      <pre id="export-output" class="export-box" aria-label="Scoped export preview">Select an export format above.</pre>
+    </div>
+  </section>
+
+  <!-- PANEL 6: ACCESSIBILITY & BOUNDARY DISCLOSURE -->
+  <section id="panel-a11y" class="panel" aria-labelledby="heading-a11y">
+    <h2 id="heading-a11y">6. Accessibility Controls &amp; Honest Verification Disclosure</h2>
+    <div class="card">
+      <h3>Implemented &amp; Structurally Checked in Automated Tests</h3>
+      <ul>
+        <li>Semantic HTML5 landmarks (<code>banner</code>, <code>navigation</code>, <code>main</code>, <code>contentinfo</code>) and skip link.</li>
+        <li>Full keyboard operability using native interactive elements (<code>button</code>, <code>input</code>, <code>select</code>, <code>textarea</code>, radio groups inside <code>fieldset</code>/<code>legend</code>).</li>
+        <li>Explicit visible focus indicator (<code>3px solid</code> outline with offset) across all five palettes (Dark, Light, Paper, Contrast, System).</li>
+        <li>Explicit accessible labels (<code>label for</code>, <code>aria-describedby</code>, <code>aria-required</code>, <code>role="status"</code>, <code>role="alert"</code>).</li>
+        <li>Status words alongside badges (never colour alone) and responsive reflow using <code>rem</code> sizing and wrap-safe grids.</li>
+      </ul>
+      <h3>Explicitly Untested / Requires Manual Human &amp; Assistive Technology Evaluation</h3>
+      <p><strong>No WCAG 2.2 AAA compliance claim is made by automated checks alone.</strong> The following require manual human evaluation with real assistive technologies in later unified UI integration (RIALU-006):</p>
+      <ul>
+        <li>Live screen-reader announcement testing (NVDA, JAWS, VoiceOver, Orca) across focus transitions and dynamic live regions.</li>
+        <li>Manual 400% browser zoom / 320px viewport visual inspection and real contrast measurement in OS forced-colors / high-contrast modes.</li>
+        <li>Real-device switch/voice navigation and cognitive readability review.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer role="contentinfo">
+  Rialú v2.0 — RIALU-002 Standalone Local Demo · Synthetic data on disposable SQLite · Unmounted from production routers and shared static assets.
+</footer>
+
+<script>
+(function() {
+  "use strict";
+
+  const state = {
+    scope: "owner",
+    selectedInvestigationUid: null,
+    existingProjectUid: "",
+    notebook: null
+  };
+
+  const statusLive = document.getElementById("status-live");
+  const errorAlert = document.getElementById("error-alert");
+
+  function setStatus(msg) {
+    errorAlert.textContent = "";
+    statusLive.textContent = msg;
+  }
+
+  function setError(msg) {
+    statusLive.textContent = "";
+    errorAlert.textContent = msg;
+  }
+
+  function esc(val) {
+    const d = document.createElement("div");
+    d.textContent = val == null ? "" : String(val);
+    return d.innerHTML;
+  }
+
+  async function api(path, options) {
+    const sep = path.includes("?") ? "&" : "?";
+    const url = path + sep + "scope=" + encodeURIComponent(state.scope);
+    const resp = await fetch(url, options || {});
+    const data = await resp.json();
+    if (!resp.ok) {
+      throw new Error(data.error || ("Request failed with status " + resp.status));
+    }
+    return data;
+  }
+
+  // Navigation buttons
+  document.querySelectorAll(".nav-btn").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      const target = btn.getAttribute("data-panel");
+      document.querySelectorAll(".nav-btn").forEach(function(b) {
+        b.removeAttribute("aria-current");
+      });
+      btn.setAttribute("aria-current", "page");
+      document.querySelectorAll(".panel").forEach(function(p) {
+        p.classList.toggle("active", p.id === target);
+      });
+      setStatus("Switched to " + btn.textContent.trim());
+    });
+  });
+
+  // Palette and text-scale selectors
+  document.getElementById("palette-select").addEventListener("change", function(e) {
+    document.documentElement.setAttribute("data-palette", e.target.value);
+    setStatus("Palette switched to " + e.target.value);
+  });
+
+  document.getElementById("text-scale-select").addEventListener("change", function(e) {
+    document.documentElement.setAttribute("data-text-scale", e.target.value);
+    setStatus("Text scale set to " + e.target.value + "%");
+  });
+
+  document.getElementById("scope-select").addEventListener("change", function(e) {
+    state.scope = e.target.value;
+    refreshAll().then(function() {
+      setStatus("Active synthetic scope changed to " + state.scope);
+    }).catch(function(err) { setError(err.message); });
+  });
+
+  async function refreshAll() {
+    const overview = await api("/api/demo/state");
+    state.existingProjectUid = overview.existing_project_uid || "";
+    const existingInput = document.getElementById("decision-existing-project");
+    if (!existingInput.value && state.existingProjectUid) {
+      existingInput.value = state.existingProjectUid;
+    }
+
+    renderIdeas(overview.ideas || []);
+    const invSelect = document.getElementById("investigation-select");
+    const invs = overview.investigations || [];
+    invSelect.innerHTML = invs.map(function(inv) {
+      return '<option value="' + esc(inv.investigation_uid) + '">' +
+        esc((inv.working_title || inv.question) + " [" + inv.state + "]") +
+        "</option>";
+    }).join("");
+
+    if (!state.selectedInvestigationUid || !invs.some(function(i) { return i.investigation_uid === state.selectedInvestigationUid; })) {
+      state.selectedInvestigationUid = invs.length ? invs[0].investigation_uid : null;
+    }
+    if (state.selectedInvestigationUid) {
+      invSelect.value = state.selectedInvestigationUid;
+      await loadNotebook(state.selectedInvestigationUid);
+    }
+    await loadDeferred();
+  }
+
+  function renderIdeas(ideas) {
+    const el = document.getElementById("ideas-list");
+    if (!ideas.length) {
+      el.innerHTML = "<p>No ideas visible in the current synthetic scope.</p>";
+      return;
+    }
+    el.innerHTML = ideas.map(function(idea) {
+      const clsBadge = idea.access_classification === "restricted" ? "badge-restricted" : "badge-info";
+      return '<article class="card">' +
+        '<div>' +
+          '<span class="badge badge-ok">State: ' + esc(idea.state) + '</span>' +
+          '<span class="badge ' + clsBadge + '">Access: ' + esc(idea.access_classification) + '</span>' +
+          '<span class="badge badge-info">Priority: ' + esc(idea.priority) + '</span>' +
+        '</div>' +
+        '<h4>' + esc(idea.title) + (idea.explicit_title ? "" : " (derived from sentence)") + '</h4>' +
+        '<p>' + esc(idea.idea_sentence) + '</p>' +
+        '<p class="mono">UID: ' + esc(idea.idea_uid) + ' · Tags: ' + esc((idea.tags || []).join(", ") || "none") + '</p>' +
+      '</article>';
+    }).join("");
+  }
+
+  async function loadNotebook(invUid) {
+    const data = await api("/api/demo/notebook/" + encodeURIComponent(invUid));
+    state.notebook = data;
+    const inv = data.notebook.investigation;
+    document.getElementById("notebook-summary").innerHTML =
+      '<div>' +
+        '<span class="badge badge-ok">Investigation State: ' + esc(inv.state) + '</span>' +
+        '<span class="badge badge-info">Access: ' + esc(inv.access_classification) + '</span>' +
+        '<span class="badge badge-info">Visible Contributions: ' + esc(data.notebook.counts.total_visible_contributions) + '</span>' +
+        '<span class="badge badge-proposal">Commercial Assessment: ' + (data.notebook.commercial_assessment_present ? "Present" : "Not provided (optional)") + '</span>' +
+      '</div>' +
+      '<p><strong>Question:</strong> ' + esc(inv.question) + '</p>' +
+      (inv.owner_prose ? '<p><strong>Owner Prose:</strong> ' + esc(inv.owner_prose) + '</p>' : "");
+
+    const contraEl = document.getElementById("contradictions-view");
+    const pairs = data.notebook.contradictions || [];
+    contraEl.innerHTML = pairs.length ? pairs.map(function(p) {
+      return '<div class="grid-two card">' +
+        '<div><span class="badge badge-info">Original Claim (' + esc(p.original_author) + ')</span><p>' + esc(p.original_claim) + '</p></div>' +
+        '<div><span class="badge badge-err">Contradicting Claim (' + esc(p.opposing_author) + ')</span><p>' + esc(p.opposing_claim) + '</p></div>' +
+      '</div>';
+    }).join("") : "<p>No contradictions visible in current scope.</p>";
+
+    const missEl = document.getElementById("missing-evidence-view");
+    const missing = data.notebook.missing_evidence || [];
+    missEl.innerHTML = missing.length ? "<ul>" + missing.map(function(m) {
+      return '<li><span class="badge badge-err">Missing Evidence</span> <strong>' + esc(m.domain) + ':</strong> ' +
+        esc(m.claim_summary || m.source_ref) + ' — ' + esc(m.missing_source_detail || m.missing_reason || "") + '</li>';
+    }).join("") + "</ul>" : "<p>No missing evidence items recorded.</p>";
+
+    const domEl = document.getElementById("domains-view");
+    const domains = data.notebook.domains || {};
+    domEl.innerHTML = Object.keys(domains).map(function(k) {
+      const entries = domains[k];
+      if (entries === null) {
+        return '<div class="card"><h4>' + esc(k) + ' (Optional)</h4><p class="hint">Not provided.</p></div>';
+      }
+      if (!entries.length) {
+        return '<div class="card"><h4>' + esc(k) + '</h4><p class="hint">No entries recorded.</p></div>';
+      }
+      return '<div class="card"><h4>' + esc(k) + '</h4>' + entries.map(function(c) {
+        const badges = '<span class="badge badge-info">' + esc(c.epistemic_kind) + '</span>' +
+          '<span class="badge ' + (c.access_classification === "restricted" ? "badge-restricted" : "badge-ok") + '">' + esc(c.access_classification) + '</span>' +
+          (c.is_superseded ? '<span class="badge badge-proposal">Superseded Original Preserved</span>' : "");
+        return '<div style="border-top:1px solid var(--border);padding-top:0.5rem;margin-top:0.5rem;">' +
+          badges +
+          '<p><strong>' + esc(c.claim_summary) + '</strong> <span class="mono">(' + esc(c.contribution_uid) + ' · ' + esc(c.author_id) + ' · v' + esc(c.revision_number) + ')</span></p>' +
+          (c.owner_prose ? '<p>Owner prose: ' + esc(c.owner_prose) + '</p>' : '') +
+          (c.body ? '<p>' + esc(c.body) + '</p>' : '') +
+        '</div>';
+      }).join("") + '</div>';
+    }).join("");
+
+    // Evidence checkboxes for decision proposal form
+    const evEl = document.getElementById("decision-evidence-checkboxes");
+    const allContribs = data.notebook.all_contributions || [];
+    evEl.innerHTML = allContribs.map(function(c, idx) {
+      const id = "ev-chk-" + idx;
+      return '<div class="choice-option">' +
+        '<input type="checkbox" id="' + id + '" name="evidence_uid" value="' + esc(c.contribution_uid) + '"' + (idx < 2 ? " checked" : "") + '>' +
+        '<label for="' + id + '">' + esc("[" + c.epistemic_kind + " v" + c.revision_number + "] " + c.claim_summary + " (" + c.contribution_uid + ")") + '</label>' +
+      '</div>';
+    }).join("");
+
+    // Proposal history
+    const propEl = document.getElementById("proposal-history-view");
+    const props = data.proposals || [];
+    propEl.innerHTML = props.length ? props.map(function(p) {
+      return '<article class="card">' +
+        '<span class="badge badge-proposal">Status: ' + esc(p.state) + ' — ' + esc(p.owner_disposition) + '</span>' +
+        '<span class="badge badge-info">Rev ' + esc(p.revision_number) + ': ' + esc(p.choice) + '</span>' +
+        '<p>' + esc(p.rationale) + '</p>' +
+        '<p class="mono">Revision UID: ' + esc(p.revision_uid) + ' · Evidence cited: ' + esc((p.reviewed_evidence || []).length) + '</p>' +
+      '</article>';
+    }).join("") : "<p>No proposals recorded yet.</p>";
+  }
+
+  async function loadDeferred() {
+    const tag = document.getElementById("defer-filter-tag").value.trim();
+    const due = document.getElementById("defer-filter-due").value.trim();
+    let qs = "";
+    if (tag) qs += (qs ? "&" : "?") + "tag=" + encodeURIComponent(tag);
+    if (due) qs += (qs ? "&" : "?") + "due_by_utc=" + encodeURIComponent(due);
+    const data = await api("/api/demo/deferred" + qs);
+    const el = document.getElementById("deferred-list");
+    const items = data.items || [];
+    if (!items.length) {
+      el.innerHTML = "<p>No deferred items matching filter in current scope.</p>";
+      return;
+    }
+    el.innerHTML = items.map(function(item) {
+      return '<article class="card">' +
+        '<span class="badge badge-proposal">Deferred (Proposal Only)</span>' +
+        '<span class="badge badge-info">Revisit UTC: ' + esc(item.revisit_at_utc || "tag-only") + '</span>' +
+        '<h4>' + esc(item.title) + '</h4>' +
+        '<p>' + esc(item.rationale) + '</p>' +
+        '<p class="mono">Tags: ' + esc((item.defer_tags || []).join(", ")) + '</p>' +
+        '<button type="button" class="btn btn-secondary reopen-btn" data-type="' + esc(item.subject_type) + '" data-uid="' + esc(item.subject_uid) + '">Reopen ' + esc(item.subject_type) + '</button>' +
+      '</article>';
+    }).join("");
+
+    el.querySelectorAll(".reopen-btn").forEach(function(btn) {
+      btn.addEventListener("click", async function() {
+        try {
+          await api("/api/demo/reopen", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+              subject_type: btn.getAttribute("data-type"),
+              subject_uid: btn.getAttribute("data-uid"),
+              reason: "Reopened from deferred revisit queue in local demo."
+            })
+          });
+          await refreshAll();
+          setStatus("Reopened deferred item without rewriting prior proposal history.");
+        } catch (err) {
+          setError(err.message);
+        }
+      });
+    });
+  }
+
+  document.getElementById("investigation-select").addEventListener("change", function(e) {
+    state.selectedInvestigationUid = e.target.value;
+    loadNotebook(state.selectedInvestigationUid).catch(function(err) { setError(err.message); });
+  });
+
+  document.getElementById("idea-form").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    try {
+      const tagsRaw = document.getElementById("idea-tags").value.trim();
+      const linkRaw = document.getElementById("idea-link").value.trim();
+      await api("/api/demo/ideas", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          idea_sentence: document.getElementById("idea-sentence").value,
+          title: document.getElementById("idea-title").value || null,
+          tags: tagsRaw ? tagsRaw.split(",").map(function(s) { return s.trim(); }).filter(Boolean) : [],
+          priority: document.getElementById("idea-priority").value,
+          access_classification: document.getElementById("idea-classification").value,
+          links: linkRaw ? [linkRaw] : []
+        })
+      });
+      document.getElementById("idea-form").reset();
+      await refreshAll();
+      setStatus("Captured one-sentence idea.");
+    } catch (err) {
+      setError(err.message);
+    }
+  });
+
+  document.getElementById("contribution-form").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    if (!state.selectedInvestigationUid) { setError("Select an investigation first."); return; }
+    try {
+      const srcRef = document.getElementById("contrib-source-ref").value.trim();
+      const excerpt = document.getElementById("contrib-excerpt").value.trim();
+      const citations = srcRef ? [{
+        source_ref: srcRef,
+        author_or_provider: state.scope + "-demo",
+        observed_at_utc: new Date().toISOString(),
+        permitted_excerpt: excerpt,
+        access_classification: document.getElementById("contrib-class").value,
+        availability: "available"
+      }] : [];
+      const ep = document.getElementById("contrib-epistemic").value;
+      const bodyText = document.getElementById("contrib-body").value.trim();
+      await api("/api/demo/contributions", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          investigation_uid: state.selectedInvestigationUid,
+          domain: document.getElementById("contrib-domain").value,
+          epistemic_kind: ep,
+          claim_summary: document.getElementById("contrib-summary").value,
+          body: ep === "owner_prose" ? null : (bodyText || null),
+          owner_prose: ep === "owner_prose" ? (bodyText || document.getElementById("contrib-summary").value) : null,
+          citations: citations,
+          contradicts_uid: document.getElementById("contrib-contradicts").value.trim() || null,
+          access_classification: document.getElementById("contrib-class").value
+        })
+      });
+      document.getElementById("contribution-form").reset();
+      await loadNotebook(state.selectedInvestigationUid);
+      setStatus("Appended immutable contribution to investigation notebook.");
+    } catch (err) {
+      setError(err.message);
+    }
+  });
+
+  document.getElementById("run-recall-btn").addEventListener("click", async function() {
+    try {
+      const q = document.getElementById("recall-query").value.trim();
+      let path = "/api/demo/recall?query=" + encodeURIComponent(q);
+      if (state.selectedInvestigationUid) {
+        path += "&investigation_uid=" + encodeURIComponent(state.selectedInvestigationUid);
+      }
+      const data = await api(path);
+      const el = document.getElementById("recall-results");
+      const items = data.suggestions || [];
+      el.innerHTML = "<p><strong>Permitted matches:</strong> " + esc(data.total_permitted_matches) +
+        " (Synthetic connectors only · Auto-merge disabled)</p>" +
+        items.map(function(s) {
+          return '<article class="card">' +
+            '<span class="badge badge-info">' + esc(s.source_connector) + '</span>' +
+            '<span class="badge ' + (s.name_only_match ? "badge-err" : "badge-ok") + '">' +
+              (s.name_only_match ? "Name-Only Overlap — Never Auto-Merged" : "Score: " + esc(s.score)) +
+            '</span>' +
+            '<h4>' + esc(s.title) + '</h4>' +
+            '<p>' + esc(s.permitted_excerpt) + '</p>' +
+            '<p><strong>Why matched:</strong> ' + esc((s.match_reasons || []).join("; ")) + '</p>' +
+            '<p class="hint">' + esc(s.identity_warning) + '</p>' +
+          '</article>';
+        }).join("");
+      setStatus("Completed scoped synthetic recall (" + items.length + " suggestions).");
+    } catch (err) {
+      setError(err.message);
+    }
+  });
+
+  document.getElementById("decision-form").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    if (!state.selectedInvestigationUid) { setError("Select an investigation first."); return; }
+    try {
+      const choiceEl = document.querySelector('input[name="decision_choice"]:checked');
+      const checkedEv = Array.from(document.querySelectorAll('input[name="evidence_uid"]:checked')).map(function(c) { return c.value; });
+      const tagsRaw = document.getElementById("decision-defer-tags").value.trim();
+      await api("/api/demo/decisions", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          investigation_uid: state.selectedInvestigationUid,
+          choice: choiceEl ? choiceEl.value : "",
+          rationale: document.getElementById("decision-rationale").value,
+          reviewed_evidence_uids: checkedEv,
+          existing_project_uid: document.getElementById("decision-existing-project").value.trim() || null,
+          revisit_at_utc: document.getElementById("decision-revisit-utc").value.trim() || null,
+          defer_tags: tagsRaw ? tagsRaw.split(",").map(function(s) { return s.trim(); }).filter(Boolean) : []
+        })
+      });
+      document.getElementById("decision-rationale").value = "";
+      await refreshAll();
+      setStatus("Recorded immutable decision proposal (proposal only — no provisioning or privileged approval).");
+    } catch (err) {
+      setError(err.message);
+    }
+  });
+
+  document.getElementById("filter-deferred-btn").addEventListener("click", function() {
+    loadDeferred().then(function() { setStatus("Filtered deferred revisit queue."); }).catch(function(err) { setError(err.message); });
+  });
+
+  document.getElementById("run-search-btn").addEventListener("click", async function() {
+    try {
+      const q = document.getElementById("search-query").value.trim();
+      const tag = document.getElementById("search-tag").value.trim();
+      let path = "/api/demo/search?q=" + encodeURIComponent(q);
+      if (tag) path += "&tag=" + encodeURIComponent(tag);
+      const data = await api(path);
+      const el = document.getElementById("search-results");
+      el.innerHTML = "<p><strong>Visible matches:</strong> " + esc(data.total_count) + "</p>" +
+        (data.items || []).map(function(m) {
+          return '<article class="card">' +
+            '<span class="badge badge-info">' + esc(m.record_type) + '</span>' +
+            '<span class="badge ' + (m.access_classification === "restricted" ? "badge-restricted" : "badge-ok") + '">' + esc(m.access_classification) + '</span>' +
+            '<p>' + esc(m.snippet) + '</p>' +
+          '</article>';
+        }).join("");
+      setStatus("Scoped search returned " + data.total_count + " permitted record(s).");
+    } catch (err) {
+      setError(err.message);
+    }
+  });
+
+  async function runExport(fmt) {
+    if (!state.selectedInvestigationUid) { setError("Select an investigation first."); return; }
+    try {
+      const data = await api("/api/demo/export/" + encodeURIComponent(state.selectedInvestigationUid) + "?format=" + fmt);
+      document.getElementById("export-output").textContent =
+        fmt === "markdown" ? data.markdown : JSON.stringify(data.bundle, null, 2);
+      setStatus("Generated scoped " + fmt.toUpperCase() + " export for active scope.");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  document.getElementById("export-md-btn").addEventListener("click", function() { runExport("markdown"); });
+  document.getElementById("export-json-btn").addEventListener("click", function() { runExport("json"); });
+
+  refreshAll().catch(function(err) { setError(err.message); });
+})();
+</script>
+</body>
+</html>
