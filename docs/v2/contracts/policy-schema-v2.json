@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://rialu.example/schemas/policy-v2.schema.json",
-  "title": "Rialu v2.0 Authority Policy Contract (R1)",
-  "description": "Machine-readable Draft 2020-12 schema for the Rialu v2.0 R1 role-action authority matrix, dispatch/claim contract, revised freshness and resource limits, scoped emergency recovery, safety interlocks, and audit receipt requirements.",
+  "title": "Rialu v2.0 Authority Policy Contract (R3)",
+  "description": "Machine-readable Draft 2020-12 schema for the Rialu v2.0 R3 canonical, immutable, scoped, single-use authority contract: canonical OwnerConfirmation proofs, authoritative run_id/attempt_id execution lineage, exact BudgetApproval binding, role-based publication freeze controls, truthful durability acknowledgement, unified recovery/completion checks, and strict identity/signal allowlists.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -17,7 +17,9 @@
     "roles",
     "actions",
     "trust_surfaces",
+    "allowed_authority_signals",
     "non_authority_signals",
+    "owner_confirmation_contract",
     "freshness_and_revocation",
     "dispatch_contract",
     "required_grant_bindings",
@@ -34,7 +36,7 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "pattern": "^2\\.1\\.[0-9]+$"
+      "pattern": "^2\\.3\\.[0-9]+$"
     },
     "policy_id": {
       "type": "string",
@@ -42,7 +44,7 @@
     },
     "policy_revision": {
       "type": "string",
-      "const": "RIALU-000-R1"
+      "const": "RIALU-000-R3"
     },
     "status": {
       "type": "string",
@@ -55,13 +57,17 @@
         "supported_schema_major_minor",
         "supersedes_schema_version",
         "backward_compatible_with_v2_0",
+        "backward_compatible_with_v2_1",
+        "backward_compatible_with_v2_2",
         "reject_incompatible_policy_data",
         "breaking_changes"
       ],
       "properties": {
-        "supported_schema_major_minor": { "type": "string", "const": "2.1" },
-        "supersedes_schema_version": { "type": "string", "const": "2.0.0" },
+        "supported_schema_major_minor": { "type": "string", "const": "2.3" },
+        "supersedes_schema_version": { "type": "string", "const": "2.2.0" },
         "backward_compatible_with_v2_0": { "type": "boolean", "const": false },
+        "backward_compatible_with_v2_1": { "type": "boolean", "const": false },
+        "backward_compatible_with_v2_2": { "type": "boolean", "const": false },
         "reject_incompatible_policy_data": { "type": "boolean", "const": true },
         "breaking_changes": {
           "type": "array",
@@ -107,17 +113,55 @@
         }
       }
     },
+    "allowed_authority_signals": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
     "non_authority_signals": {
       "type": "array",
       "minItems": 7,
       "uniqueItems": true,
       "items": { "type": "string", "minLength": 1 }
     },
+    "owner_confirmation_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "require_canonical_operation_binding",
+        "require_single_use_proof_persistence",
+        "require_monotonic_epoch_binding",
+        "require_bounded_proof_lifetime_on_all_paths",
+        "max_owner_confirmation_ttl_seconds",
+        "separate_proof_creation_from_verifier",
+        "forbid_cross_operation_reuse",
+        "do_not_consume_proof_on_denied_mutation",
+        "local_safety_exceptions"
+      ],
+      "properties": {
+        "require_canonical_operation_binding": { "type": "boolean", "const": true },
+        "require_single_use_proof_persistence": { "type": "boolean", "const": true },
+        "require_monotonic_epoch_binding": { "type": "boolean", "const": true },
+        "require_bounded_proof_lifetime_on_all_paths": { "type": "boolean", "const": true },
+        "max_owner_confirmation_ttl_seconds": { "type": "integer", "const": 60 },
+        "separate_proof_creation_from_verifier": { "type": "boolean", "const": true },
+        "forbid_cross_operation_reuse": { "type": "boolean", "const": true },
+        "do_not_consume_proof_on_denied_mutation": { "type": "boolean", "const": true },
+        "local_safety_exceptions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "freshness_and_revocation": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "max_auth_staleness_seconds",
+        "max_owner_confirmation_ttl_seconds",
         "revocation_propagation_target_seconds",
         "max_grant_ttl_seconds",
         "max_interact_ttl_seconds",
@@ -128,6 +172,8 @@
         "deny_at_grant_expiry",
         "fail_closed_on_stale_auth",
         "fail_closed_on_clock_rollback",
+        "fail_closed_on_missing_worker_sync",
+        "enforce_worker_revocation_epoch",
         "preserve_running_jobs_on_accidental_disconnect",
         "quarantine_reconnecting_worker_under_lockdown",
         "reconcile_outstanding_orders_on_reconnect",
@@ -135,6 +181,7 @@
       ],
       "properties": {
         "max_auth_staleness_seconds": { "type": "integer", "const": 60 },
+        "max_owner_confirmation_ttl_seconds": { "type": "integer", "const": 60 },
         "revocation_propagation_target_seconds": { "type": "integer", "const": 30 },
         "max_grant_ttl_seconds": { "type": "integer", "const": 900 },
         "max_interact_ttl_seconds": { "type": "integer", "const": 900 },
@@ -151,6 +198,8 @@
         "deny_at_grant_expiry": { "type": "boolean", "const": true },
         "fail_closed_on_stale_auth": { "type": "boolean", "const": true },
         "fail_closed_on_clock_rollback": { "type": "boolean", "const": true },
+        "fail_closed_on_missing_worker_sync": { "type": "boolean", "const": true },
+        "enforce_worker_revocation_epoch": { "type": "boolean", "const": true },
         "preserve_running_jobs_on_accidental_disconnect": { "type": "boolean", "const": true },
         "quarantine_reconnecting_worker_under_lockdown": { "type": "boolean", "const": true },
         "reconcile_outstanding_orders_on_reconnect": { "type": "boolean", "const": true },
@@ -165,9 +214,17 @@
         "require_trusted_local_authority_for_grant",
         "require_trusted_local_authority_for_claim",
         "require_worker_identity_binding",
+        "require_executor_role_binding",
+        "require_unique_run_id",
+        "require_authoritative_run_id_before_start",
+        "run_id_assignment_stage",
+        "require_attempt_id_binding",
+        "forbid_worker_identity_substitution",
         "require_authoritative_dispatch_payload",
         "allow_direct_execution_shortcut",
         "allow_caller_claim_flag_substitution",
+        "reclaim_expired_unstarted_claims",
+        "never_reclaim_uncertain_launch_claims",
         "max_claims_per_grant",
         "max_starts_per_grant"
       ],
@@ -176,16 +233,24 @@
         "require_trusted_local_authority_for_grant": { "type": "boolean", "const": true },
         "require_trusted_local_authority_for_claim": { "type": "boolean", "const": true },
         "require_worker_identity_binding": { "type": "boolean", "const": true },
+        "require_executor_role_binding": { "type": "boolean", "const": true },
+        "require_unique_run_id": { "type": "boolean", "const": true },
+        "require_authoritative_run_id_before_start": { "type": "boolean", "const": true },
+        "run_id_assignment_stage": { "type": "string", "const": "approval" },
+        "require_attempt_id_binding": { "type": "boolean", "const": true },
+        "forbid_worker_identity_substitution": { "type": "boolean", "const": true },
         "require_authoritative_dispatch_payload": { "type": "boolean", "const": true },
         "allow_direct_execution_shortcut": { "type": "boolean", "const": false },
         "allow_caller_claim_flag_substitution": { "type": "boolean", "const": false },
+        "reclaim_expired_unstarted_claims": { "type": "boolean", "const": true },
+        "never_reclaim_uncertain_launch_claims": { "type": "boolean", "const": true },
         "max_claims_per_grant": { "type": "integer", "const": 1 },
         "max_starts_per_grant": { "type": "integer", "const": 1 }
       }
     },
     "required_grant_bindings": {
       "type": "array",
-      "minItems": 13,
+      "minItems": 15,
       "uniqueItems": true,
       "items": { "type": "string", "minLength": 1 }
     },
@@ -196,6 +261,10 @@
         "max_runtime_seconds",
         "default_cost_eur",
         "require_explicit_budget_approval_above_eur",
+        "enforce_budget_approval_on_all_actions",
+        "enforce_cumulative_budget_accounting",
+        "forbid_budget_approval_overwrite",
+        "forbid_budget_approval_substitution",
         "max_gpus",
         "enforce_machine_capacity_profile",
         "allow_arbitrary_shell"
@@ -204,6 +273,10 @@
         "max_runtime_seconds": { "type": "integer", "const": 259200 },
         "default_cost_eur": { "type": "number", "const": 0.0 },
         "require_explicit_budget_approval_above_eur": { "type": "number", "const": 0.0 },
+        "enforce_budget_approval_on_all_actions": { "type": "boolean", "const": true },
+        "enforce_cumulative_budget_accounting": { "type": "boolean", "const": true },
+        "forbid_budget_approval_overwrite": { "type": "boolean", "const": true },
+        "forbid_budget_approval_substitution": { "type": "boolean", "const": true },
         "max_gpus": { "type": "integer", "const": 2 },
         "enforce_machine_capacity_profile": { "type": "boolean", "const": true },
         "allow_arbitrary_shell": { "type": "boolean", "const": false }
@@ -222,8 +295,10 @@
         "preempts_ordinary_dispatch",
         "bypass_hosted_service",
         "bypass_scheduler",
+        "atomic_fleet_lockdown_before_worker_handling",
         "requires_per_worker_ack",
         "unreachable_reported_as_unconfirmed",
+        "deny_unregistered_emergency_targets",
         "durable_across_restart",
         "requires_separate_authorised_resume",
         "preserve_outstanding_orders_across_restart"
@@ -232,8 +307,10 @@
         "preempts_ordinary_dispatch": { "type": "boolean", "const": true },
         "bypass_hosted_service": { "type": "boolean", "const": true },
         "bypass_scheduler": { "type": "boolean", "const": true },
+        "atomic_fleet_lockdown_before_worker_handling": { "type": "boolean", "const": true },
         "requires_per_worker_ack": { "type": "boolean", "const": true },
         "unreachable_reported_as_unconfirmed": { "type": "boolean", "const": true },
+        "deny_unregistered_emergency_targets": { "type": "boolean", "const": true },
         "durable_across_restart": { "type": "boolean", "const": true },
         "requires_separate_authorised_resume": { "type": "boolean", "const": true },
         "preserve_outstanding_orders_across_restart": { "type": "boolean", "const": true }
@@ -247,7 +324,10 @@
         "require_single_use_grant_per_scope",
         "allow_caller_flag_scope_widening",
         "invalidate_pre_emergency_approvals_and_claims",
-        "block_ordinary_approval_during_lockdown"
+        "invalidate_pre_emergency_resume_grants",
+        "block_ordinary_approval_during_lockdown",
+        "unify_direct_evaluate_and_helper_recovery_checks",
+        "do_not_consume_authority_on_denied_mutation"
       ],
       "properties": {
         "allowed_scopes": {
@@ -267,7 +347,10 @@
         "require_single_use_grant_per_scope": { "type": "boolean", "const": true },
         "allow_caller_flag_scope_widening": { "type": "boolean", "const": false },
         "invalidate_pre_emergency_approvals_and_claims": { "type": "boolean", "const": true },
-        "block_ordinary_approval_during_lockdown": { "type": "boolean", "const": true }
+        "invalidate_pre_emergency_resume_grants": { "type": "boolean", "const": true },
+        "block_ordinary_approval_during_lockdown": { "type": "boolean", "const": true },
+        "unify_direct_evaluate_and_helper_recovery_checks": { "type": "boolean", "const": true },
+        "do_not_consume_authority_on_denied_mutation": { "type": "boolean", "const": true }
       }
     },
     "safety_interlock_contract": {
@@ -275,12 +358,22 @@
       "additionalProperties": false,
       "required": [
         "require_pre_approved_policy",
+        "require_authenticated_bound_worker_principal",
+        "reject_revoked_interlock_approver",
+        "block_interlock_approval_during_lockdown",
+        "forbid_interlock_policy_overwrite",
+        "enforce_monotonic_clock_watermark",
         "halt_on_unknown_telemetry",
         "halt_on_stale_telemetry",
         "real_hardware_thresholds_selected"
       ],
       "properties": {
         "require_pre_approved_policy": { "type": "boolean", "const": true },
+        "require_authenticated_bound_worker_principal": { "type": "boolean", "const": true },
+        "reject_revoked_interlock_approver": { "type": "boolean", "const": true },
+        "block_interlock_approval_during_lockdown": { "type": "boolean", "const": true },
+        "forbid_interlock_policy_overwrite": { "type": "boolean", "const": true },
+        "enforce_monotonic_clock_watermark": { "type": "boolean", "const": true },
         "halt_on_unknown_telemetry": { "type": "boolean", "const": false },
         "halt_on_stale_telemetry": { "type": "boolean", "const": false },
         "real_hardware_thresholds_selected": { "type": "boolean", "const": false }
@@ -294,6 +387,10 @@
         "requires_owner_extract_approval",
         "requires_publication_reviewer_role",
         "must_check_publication_freeze",
+        "enforce_freeze_and_extract_on_publisher_export",
+        "enforce_freeze_and_epoch_by_publisher_role_not_alias",
+        "require_approved_destination_match",
+        "invalidate_pre_freeze_publication_grants",
         "automatic_public_feed_allowed",
         "unfreeze_authorises_publication"
       ],
@@ -302,6 +399,10 @@
         "requires_owner_extract_approval": { "type": "boolean", "const": true },
         "requires_publication_reviewer_role": { "type": "boolean", "const": true },
         "must_check_publication_freeze": { "type": "boolean", "const": true },
+        "enforce_freeze_and_extract_on_publisher_export": { "type": "boolean", "const": true },
+        "enforce_freeze_and_epoch_by_publisher_role_not_alias": { "type": "boolean", "const": true },
+        "require_approved_destination_match": { "type": "boolean", "const": true },
+        "invalidate_pre_freeze_publication_grants": { "type": "boolean", "const": true },
         "automatic_public_feed_allowed": { "type": "boolean", "const": false },
         "unfreeze_authorises_publication": { "type": "boolean", "const": false }
       }
@@ -315,7 +416,8 @@
         "hosted_imports_treated_as_untrusted",
         "last_writer_wins_for_decisions",
         "last_writer_wins_for_permissions",
-        "late_start_reopens_finished_run"
+        "late_start_reopens_finished_run",
+        "older_terminal_event_overwrites_newer_terminal_state"
       ],
       "properties": {
         "authoritative_source_for_decisions": { "type": "string", "const": "private_verifier" },
@@ -323,7 +425,8 @@
         "hosted_imports_treated_as_untrusted": { "type": "boolean", "const": true },
         "last_writer_wins_for_decisions": { "type": "boolean", "const": false },
         "last_writer_wins_for_permissions": { "type": "boolean", "const": false },
-        "late_start_reopens_finished_run": { "type": "boolean", "const": false }
+        "late_start_reopens_finished_run": { "type": "boolean", "const": false },
+        "older_terminal_event_overwrites_newer_terminal_state": { "type": "boolean", "const": false }
       }
     },
     "receipt_requirements": {
@@ -342,6 +445,7 @@
         "avoid_provisional_success_receipts",
         "block_authority_increase_on_persistence_failure",
         "allow_local_emergency_on_persistence_failure",
+        "atomic_pending_reconciliation_buffering",
         "require_reconciliation_after_degraded_persistence"
       ],
       "properties": {
@@ -372,6 +476,7 @@
         "avoid_provisional_success_receipts": { "type": "boolean", "const": true },
         "block_authority_increase_on_persistence_failure": { "type": "boolean", "const": true },
         "allow_local_emergency_on_persistence_failure": { "type": "boolean", "const": true },
+        "atomic_pending_reconciliation_buffering": { "type": "boolean", "const": true },
         "require_reconciliation_after_degraded_persistence": { "type": "boolean", "const": true }
       }
     },
@@ -392,6 +497,8 @@
               "items": { "type": "string" }
             },
             "requires_separate_device_auth": { "type": "boolean" },
+            "requires_owner_confirmation": { "type": "boolean" },
+            "self_only_local_containment": { "type": "boolean" },
             "requires_project_scope": { "type": "boolean" },
             "requires_grant": { "type": "boolean" },
             "requires_timire_claim": { "type": "boolean" },

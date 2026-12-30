@@ -139,8 +139,6 @@ def run_worker_delivery_contention_rounds(rounds: int = CONTENTION_ROUNDS) -> di
                     worker_alias="worker-alpha",
                     grant=grant,
                     proposal=proposal,
-                    run_id=f"run-g3-w-{i}-t{idx}",
-                    attempt_id=f"att-g3-w-{i}-t{idx}",
                 )
             except BaseException as exc:
                 errors.append(exc)
@@ -212,10 +210,10 @@ def test_g3_distinct_request_control_and_replay_after_state_reconstruction():
     prop_a = _sample_proposal(proposal_id="prop-ctrl-a", subject_id="job-ctrl-a", target="worker-alpha")
     prop_b = _sample_proposal(proposal_id="prop-ctrl-b", subject_id="job-ctrl-b", target="worker-beta")
     _, grant_a = ev.authorise_proposal(
-        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=prop_a, request_id="grant-ctrl-a"
+        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=prop_a, request_id="grant-ctrl-a", bound_run_id="run-a"
     )
     _, grant_b = ev.authorise_proposal(
-        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=prop_b, request_id="grant-ctrl-b"
+        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=prop_b, request_id="grant-ctrl-b", bound_run_id="run-b"
     )
     assert grant_a is not None and grant_b is not None
 
@@ -269,7 +267,7 @@ def test_g3_deterministic_restriction_before_launch_and_launch_before_restrictio
     ev_a, _clock_a, p_a, d_a = _make_env()
     prop_a = _sample_proposal(proposal_id="prop-ord-a", subject_id="job-ord-a")
     _, grant_a = ev_a.authorise_proposal(
-        owner=p_a["owner"], device=d_a["workstation"], surface="private_control", proposal=prop_a, request_id="grant-ord-a"
+        owner=p_a["owner"], device=d_a["workstation"], surface="private_control", proposal=prop_a, request_id="grant-ord-a", bound_run_id="run-ord-a"
     )
     assert grant_a is not None
     assert ev_a.consume_grant(scheduler=p_a["scheduler_a"], grant=grant_a, proposal=prop_a).allowed
@@ -316,7 +314,7 @@ def test_g3_deterministic_restriction_before_launch_and_launch_before_restrictio
     ev_b, _clock_b, p_b, d_b = _make_env()
     prop_b = _sample_proposal(proposal_id="prop-ord-b", subject_id="job-ord-b")
     _, grant_b = ev_b.authorise_proposal(
-        owner=p_b["owner"], device=d_b["workstation"], surface="private_control", proposal=prop_b, request_id="grant-ord-b"
+        owner=p_b["owner"], device=d_b["workstation"], surface="private_control", proposal=prop_b, request_id="grant-ord-b", bound_run_id="run-ord-b"
     )
     assert grant_b is not None
     assert ev_b.consume_grant(scheduler=p_b["scheduler_a"], grant=grant_b, proposal=prop_b).allowed

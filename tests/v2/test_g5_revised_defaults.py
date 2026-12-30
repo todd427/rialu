@@ -41,13 +41,14 @@ from tests.v2.test_policy_contract import _make_env, _refresh_all, _sample_propo
 def test_g5_policy_compatibility_rejects_incompatible_and_v2_0_data(tmp_path: Path):
     valid_policy = json.loads(DEFAULT_POLICY_PATH.read_text(encoding="utf-8"))
 
-    # 1. Old v2.0.0 schema_version rejected explicitly
-    old_v20 = dict(valid_policy)
-    old_v20["schema_version"] = "2.0.0"
-    p_old = tmp_path / "old-policy.json"
-    p_old.write_text(json.dumps(old_v20), encoding="utf-8")
-    with pytest.raises(PolicyCompatibilityError, match="schema_version"):
-        PolicyEvaluator(policy_path=p_old)
+    # 1. Old v2.0.0, v2.1.0, and v2.2.0 schema_version rejected explicitly
+    for old_ver in ("2.0.0", "2.1.0", "2.2.0"):
+        old_pol = dict(valid_policy)
+        old_pol["schema_version"] = old_ver
+        p_old = tmp_path / f"old-policy-{old_ver}.json"
+        p_old.write_text(json.dumps(old_pol), encoding="utf-8")
+        with pytest.raises(PolicyCompatibilityError, match="schema_version"):
+            PolicyEvaluator(policy_path=p_old)
 
     # 2. Missing required R1 section rejected
     incomplete = dict(valid_policy)
@@ -311,7 +312,7 @@ def test_g5_zero_and_positive_budget_approval_binding():
     assert ba_res.allowed and good_ba is not None
 
     ok_pos, g_pos = ev.authorise_proposal(
-        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=pos_prop, request_id="g-eur-ok", budget_approval=good_ba
+        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=pos_prop, request_id="g-eur-ok", budget_approval=good_ba, bound_run_id="run-eur-ok"
     )
     assert ok_pos.allowed and g_pos is not None
     assert g_pos.budget_approval_id == "ba-good-15"
@@ -401,10 +402,10 @@ def test_g5_capacity_profiles_invalid_numerics_exhaustion_and_no_double_counting
         limits=ResourceLimits(runtime_seconds=600, cost_eur=0.0, gpus=1, cpu_cores=4, memory_gb=16),
     )
     _, g1 = ev.authorise_proposal(
-        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=exact_prop, request_id="g-cap-1"
+        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=exact_prop, request_id="g-cap-1", bound_run_id="run-cap-1"
     )
     _, g2 = ev.authorise_proposal(
-        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=second_prop, request_id="g-cap-2"
+        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=second_prop, request_id="g-cap-2", bound_run_id="run-cap-2"
     )
     assert g1 is not None and g2 is not None
 
@@ -499,6 +500,7 @@ def test_g5_simulated_47_hour_experiment_not_terminated_by_short_launch_grant():
         proposal=prop_47h,
         request_id="grant-exp-47h",
         ttl_seconds=900,
+        bound_run_id="run-exp-47h",
     )
     assert auth_res.allowed and grant is not None
 
