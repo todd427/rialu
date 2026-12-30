@@ -1,5 +1,5 @@
 # RIALU-001 — Unified records and legacy capability inventory
-**Status:** ready
+**Status:** done
 
 Registered 22 December 2026 on `dev/v2.0`. Prerequisites — owner-approved provisional Stage B development baseline, BUILD-001 handoff, and accepted AUDIT-001. Explicit bounded waiver dated 2026-12-30 permits simulated private seam and additive persistence while 000-R2 runs; no privileged enforcement or accepted authority dependency is implied.
 

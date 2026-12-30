@@ -1,15 +1,19 @@
-"""Thread-safe simulated durable state store for Rialú v2.0 (R1) offline policy model.
+"""Thread-safe simulated durable state store for Rialú v2.0 (R2) offline policy model.
 
 Concurrency and persistence boundary (documented explicitly):
 - Synchronisation uses Python standard-library `threading.RLock` around atomic
   read-modify-write transactions inside a single process.
+- Pending degraded audit receipts are buffered ATOMICALLY inside the store
+  transaction while `_lock` is held, preventing unlocked races with
+  `reconcile_persistence()`.
 - Persistence supports deterministic JSON snapshot/restore (`to_json`, `from_json`,
   `simulate_restart`) and optional disposable file-backed atomic replacement
   (`snapshot_path` via temp file + `os.replace`), plus explicit fault injection
   (`fail_next_writes`, `persistence_unavailable`) for degraded-persistence tests.
 - This offline store proves in-process multi-threaded atomicity and restart
   continuity over JSON state; it does NOT claim distributed multi-host consensus,
-  cross-process locking, or OS/power-loss filesystem crash durability.
+  cross-process locking, or OS/power-loss filesystem crash durability (deferred
+  to RIALU-008 / RIALU-SEC-001 / TIMIRE-SEC-001).
 """
 
 from __future__ import annotations
@@ -43,6 +47,7 @@ class DurablePolicyStore:
     last_observed_ts: Optional[float] = None
     revocation_epoch: int = 1
     approval_epoch: int = 1
+    publication_epoch: int = 1
     global_lockdown: bool = False
     publication_frozen: bool = False
     revoked_principals: set[str] = field(default_factory=set)
@@ -53,6 +58,7 @@ class DurablePolicyStore:
     executed_grants: dict[str, dict[str, Any]] = field(default_factory=dict)
     consumed_single_use_grants: dict[str, dict[str, Any]] = field(default_factory=dict)
     budget_approvals: dict[str, BudgetApproval] = field(default_factory=dict)
+    budget_spend_committed: dict[str, dict[str, float]] = field(default_factory=dict)
     safety_interlocks: dict[str, SafetyInterlockPolicy] = field(default_factory=dict)
     outstanding_orders: dict[str, list[OutstandingOrder]] = field(default_factory=dict)
     revocation_deliveries: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -74,6 +80,7 @@ class DurablePolicyStore:
     persistence_unavailable: bool = field(default=False, repr=False, compare=False)
     _lock: threading.RLock = field(default_factory=threading.RLock, init=False, repr=False, compare=False)
     _last_persisted_json: Optional[str] = field(default=None, init=False, repr=False, compare=False)
+    _unpersisted_receipt_seq: int = field(default=0, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if self.last_observed_ts is None:
@@ -92,6 +99,7 @@ class DurablePolicyStore:
         self.last_observed_ts = restored.last_observed_ts
         self.revocation_epoch = restored.revocation_epoch
         self.approval_epoch = restored.approval_epoch
+        self.publication_epoch = restored.publication_epoch
         self.global_lockdown = restored.global_lockdown
         self.publication_frozen = restored.publication_frozen
         self.revoked_principals = restored.revoked_principals
@@ -102,6 +110,7 @@ class DurablePolicyStore:
         self.executed_grants = restored.executed_grants
         self.consumed_single_use_grants = restored.consumed_single_use_grants
         self.budget_approvals = restored.budget_approvals
+        self.budget_spend_committed = restored.budget_spend_committed
         self.safety_interlocks = restored.safety_interlocks
         self.outstanding_orders = restored.outstanding_orders
         self.revocation_deliveries = restored.revocation_deliveries
@@ -157,11 +166,17 @@ class DurablePolicyStore:
           and raises PersistenceWriteError.
         - If `allow_local_on_failure=True` (emergency restriction): retains local
           restrictive state, marks `degraded_persistence=True` and
-          `reconciliation_required=True`, and records `tx_info["durable_ack"] = False`.
+          `reconciliation_required=True`, buffers every receipt in
+          `tx_info["emitted_receipts"]` into `pending_audit_reconciliation`
+          ATOMICALLY under `_lock`, and records `tx_info["durable_ack"] = False`.
         """
         with self._lock:
             before_json = self._capture_state_json()
-            tx_info: dict[str, Any] = {"durable_ack": True, "persistence_degraded": False}
+            tx_info: dict[str, Any] = {
+                "durable_ack": True,
+                "persistence_degraded": False,
+                "emitted_receipts": [],
+            }
             try:
                 yield tx_info
             except Exception:
@@ -176,6 +191,15 @@ class DurablePolicyStore:
                     self.reconciliation_required = True
                     tx_info["durable_ack"] = False
                     tx_info["persistence_degraded"] = True
+                    existing_pending_ids = {
+                        item.get("receipt_id") for item in self.pending_audit_reconciliation
+                    }
+                    for rcpt in tx_info["emitted_receipts"]:
+                        rcpt_dict = rcpt.to_dict() if isinstance(rcpt, Receipt) else dict(rcpt)
+                        rid = rcpt_dict.get("receipt_id")
+                        if rid not in existing_pending_ids:
+                            self.pending_audit_reconciliation.append(rcpt_dict)
+                            existing_pending_ids.add(rid)
                 else:
                     self._restore_from_state_json(before_json)
                     self.degraded_persistence = True
@@ -188,6 +212,12 @@ class DurablePolicyStore:
         with self._lock:
             self.receipt_seq += 1
             return self.receipt_seq
+
+    def next_unpersisted_receipt_seq(self) -> int:
+        """Monotonic counter for unpersisted degraded-failure receipts (not rolled back)."""
+        with self._lock:
+            self._unpersisted_receipt_seq += 1
+            return self._unpersisted_receipt_seq
 
     def next_attempt_id(self, prefix: str = "att") -> str:
         with self._lock:
@@ -218,6 +248,7 @@ class DurablePolicyStore:
                 "grant": grant.to_dict(),
                 "dispatch_spec": dict(dispatch_spec),
                 "approval_epoch": grant.approval_epoch,
+                "publication_epoch": grant.publication_epoch,
                 "invalidated": False,
                 "invalidated_reason": None,
             }
@@ -232,42 +263,59 @@ class DurablePolicyStore:
         reason: str,
         worker_alias: Optional[str] = None,
         approved_device_id: Optional[str] = None,
+        approved_by: Optional[str] = None,
+        claimant_id: Optional[str] = None,
         all_ordinary: bool = False,
+        include_resume: bool = True,
+        publication_only: bool = False,
     ) -> list[str]:
-        """Invalidate unexecuted ordinary grants and claims matching the filter."""
+        """Invalidate unexecuted grants and unstarted non-uncertain claims matching the filter."""
         invalidated_ids: list[str] = []
         with self._lock:
             for req_id, entry in self.issued_grants.items():
                 if entry.get("invalidated"):
                     continue
-                g = entry["grant"]
-                if g["action"] == "resume":
-                    # Only invalidate resume grants if their approving device was revoked.
-                    if approved_device_id and g["approved_device_id"] == approved_device_id:
-                        pass
-                    else:
-                        continue
-                if req_id in self.executed_grants:
+                if req_id in self.executed_grants or req_id in self.consumed_single_use_grants:
                     continue
+                g = entry["grant"]
+                g_action = g["action"]
+                g_target = g["target"]
+                g_scope = g.get("recovery_scope")
+
                 matches = False
-                if all_ordinary and g["action"] in ("execute", "interact", "publish"):
-                    matches = True
-                elif worker_alias is not None and g["target"] == worker_alias:
-                    matches = True
+                if publication_only:
+                    if (
+                        g_action == "publish"
+                        or (g_action == "export" and g_target == "publisher-isolated")
+                        or (g_action == "resume" and g_scope == "publication_unfreeze")
+                    ):
+                        matches = True
+                elif all_ordinary:
+                    if g_action == "resume":
+                        matches = include_resume
+                    else:
+                        matches = True
+                elif worker_alias is not None and g_target == worker_alias:
+                    matches = include_resume or g_action != "resume"
                 elif approved_device_id is not None and g["approved_device_id"] == approved_device_id:
                     matches = True
+                elif approved_by is not None and g["approved_by"] == approved_by:
+                    matches = True
+
                 if matches:
                     entry["invalidated"] = True
                     entry["invalidated_reason"] = reason
                     invalidated_ids.append(req_id)
 
             for req_id, claim in self.claims.items():
-                if claim.state != "claimed":
+                if claim.state != "claimed" or claim.launch_uncertain:
                     continue
                 matches = False
                 if all_ordinary:
                     matches = True
                 elif worker_alias is not None and claim.target_worker == worker_alias:
+                    matches = True
+                elif claimant_id is not None and claim.claimant_id == claimant_id:
                     matches = True
                 elif req_id in invalidated_ids:
                     matches = True
@@ -278,6 +326,49 @@ class DurablePolicyStore:
                     if req_id not in invalidated_ids:
                         invalidated_ids.append(req_id)
         return invalidated_ids
+
+    def reclaim_expired_claims(self, now_ts: float) -> list[str]:
+        """Atomically reclaim expired strictly-unstarted, non-uncertain claims.
+
+        Never frees capacity for live (`started`) or uncertain (`launch_uncertain`)
+        launches, and never reclaims if clock rollback is detected (`now_ts < claimed_at`).
+        """
+        reclaimed: list[str] = []
+        with self._lock:
+            for req_id, claim in self.claims.items():
+                if claim.state != "claimed":
+                    continue
+                if claim.launch_uncertain or claim.started_at is not None:
+                    continue
+                if req_id in self.executed_grants:
+                    continue
+                if now_ts < claim.claimed_at:
+                    continue
+                if now_ts >= claim.expires_at:
+                    claim.state = "expired"
+                    claim.invalidated_reason = "CLAIM_EXPIRED_RECLAIMED"
+                    claim.reserved_resources = {}
+                    reclaimed.append(req_id)
+        return reclaimed
+
+    def committed_budget_spend(
+        self, budget_approval_id: str, *, exclude_grant_id: Optional[str] = None
+    ) -> float:
+        """Return total committed spend (EUR) under a BudgetApproval excluding an optional grant."""
+        with self._lock:
+            allocs = self.budget_spend_committed.get(budget_approval_id, {})
+            total = sum(
+                float(amt)
+                for gid, amt in allocs.items()
+                if gid != exclude_grant_id
+            )
+            return round(total, 6)
+
+    def record_budget_spend(self, budget_approval_id: str, grant_request_id: str, cost_eur: float) -> None:
+        with self._lock:
+            self.budget_spend_committed.setdefault(budget_approval_id, {})[
+                grant_request_id
+            ] = round(float(cost_eur), 6)
 
     def claim_grant_atomic(
         self,
@@ -393,9 +484,12 @@ class DurablePolicyStore:
     ) -> dict[str, Any]:
         """Record a run lifecycle event while enforcing monotonic terminal state.
 
-        A late `started` event arriving after a terminal state (`finished`,
-        `stopped`, `failed`, `cancelled`, `superseded`) is preserved in history
-        but MUST NOT reopen the finished run.
+        - A late `started` event arriving after a terminal state (`finished`,
+          `stopped`, `failed`, `cancelled`, `superseded`) is preserved in history
+          but MUST NOT reopen the finished run.
+        - An older terminal event (`occurrence_ts < latest_ts`) arriving after a
+          newer terminal state is preserved in history but MUST NOT overwrite
+          the newer terminal state.
         """
         terminal_states = {"finished", "stopped", "failed", "cancelled", "superseded"}
         with self._lock:
@@ -424,13 +518,17 @@ class DurablePolicyStore:
                 run["events"].sort(key=lambda e: (e["occurrence_ts"], e["event_type"]))
 
             current_state = run["state"]
-            if current_state in terminal_states and event_type == "started":
+            if current_state in terminal_states:
+                # Terminal state is monotonic: never reopen and never let an older
+                # (or equal-timestamp competing) terminal event overwrite newer state.
+                if event_type in terminal_states and occurrence_ts > run["latest_ts"]:
+                    run["state"] = event_type
+                    run["latest_ts"] = occurrence_ts
                 return run
 
-            if occurrence_ts >= run["latest_ts"] or event_type in terminal_states:
-                if current_state not in terminal_states or event_type in terminal_states:
-                    run["state"] = event_type
-                    run["latest_ts"] = max(run["latest_ts"], occurrence_ts)
+            if event_type in terminal_states or occurrence_ts >= run["latest_ts"]:
+                run["state"] = event_type
+                run["latest_ts"] = max(run["latest_ts"], occurrence_ts)
             return run
 
     def verify_start_lineage(self) -> tuple[bool, list[str]]:
@@ -455,6 +553,10 @@ class DurablePolicyStore:
                     errors.append(f"start {req_id} claim digest mismatch")
                 if claim.target_worker != exec_rec["worker_alias"] or g["target"] != exec_rec["worker_alias"]:
                     errors.append(f"start {req_id} target worker mismatch")
+                if claim.executor_role != g.get("executor_role", "worker"):
+                    errors.append(f"start {req_id} executor_role mismatch")
+                if claim.run_id != exec_rec.get("run_id"):
+                    errors.append(f"start {req_id} run_id mismatch")
                 if claim.approval_epoch != g["approval_epoch"]:
                     errors.append(f"start {req_id} approval_epoch mismatch")
                 if not (g["issued_at"] <= claim.claimed_at <= exec_rec["executed_at"]):
@@ -471,6 +573,7 @@ class DurablePolicyStore:
                 "last_observed_ts": self.last_observed_ts,
                 "revocation_epoch": self.revocation_epoch,
                 "approval_epoch": self.approval_epoch,
+                "publication_epoch": self.publication_epoch,
                 "global_lockdown": self.global_lockdown,
                 "publication_frozen": self.publication_frozen,
                 "revoked_principals": sorted(self.revoked_principals),
@@ -481,6 +584,9 @@ class DurablePolicyStore:
                 "executed_grants": self.executed_grants,
                 "consumed_single_use_grants": self.consumed_single_use_grants,
                 "budget_approvals": {k: v.to_dict() for k, v in self.budget_approvals.items()},
+                "budget_spend_committed": {
+                    k: dict(v) for k, v in self.budget_spend_committed.items()
+                },
                 "safety_interlocks": {k: v.to_dict() for k, v in self.safety_interlocks.items()},
                 "outstanding_orders": {
                     k: [o.to_dict() for o in v] for k, v in self.outstanding_orders.items()
@@ -514,6 +620,7 @@ class DurablePolicyStore:
             ),
             revocation_epoch=int(data["revocation_epoch"]),
             approval_epoch=int(data.get("approval_epoch", 1)),
+            publication_epoch=int(data.get("publication_epoch", 1)),
             global_lockdown=bool(data["global_lockdown"]),
             publication_frozen=bool(data["publication_frozen"]),
             revoked_principals=set(data.get("revoked_principals", [])),
@@ -529,6 +636,10 @@ class DurablePolicyStore:
             budget_approvals={
                 k: BudgetApproval.from_dict(v)
                 for k, v in data.get("budget_approvals", {}).items()
+            },
+            budget_spend_committed={
+                str(k): {str(gid): float(amt) for gid, amt in v.items()}
+                for k, v in data.get("budget_spend_committed", {}).items()
             },
             safety_interlocks={
                 k: SafetyInterlockPolicy.from_dict(v)
