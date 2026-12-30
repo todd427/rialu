@@ -99,3 +99,97 @@ def test_foreign_keys_enabled():
     with db() as conn:
         fk = conn.execute("PRAGMA foreign_keys").fetchone()[0]
     assert fk == 1
+
+
+def test_versioned_schema_migrations_recorded():
+    from v2_records.migrations import get_applied_migrations, verify_schema_integrity
+    from v2_records.schema import V1_BASELINE_VERSION, V2_MIGRATIONS
+
+    init_db()
+    with db() as conn:
+        applied = get_applied_migrations(conn)
+        versions = [r["version"] for r in applied]
+        assert V1_BASELINE_VERSION in versions
+        for mig in V2_MIGRATIONS:
+            assert mig.version in versions
+        integrity = verify_schema_integrity(conn)
+        assert integrity["ok"] is True
+        assert integrity["foreign_key_violations"] == []
+        assert integrity["missing_v1_tables"] == []
+
+
+def test_init_db_double_pass_preserves_legacy_and_v2_counts():
+    from db import init_v1_db
+
+    init_v1_db()
+    with db() as conn:
+        conn.execute(
+            "INSERT INTO projects (name, slug, status) VALUES (?, ?, ?)",
+            ("Dréacht", "dréacht", "legacy-custom-state"),
+        )
+
+    init_db()
+    with db() as conn:
+        tables = [
+            r["name"]
+            for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            ).fetchall()
+        ]
+        counts_pass1 = {
+            t: conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables
+        }
+
+    init_db()
+    with db() as conn:
+        counts_pass2 = {
+            t: conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables
+        }
+        legacy_row = conn.execute(
+            "SELECT slug, status FROM projects WHERE name = 'Dréacht'"
+        ).fetchone()
+
+    assert counts_pass1 == counts_pass2
+    assert legacy_row["slug"] == "dréacht"
+    assert legacy_row["status"] == "legacy-custom-state"
+
+
+def test_v2_rollback_on_disposable_copy(tmp_path):
+    import shutil
+    from db import _db_path, init_v1_db
+    from v2_records.migrations import get_migration_log, rollback_v2_migrations
+
+    init_v1_db()
+    with db() as conn:
+        conn.execute(
+            "INSERT INTO projects (name, slug, status) VALUES (?, ?, ?)",
+            ("Alpha", "alpha", "development"),
+        )
+    init_db()
+
+    copy_path = str(tmp_path / "rollback_copy.db")
+    shutil.copy2(_db_path(), copy_path)
+
+    res = rollback_v2_migrations(copy_path, actor="test-sim", reason="unit_test_rollback")
+    assert len(res["rolled_back"]) == 5
+    assert res["foreign_key_violations"] == []
+
+    conn = sqlite3.connect(copy_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        tables = {
+            r["name"]
+            for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        }
+        assert "projects" in tables
+        assert "v2_projects" not in tables
+        assert "project_slug_history" not in tables
+        assert conn.execute("SELECT COUNT(*) FROM projects").fetchone()[0] == 1
+        rollback_logs = [
+            e for e in get_migration_log(conn) if e["action"] == "rollback"
+        ]
+        assert len(rollback_logs) == 5
+    finally:
+        conn.close()
