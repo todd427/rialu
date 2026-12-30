@@ -56,7 +56,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_g4_accept_failed_experiment_while_project_remains_open_and_explicit_closure():
-    init_db()
+    init_db(include_v2=True)
     with db() as conn:
         prj = create_project(conn, name="Synthetic Experiment Project", lifecycle_state="development")
         run = create_run(conn, project_uid=prj["project_uid"])
@@ -153,7 +153,7 @@ def test_g4_accept_failed_experiment_while_project_remains_open_and_explicit_clo
 
 
 def test_g4_dec001_storage_seam_immutability_cas_idempotency_and_inert_authority():
-    init_db()
+    init_db(include_v2=True)
     with db() as conn:
         # Zero production funding rows seeded on init
         assert conn.execute("SELECT COUNT(*) FROM v2_decisions").fetchone()[0] == 0

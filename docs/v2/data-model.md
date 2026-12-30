@@ -94,7 +94,9 @@ erDiagram
     v2_decision_revisions ||--o{ v2_decision_impacts : "requires_reconcile"
 ```
 
-### 2.4 Versioned Additive Migrations
+### 2.4 Versioned Additive Migrations (Explicit Opt-In Only)
+
+> **Activation Boundary (`RIALU-001-R1`):** Ordinary application startup (`init_db()` / `main.lifespan` / `seed_config.py`) runs **v1 migrations only** (`include_v2=False` by default) and creates zero v2 tables, ledger tables, or slug history rows. No environment variable or implicit import/connection path activates v2. Once v2 tables exist on a store, subsequent ordinary `init_db()` startups leave v2 records untouched and do **not** auto-advance newer pending migration generations. Additive v2 migrations run **only** when explicitly requested via `init_db(include_v2=True)` or offline `v2_records.migrations.apply_v2_migrations(...)`. Explicit opt-in is strictly for disposable SQLite qualification and does **not** constitute owner approval for live/production data (`RIALU-009` + separate owner authorisation required).
 
 | Version | Description | Reversible Plan |
 | --- | --- | --- |
@@ -167,15 +169,15 @@ flowchart LR
 
 ## 4. G4 — Disposable SQLite Upgrade, Validation, Recovery & Rollback Runbook
 
-> **WARNING:** All procedures below apply strictly to **disposable SQLite test fixtures** under `RIALU_TEST=1`. **No live or production migration is authorised by `RIALU-001`.**
+> **WARNING:** All procedures below apply strictly to **disposable SQLite test fixtures** under `RIALU_TEST=1`. **No live or production migration is authorised by `RIALU-001` or `RIALU-001-R1`.** Explicit opt-in (`include_v2=True` or `apply_v2_migrations(...)`) is required to activate v2 DDL/backfill; ordinary `init_db()` startup remains v1-only. `RIALU-009` must later qualify production migration and the owner must separately authorise any live migration.
 
-### 4.1 Initialise Empty Disposable Store
+### 4.1 Initialise Empty Disposable Store (Explicit v2 Opt-In)
 
 ```bash
 RIALU_TEST=1 RIALU_DB=/tmp/rialu_empty.db python -c "
 from db import init_db, db
 from v2_records.migrations import verify_schema_integrity
-init_db()
+init_db(include_v2=True)
 with db() as conn:
     print(verify_schema_integrity(conn))
 "
@@ -189,12 +191,12 @@ RIALU_TEST=1 RIALU_DB=/tmp/rialu_upgrade_test.db python -c "
 from db import init_db, db
 from v2_records.migrations import verify_schema_integrity
 
-init_db()  # Pass 1
+init_db(include_v2=True)  # Explicit opt-in Pass 1
 with db() as conn:
     c1 = {t: conn.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0]
           for (t,) in conn.execute(\"SELECT name FROM sqlite_master WHERE type='table'\")}
 
-init_db()  # Pass 2 (must produce identical counts)
+init_db(include_v2=True)  # Explicit opt-in Pass 2 (must produce identical counts)
 with db() as conn:
     c2 = {t: conn.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0]
           for (t,) in conn.execute(\"SELECT name FROM sqlite_master WHERE type='table'\")}
@@ -225,11 +227,11 @@ with db() as conn:
 
 ### 4.4 Failure Recovery Behaviour
 
-Each versioned migration executes inside an explicit SQLite `BEGIN IMMEDIATE ... COMMIT` transaction (`isolation_level=None`). If any DDL statement or backfill hook raises an error or is interrupted mid-migration:
-1. SQLite rolls back the entire transaction atomically (including `CREATE TABLE` statements already run inside that migration).
+Each versioned migration checks and executes inside an explicit SQLite `BEGIN IMMEDIATE ... COMMIT` transaction (`isolation_level=None`, `PRAGMA busy_timeout=15000`), serializing concurrent explicit migration calls safely. If any DDL statement or backfill hook raises an error or is interrupted mid-migration:
+1. SQLite rolls back the entire transaction atomically (including `CREATE TABLE` statements already run inside that migration), leaving all 23 v1 tables intact.
 2. `schema_migrations` receives no partial row for the failed migration.
-3. Re-running `init_db()` after resolving the error cleanly retries from the last committed migration version.
-4. Any post-apply checksum drift raises `MigrationChecksumError` and records a `verify_failed` entry in `schema_migration_log`.
+3. Re-running explicit `init_db(include_v2=True)` (or `apply_v2_migrations(...)`) after resolving the error cleanly retries from the last committed migration version; ordinary `init_db()` startup stays v1-only and never auto-retries or auto-advances v2 migrations.
+4. Any post-apply checksum drift raises `MigrationChecksumError` on explicit opt-in and records a `verify_failed` entry in `schema_migration_log`.
 
 ---
 

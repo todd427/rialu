@@ -105,7 +105,7 @@ def test_versioned_schema_migrations_recorded():
     from v2_records.migrations import get_applied_migrations, verify_schema_integrity
     from v2_records.schema import V1_BASELINE_VERSION, V2_MIGRATIONS
 
-    init_db()
+    init_db(include_v2=True)
     with db() as conn:
         applied = get_applied_migrations(conn)
         versions = [r["version"] for r in applied]
@@ -128,7 +128,7 @@ def test_init_db_double_pass_preserves_legacy_and_v2_counts():
             ("Dréacht", "dréacht", "legacy-custom-state"),
         )
 
-    init_db()
+    init_db(include_v2=True)
     with db() as conn:
         tables = [
             r["name"]
@@ -140,7 +140,7 @@ def test_init_db_double_pass_preserves_legacy_and_v2_counts():
             t: conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables
         }
 
-    init_db()
+    init_db(include_v2=True)
     with db() as conn:
         counts_pass2 = {
             t: conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables
@@ -165,7 +165,7 @@ def test_v2_rollback_on_disposable_copy(tmp_path):
             "INSERT INTO projects (name, slug, status) VALUES (?, ?, ?)",
             ("Alpha", "alpha", "development"),
         )
-    init_db()
+    init_db(include_v2=True)
 
     copy_path = str(tmp_path / "rollback_copy.db")
     shutil.copy2(_db_path(), copy_path)

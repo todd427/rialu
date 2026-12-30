@@ -164,7 +164,7 @@ def _seed_representative_v1_fixture() -> dict[str, int]:
 
 
 def test_g2_empty_store_init_and_integrity():
-    init_db()
+    init_db(include_v2=True)
     with db() as conn:
         integrity = verify_schema_integrity(conn)
         assert integrity["ok"] is True
@@ -192,7 +192,7 @@ def test_g2_upgrade_v1_fixture_twice_and_rollback_on_copy(tmp_path):
         }
 
     # Upgrade pass #1
-    init_db()
+    init_db(include_v2=True)
     with db() as conn:
         all_tables = [
             r["name"]
@@ -207,7 +207,7 @@ def test_g2_upgrade_v1_fixture_twice_and_rollback_on_copy(tmp_path):
         assert integrity_1["ok"] is True
 
     # Upgrade pass #2
-    init_db()
+    init_db(include_v2=True)
     with db() as conn:
         counts_pass2 = {
             t: conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in all_tables
@@ -281,7 +281,7 @@ def test_g2_upgrade_v1_fixture_twice_and_rollback_on_copy(tmp_path):
 
 
 def test_g2_failed_interrupted_migration_rolls_back_atomically():
-    init_db()
+    init_db(include_v2=True)
     bad_mig = VersionedMigration(
         version="v2_999_simulated_failure",
         description="Simulates a mid-migration interruption after creating a table",
@@ -309,7 +309,7 @@ def test_g2_failed_interrupted_migration_rolls_back_atomically():
 
 
 def test_g2_checksum_mismatch_detected():
-    init_db()
+    init_db(include_v2=True)
     with db() as conn:
         conn.execute(
             "UPDATE schema_migrations SET checksum = 'sha256:tampered' WHERE version = ?",
@@ -324,7 +324,7 @@ def test_g2_checksum_mismatch_detected():
 
 
 def test_g2_partial_rollback_and_invalid_target_rejected(tmp_path):
-    init_db()
+    init_db(include_v2=True)
     with pytest.raises(MigrationError, match="Unknown rollback target_version"):
         rollback_v2_migrations(_db_path(), target_version="v2_nonexistent")
 
@@ -370,7 +370,7 @@ def test_g2_slugify_and_validate_slug():
 
 def test_g2_slug_collision_reuse_ambiguity_and_no_silent_reassignment():
     _seed_representative_v1_fixture()
-    init_db()
+    init_db(include_v2=True)
 
     with db() as conn:
         # 1. Explicit collision is refused naming the current holder (no silent reassignment)

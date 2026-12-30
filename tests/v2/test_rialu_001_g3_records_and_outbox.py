@@ -114,7 +114,7 @@ def _build_research_graph(conn: sqlite3.Connection) -> dict:
 
 
 def test_g3_three_simultaneous_runs_and_two_attempts_remain_distinct():
-    init_db()
+    init_db(include_v2=True)
     with db() as conn:
         g = _build_research_graph(conn)
         prj_uid = g["project"]["project_uid"]
@@ -192,7 +192,7 @@ def test_g3_three_simultaneous_runs_and_two_attempts_remain_distinct():
 
 
 def test_g3_observations_separated_from_owner_prose():
-    init_db()
+    init_db(include_v2=True)
     with db() as conn:
         g = _build_research_graph(conn)
         inv_uid = g["investigation"]["investigation_uid"]
@@ -234,7 +234,7 @@ def test_g3_observations_separated_from_owner_prose():
 
 
 def test_g3_late_events_duplicate_vs_conflicting_replay_cas_and_immutability():
-    init_db()
+    init_db(include_v2=True)
     with db() as conn:
         g = _build_research_graph(conn)
         run = create_run(conn, project_uid=g["project"]["project_uid"])
@@ -361,7 +361,7 @@ def test_g3_late_events_duplicate_vs_conflicting_replay_cas_and_immutability():
 
 
 def test_g3_interrupted_transaction_rollback_and_outbox_secret_hygiene():
-    init_db()
+    init_db(include_v2=True)
     with db() as conn:
         g = _build_research_graph(conn)
         prj_uid = g["project"]["project_uid"]
@@ -456,7 +456,7 @@ def test_g3_interrupted_transaction_rollback_and_outbox_secret_hygiene():
 def test_g3_job_proposal_transitions_and_cas():
     from v2_records import transition_job_proposal
 
-    init_db()
+    init_db(include_v2=True)
     with db() as conn:
         g = _build_research_graph(conn)
         prop = create_job_proposal(
