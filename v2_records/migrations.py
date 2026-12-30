@@ -32,8 +32,9 @@ class MigrationChecksumError(MigrationError):
 
 
 def _open_transactional_connection(db_path: str) -> sqlite3.Connection:
-    conn = sqlite3.connect(db_path, isolation_level=None)
+    conn = sqlite3.connect(db_path, timeout=15.0, isolation_level=None)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout=15000")
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
     return conn
@@ -49,9 +50,15 @@ def apply_v2_migrations(
 ) -> dict:
     """Apply all pending versioned additive v2 migrations transactionally.
 
-    Each migration runs inside its own BEGIN IMMEDIATE ... COMMIT transaction.
-    If any SQL statement or hook fails, the entire migration rolls back cleanly
-    leaving zero partial tables, triggers, or ledger rows.
+    Explicit offline/opt-in migration entry point for disposable SQLite stores;
+    never invoked implicitly by ordinary v1 startup and does NOT authorise live
+    or production migration (requires RIALU-009 qualification and separate owner
+    authorisation).
+
+    Each migration checks and applies inside its own BEGIN IMMEDIATE ... COMMIT
+    transaction so concurrent invocations serialize cleanly and any failing SQL
+    statement or hook rolls back atomically leaving zero partial tables,
+    triggers, or ledger rows.
     """
     conn = _open_transactional_connection(db_path)
     applied_now: list[str] = []
@@ -70,14 +77,14 @@ def apply_v2_migrations(
             raise
 
         for mig in migrations:
-            existing = conn.execute(
-                "SELECT version, checksum, status FROM schema_migrations WHERE version = ?",
-                (mig.version,),
-            ).fetchone()
-            if existing is not None:
-                if existing["checksum"] != mig.checksum:
-                    conn.execute("BEGIN IMMEDIATE")
-                    try:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                existing = conn.execute(
+                    "SELECT version, checksum, status FROM schema_migrations WHERE version = ?",
+                    (mig.version,),
+                ).fetchone()
+                if existing is not None:
+                    if existing["checksum"] != mig.checksum:
                         conn.execute(
                             """
                             INSERT INTO schema_migration_log
@@ -93,17 +100,14 @@ def apply_v2_migrations(
                             ),
                         )
                         conn.execute("COMMIT")
-                    except Exception:
-                        conn.execute("ROLLBACK")
-                    raise MigrationChecksumError(
-                        f"Migration {mig.version!r} checksum mismatch: "
-                        f"recorded={existing['checksum']}, expected={mig.checksum}"
-                    )
-                skipped_already_applied.append(mig.version)
-                continue
+                        raise MigrationChecksumError(
+                            f"Migration {mig.version!r} checksum mismatch: "
+                            f"recorded={existing['checksum']}, expected={mig.checksum}"
+                        )
+                    conn.execute("COMMIT")
+                    skipped_already_applied.append(mig.version)
+                    continue
 
-            conn.execute("BEGIN IMMEDIATE")
-            try:
                 for stmt in mig.up_sql:
                     conn.execute(stmt)
                 if mig.post_up_hook is not None:
@@ -141,8 +145,11 @@ def apply_v2_migrations(
                 )
                 conn.execute("COMMIT")
                 applied_now.append(mig.version)
+            except MigrationChecksumError:
+                raise
             except Exception as exc:
-                conn.execute("ROLLBACK")
+                if conn.in_transaction:
+                    conn.execute("ROLLBACK")
                 raise MigrationError(f"Migration {mig.version!r} failed and was rolled back: {exc}") from exc
 
         if run_backfill_sync:
@@ -188,19 +195,27 @@ def rollback_v2_migrations(
     conn = _open_transactional_connection(db_path)
     rolled_back: list[str] = []
     try:
-        ensure_ledger_tables(conn)
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            ensure_ledger_tables(conn)
+            conn.execute("COMMIT")
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+
         for mig in reversed(mig_list):
             if target_version is not None and mig.version == target_version:
                 break
-            existing = conn.execute(
-                "SELECT version, checksum FROM schema_migrations WHERE version = ?",
-                (mig.version,),
-            ).fetchone()
-            if existing is None:
-                continue
-
             conn.execute("BEGIN IMMEDIATE")
             try:
+                existing = conn.execute(
+                    "SELECT version, checksum FROM schema_migrations WHERE version = ?",
+                    (mig.version,),
+                ).fetchone()
+                if existing is None:
+                    conn.execute("COMMIT")
+                    continue
+
                 for stmt in mig.down_sql:
                     conn.execute(stmt)
                 conn.execute(
@@ -225,7 +240,8 @@ def rollback_v2_migrations(
                 conn.execute("COMMIT")
                 rolled_back.append(mig.version)
             except Exception as exc:
-                conn.execute("ROLLBACK")
+                if conn.in_transaction:
+                    conn.execute("ROLLBACK")
                 raise MigrationError(
                     f"Rollback of {mig.version!r} failed and was aborted: {exc}"
                 ) from exc
