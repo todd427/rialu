@@ -1,4 +1,4 @@
-"""Data models for the Rialú v2.0 (R1) offline policy reference evaluator."""
+"""Data models for the Rialú v2.0 (R2) offline policy reference evaluator."""
 
 from __future__ import annotations
 
@@ -97,11 +97,32 @@ class Device:
 
 
 @dataclass(frozen=True)
+class OwnerConfirmation:
+    """Explicit owner + enrolled-device confirmation proof required for private_verifier actions.
+
+    Binds the verified owner principal, enrolled device, trusted confirmation
+    surface, timestamp, and exact operation identity (action, request_id,
+    subject_id, target_alias) so `private_verifier` can never mint grants,
+    approve budgets, revoke credentials, or apply public quarantine without
+    independently verified owner+device proof.
+    """
+
+    owner: Principal
+    device: Device
+    confirmed_action: str
+    confirmed_request_id: str
+    confirmed_subject_id: str
+    confirmed_target_alias: str
+    confirmed_surface: str = "private_control"
+    confirmed_at: float = 0.0
+
+
+@dataclass(frozen=True)
 class ResourceLimits:
     """Bounded resource ceilings for an execution proposal or grant.
 
-    R1 default external spend is EUR 0.0. Any positive spend requires an
-    explicit, independently approved scoped BudgetApproval.
+    Default external spend is EUR 0.0. Any positive spend requires an
+    explicit, independently approved scoped BudgetApproval across all actions.
     """
 
     runtime_seconds: Any = 600
@@ -157,7 +178,7 @@ def compute_budget_digest(
 
 @dataclass(frozen=True)
 class BudgetApproval:
-    """Explicit, independently approved scoped budget for positive simulated spend."""
+    """Explicit, independently approved immutable scoped budget for positive simulated spend."""
 
     budget_approval_id: str
     project_id: str
@@ -324,6 +345,9 @@ def compute_binding_digest(
     approval_epoch: int = 1,
     recovery_scope: Optional[str] = None,
     budget_approval_id: Optional[str] = None,
+    executor_role: str = "worker",
+    publication_epoch: int = 1,
+    bound_run_id: Optional[str] = None,
 ) -> str:
     """Compute a deterministic canonical digest over all bound grant fields.
 
@@ -347,6 +371,9 @@ def compute_binding_digest(
         "approval_epoch": int(approval_epoch),
         "recovery_scope": recovery_scope,
         "budget_approval_id": budget_approval_id,
+        "executor_role": executor_role,
+        "publication_epoch": int(publication_epoch),
+        "bound_run_id": bound_run_id,
     }
     encoded = json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return "sha256:" + hashlib.sha256(encoded).hexdigest()
@@ -373,6 +400,7 @@ class Proposal:
     allowed_resources: tuple[str, ...]
     state: str = "held"
     untrusted_metadata: dict[str, Any] = field(default_factory=dict)
+    executor_role: str = "worker"
 
 
 @dataclass(frozen=True)
@@ -400,6 +428,9 @@ class Grant:
     approval_epoch: int = 1
     recovery_scope: Optional[str] = None
     budget_approval_id: Optional[str] = None
+    executor_role: str = "worker"
+    publication_epoch: int = 1
+    bound_run_id: Optional[str] = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -424,6 +455,9 @@ class Grant:
             "approval_epoch": self.approval_epoch,
             "recovery_scope": self.recovery_scope,
             "budget_approval_id": self.budget_approval_id,
+            "executor_role": self.executor_role,
+            "publication_epoch": self.publication_epoch,
+            "bound_run_id": self.bound_run_id,
         }
 
     @classmethod
@@ -450,6 +484,9 @@ class Grant:
             approval_epoch=int(data.get("approval_epoch", 1)),
             recovery_scope=data.get("recovery_scope"),
             budget_approval_id=data.get("budget_approval_id"),
+            executor_role=str(data.get("executor_role", "worker")),
+            publication_epoch=int(data.get("publication_epoch", 1)),
+            bound_run_id=data.get("bound_run_id"),
         )
 
 
@@ -469,11 +506,13 @@ class ClaimRecord:
     attempt_id: str
     claimed_at: float
     expires_at: float
-    state: str = "claimed"  # "claimed" | "started" | "invalidated"
+    state: str = "claimed"  # "claimed" | "started" | "invalidated" | "expired"
     reserved_resources: dict[str, int] = field(default_factory=dict)
     started_at: Optional[float] = None
     run_id: Optional[str] = None
     invalidated_reason: Optional[str] = None
+    executor_role: str = "worker"
+    launch_uncertain: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -494,6 +533,8 @@ class ClaimRecord:
             "started_at": self.started_at,
             "run_id": self.run_id,
             "invalidated_reason": self.invalidated_reason,
+            "executor_role": self.executor_role,
+            "launch_uncertain": self.launch_uncertain,
         }
 
     @classmethod
@@ -516,6 +557,8 @@ class ClaimRecord:
             started_at=float(data["started_at"]) if data.get("started_at") is not None else None,
             run_id=data.get("run_id"),
             invalidated_reason=data.get("invalidated_reason"),
+            executor_role=str(data.get("executor_role", "worker")),
+            launch_uncertain=bool(data.get("launch_uncertain", False)),
         )
 
 
@@ -581,6 +624,7 @@ class ActionRequest:
     payload: dict[str, Any] = field(default_factory=dict)
     attempt_id: Optional[str] = None
     budget_approval: Optional[BudgetApproval] = None
+    owner_confirmation: Optional[OwnerConfirmation] = None
 
 
 @dataclass(frozen=True)
