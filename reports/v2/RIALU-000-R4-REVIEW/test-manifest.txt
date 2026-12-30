@@ -1,0 +1,40 @@
+# RIALU-000-R4-REVIEW — Independent Review Test Manifest (17 New Tests; 587 Total Raw Unfiltered Repo Suite)
+#
+# Target implementation: 0011885f133f88ad328e459ddd9ed1546adce276
+# Tree hash:             e00bf5acda82529e1c82fc70e0d00049cd0ba19e
+# Policy contract:       2.4.0 (RIALU-000-R4)
+# Environment:           CUDA_VISIBLE_DEVICES="" TZ=UTC RIALU_TEST=1
+#
+# Section 1: Auto-collected GREEN independent verification tests (8/8 PASSED, 400 non-vacuous alternated race rounds)
+# Command: CUDA_VISIBLE_DEVICES="" TZ=UTC RIALU_TEST=1 python -m pytest tests/r4_review/test_r4_independent_verification.py -v
+tests/r4_review/test_r4_independent_verification.py::test_r4_indep_authenticated_completion_all_states_scope_and_restrictive_lineage
+tests/r4_review/test_r4_independent_verification.py::test_r4_indep_degraded_uncertain_claim_restart_and_proof_replay
+tests/r4_review/test_r4_independent_verification.py::test_r4_indep_malformed_confirmations_attribution_emergency_and_schema_parity
+tests/r4_review/test_r4_independent_verification.py::test_r4_indep_budget_publication_freeze_and_cross_role_recheck
+tests/r4_review/test_r4_independent_verification.py::test_r4_indep_race_100_complete_run_vs_direct_emergency_stop_alternated
+tests/r4_review/test_r4_independent_verification.py::test_r4_indep_race_100_complete_run_vs_safety_interlock_alternated
+tests/r4_review/test_r4_independent_verification.py::test_r4_indep_race_100_coding_agent_complete_run_vs_revoke_principal_alternated
+tests/r4_review/test_r4_independent_verification.py::test_r4_indep_race_100_degraded_uncertain_release_with_proof_vs_reconcile_persistence_alternated
+#
+# Section 2: Explicitly-invoked FROZEN RED defect probes (9/9 FAILED RED on 0011885f)
+# Command: CUDA_VISIBLE_DEVICES="" TZ=UTC RIALU_TEST=1 python -m pytest tests/r4_review/red_findings_r4_review.py -v
+tests/r4_review/red_findings_r4_review.py::test_rev_r4_01a_complete_run_must_reject_peer_coding_agent_on_same_worker
+tests/r4_review/red_findings_r4_review.py::test_rev_r4_01b_peer_coding_agent_must_not_complete_revoked_agent_run_and_lineage_must_match_started_actor
+tests/r4_review/red_findings_r4_review.py::test_rev_r4_02a_direct_emergency_stop_under_clock_rollback_must_preserve_monotonic_start_lineage
+tests/r4_review/red_findings_r4_review.py::test_rev_r4_02b_worker_reconnect_order_reconciliation_under_clock_rollback_must_preserve_start_lineage
+tests/r4_review/red_findings_r4_review.py::test_rev_r4_03a_verify_start_lineage_must_reject_start_receipt_substituted_as_completion_receipt
+tests/r4_review/red_findings_r4_review.py::test_rev_r4_03b_verify_start_lineage_must_reject_pending_deny_receipt_as_completion_receipt
+tests/r4_review/red_findings_r4_review.py::test_rev_r4_03c_verify_start_lineage_must_reject_missing_terminal_ts_on_terminal_run
+tests/r4_review/red_findings_r4_review.py::test_rev_r4_04_validate_policy_data_must_enforce_schema_const_security_ceilings
+tests/r4_review/red_findings_r4_review.py::test_rev_r4_05_public_methods_must_fail_closed_with_audit_on_malformed_principal_projects_budget_and_targets
+#
+# Section 3: Reproduced existing suites on pinned R4 (0011885f) and review branch
+# - Raw unfiltered pre-review (merged 742540e6): pytest tests/ -q -> 579 passed, 0 failed, 0 skipped, 0 errors (12 warnings)
+# - Raw unfiltered review branch (with tests/r4_review/test_*.py): pytest tests/ -q -> 587 passed, 0 failed, 0 skipped, 0 errors (12 warnings)
+# - v2 policy suite: pytest tests/v2/ -q -> 135 passed (96 retained R1/R2 + 27 restored migrated + 6 R3 canonical/lineage + 6 R3 alternated races / 600 rounds)
+# - R4 author regression suite: pytest tests/r4_regression/ -v -> 14 passed (10 remediation + 4 alternated races / 400 rounds)
+# - Untouched frozen R3 reds: pytest tests/r3_review/red_findings_r3_review.py -v -> 9 passed (reproduced 9 failed on detached be4359a4)
+# - Untouched R3 compat suite: pytest tests/r3_review/compat_r2_historical_r3.py -v -> 8 passed
+# - Untouched R3 independent controls: pytest tests/r3_review/test_r3_independent_verification.py -v -> 10 passed (600 alternated race rounds)
+# - Reconciled active historical R2 positives: pytest tests/r2_review/test_r2_independent_verification.py -v -> 7 passed (reproduced 5 passed / 2 failed on detached be4359a4; 7 passed on detached f86d93ef)
+# - Untouched frozen R2 reds (explicit): pytest tests/r2_review/red_findings_r2_review.py -v -> 15 passed, 5 failed (5 obsolete R2 setup fixtures; reproduced 20 failed on detached f86d93ef)

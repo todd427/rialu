@@ -172,8 +172,8 @@ def test_policy_contract_matches_json_schema_and_completeness():
 
     jsonschema.Draft202012Validator(schema).validate(policy)
 
-    assert policy["schema_version"] == "2.1.0"
-    assert policy["policy_revision"] == "RIALU-000-R1"
+    assert policy["schema_version"] == "2.4.0"
+    assert policy["policy_revision"] == "RIALU-000-R4"
     assert policy["default_decision"] == "deny"
     assert policy["deny_unspecified_actions"] is True
     assert policy["deny_cross_project"] is True
@@ -223,6 +223,7 @@ def test_allowed_scoped_read_and_held_proposal_and_approved_dispatch_and_replay_
         proposal=proposal,
         request_id="grant-001",
         ttl_seconds=600,
+        bound_run_id="run-001",
     )
     assert auth_res.allowed is True
     assert grant is not None
@@ -696,6 +697,35 @@ def test_publication_controls_and_independent_freeze_check():
     )
     assert unfreeze_res.allowed and ev.store.publication_frozen is False
 
+    # R2 (SEC-R1-05): Pre-freeze publish grant MUST remain invalidated after freeze -> unfreeze
+    pre_freeze_after_unfreeze = ev.evaluate(
+        ActionRequest(
+            request_id="pub-stale-after-unfreeze",
+            principal=p["publisher"],
+            action="publish",
+            surface="publisher_isolated",
+            project_id="proj-alpha",
+            subject_id="extract-001",
+            target_alias="publisher-isolated",
+            grant=pub_grant,
+            payload={"extract_digest": extract_digest},
+        )
+    )
+    assert not pre_freeze_after_unfreeze.allowed
+    assert pre_freeze_after_unfreeze.reason_code == "GRANT_INVALIDATED"
+
+    # Fresh post-unfreeze extract approval required for publication
+    _, pub_grant_fresh = ev.authorise_proposal(
+        owner=p["owner"],
+        device=d["workstation"],
+        surface="private_control",
+        proposal=pub_proposal,
+        request_id="grant-pub-2",
+        grant_action="publish",
+        immutable_extract_digest=extract_digest,
+    )
+    assert pub_grant_fresh is not None
+
     # Wrong extract digest still denied
     wrong_extract = ev.evaluate(
         ActionRequest(
@@ -706,7 +736,7 @@ def test_publication_controls_and_independent_freeze_check():
             project_id="proj-alpha",
             subject_id="extract-001",
             target_alias="publisher-isolated",
-            grant=pub_grant,
+            grant=pub_grant_fresh,
             payload={"extract_digest": "sha256:tampered-extract"},
         )
     )
@@ -722,7 +752,7 @@ def test_publication_controls_and_independent_freeze_check():
             project_id="proj-alpha",
             subject_id="extract-001",
             target_alias="publisher-isolated",
-            grant=pub_grant,
+            grant=pub_grant_fresh,
             payload={"extract_digest": extract_digest},
         )
     )
@@ -825,10 +855,12 @@ def test_every_matrix_role_exercised_allowed_and_denied():
     assert ev.evaluate(ActionRequest("r-asst-1", p["assistant"], "export", "hosted_public", "proj-alpha", "s", "t")).allowed
     assert not ev.evaluate(ActionRequest("r-asst-2", p["assistant"], "execute", "private_control", "proj-alpha", "s", "worker-alpha")).allowed
 
-    # 3. coding_agent: propose allowed, authorise denied, bounded execute requires Timire claim
+    # 3. coding_agent: propose allowed, authorise denied, bounded execute requires coding_agent-bound grant + Timire claim
     assert ev.evaluate(ActionRequest("r-cod-1", p["coder"], "propose", "private_control", "proj-alpha", "s", "worker-alpha")).allowed
     assert not ev.evaluate(ActionRequest("r-cod-2", p["coder"], "authorise", "private_control", "proj-alpha", "s", "worker-alpha")).allowed
-    cod_prop = _sample_proposal(proposal_id="prop-coder", subject_id="coder-task-1")
+    cod_prop = _sample_proposal(
+        proposal_id="prop-coder", subject_id="coder-task-1", executor_role="coding_agent"
+    )
     _, cod_grant = ev.authorise_proposal(
         owner=p["owner"], device=d["workstation"], surface="private_control", proposal=cod_prop, request_id="grant-cod-1"
     )
@@ -838,8 +870,12 @@ def test_every_matrix_role_exercised_allowed_and_denied():
         ActionRequest("r-cod-3-noclaim", p["coder"], "execute", "private_control", "proj-alpha", "coder-task-1", "worker-alpha", grant=cod_grant, proposal=cod_prop)
     )
     assert not no_claim_cod.allowed and no_claim_cod.reason_code == "MISSING_TIMIRE_CLAIM"
-    # Corrected R1 positive path: Timire claim then bounded execute
+    # Corrected R1/R2 positive path: Timire claim then bounded coding_agent execute (worker role denied on coding_agent grant)
     assert ev.consume_grant(scheduler=p["scheduler_a"], grant=cod_grant, proposal=cod_prop).allowed
+    wrong_role_exec = ev.evaluate(
+        ActionRequest("r-cod-3-wrongrole", p["worker_alpha"], "execute", "private_control", "proj-alpha", "coder-task-1", "worker-alpha", grant=cod_grant, proposal=cod_prop)
+    )
+    assert not wrong_role_exec.allowed and wrong_role_exec.reason_code == "GRANT_EXECUTOR_ROLE_MISMATCH"
     assert ev.evaluate(
         ActionRequest("r-cod-3", p["coder"], "execute", "private_control", "proj-alpha", "coder-task-1", "worker-alpha", grant=cod_grant, proposal=cod_prop)
     ).allowed

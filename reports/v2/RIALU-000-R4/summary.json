@@ -1,0 +1,172 @@
+{
+  "brief": "RIALU-000-R4",
+  "title": "Bounded offline authority remediation and complete regression reconciliation",
+  "date_utc": "2026-12-30",
+  "author_session": {
+    "host": "Iris",
+    "session_type": "fresh_implementation_distinct_from_independent_review",
+    "platform": "linux_x86_64",
+    "cpus": 24,
+    "compute_mode": "cpu_only",
+    "cuda_visible_devices": "",
+    "tz": "UTC",
+    "rialu_test": "1",
+    "worktree": "/home/Projects/rialu-wt-000-r4",
+    "branch": "dev/v2.0-rialu-000-r4",
+    "clean_siblings_verified": true,
+    "disk_avail": "1.4T",
+    "ram_avail": "99Gi"
+  },
+  "verdict_scope": "offline_model_only",
+  "author_engineering_status": "PASS_AUTHOR_ENGINEERING",
+  "independent_review_status": "PENDING",
+  "owner_acceptance_status": "PENDING",
+  "self_certification": false,
+  "live_security_clearance": false,
+  "downstream_releases_held": [
+    "TIMIRE-SEC-001 G1",
+    "GATE-008-PARITY-0",
+    "RIALU-SEC-001",
+    "RIALU-008",
+    "all_privileged_controls",
+    "production_migration_deployment",
+    "commercial_release"
+  ],
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS",
+    "G4": "PASS"
+  },
+  "git_references": {
+    "wave7_registration_branch": "origin/dev/v2.0-wave7-spec",
+    "wave7_registration_sha": "f9ae3b0e5886b5cd0ce932c71935fa30af8c76cc",
+    "merged_r3_review_tip_sha": "be4359a4b792cb8350877a5acd97452d7c7a894d",
+    "r3_report_tip_sha": "7ba809a964848c3a7efed189ff620bdffa896921",
+    "r3_tested_implementation_sha": "49bcb789bd7aebc01d9d223e2d8db92dda408eaa",
+    "r3_tested_implementation_tree": "b6732ac46176db3ab556379802668eb85d623ddc",
+    "r2_independent_review_sha": "f86d93ef727f4779fda0b37eb362bd29c6d4491b",
+    "r4_merge_r3_review_sha": "2c41d42c1f5548be755732c56602984826859e0c",
+    "r4_tested_implementation_sha": "0011885f133f88ad328e459ddd9ed1546adce276",
+    "r4_tested_implementation_tree": "e00bf5acda82529e1c82fc70e0d00049cd0ba19e",
+    "post_test_source_drift_detected": false,
+    "w5_non_privileged_or_002_005_merged": false
+  },
+  "policy_contract": {
+    "policy_id": "rialu-v2-authority-policy",
+    "schema_version": "2.4.0",
+    "policy_revision": "RIALU-000-R4",
+    "supersedes_schema_version": "2.3.0",
+    "backward_compatible_with_v2_0": false,
+    "backward_compatible_with_v2_1": false,
+    "backward_compatible_with_v2_2": false,
+    "backward_compatible_with_v2_3": false,
+    "draft_2020_12_schema_valid": true,
+    "stdlib_only_import_valid": true,
+    "custom_crypto_used": false,
+    "strict_recursive_nested_key_validation": true
+  },
+  "verification": {
+    "g0_baseline_reproduction_on_2c41d42c": {
+      "raw_unfiltered_passed": 563,
+      "raw_unfiltered_failed": 2,
+      "filtered_comparison_passed": 558,
+      "frozen_r3_reds_failed": 9,
+      "r3_compat_passed": 8,
+      "r3_independent_passed": 10,
+      "v2_policy_passed": 135,
+      "detached_r2_f86d93ef_reds_failed": 20,
+      "detached_r2_f86d93ef_indep_passed": 7
+    },
+    "g4_tested_implementation_0011885f": {
+      "raw_unfiltered_full_suite": {
+        "command": "CUDA_VISIBLE_DEVICES=\"\" TZ=UTC RIALU_TEST=1 pytest tests/ -q",
+        "collected": 579,
+        "passed": 579,
+        "failed": 0,
+        "skipped": 0,
+        "errors": 0,
+        "warnings": 12,
+        "exit_code": 0,
+        "clean_unfiltered_suite": true
+      },
+      "v2_policy_suite": {
+        "path": "tests/v2/",
+        "collected": 135,
+        "passed": 135,
+        "failed": 0,
+        "retained_r1_tests": 64,
+        "retained_r2_tests": 32,
+        "migrated_r2_review_tests_restored": 27,
+        "r3_canonical_lineage_tests": 6,
+        "r3_alternated_race_tests": 6,
+        "r3_author_race_rounds": 600,
+        "r2_migrated_race_rounds": 400
+      },
+      "reconciled_r2_independent_suite": {
+        "path": "tests/r2_review/test_r2_independent_verification.py",
+        "collected": 7,
+        "passed": 7,
+        "failed": 0,
+        "race_rounds": 400
+      },
+      "untouched_r3_independent_suite": {
+        "path": "tests/r3_review/test_r3_independent_verification.py",
+        "byte_for_byte_preserved": true,
+        "collected": 10,
+        "passed": 10,
+        "failed": 0,
+        "alternated_race_rounds": 600
+      },
+      "new_r4_regression_suite": {
+        "path": "tests/r4_regression/",
+        "collected": 14,
+        "passed": 14,
+        "failed": 0,
+        "remediation_tests": 10,
+        "alternated_race_tests": 4,
+        "alternated_race_rounds": 400
+      },
+      "explicit_frozen_r3_red_probes": {
+        "path": "tests/r3_review/red_findings_r3_review.py",
+        "byte_for_byte_preserved": true,
+        "collected": 9,
+        "passed": 9,
+        "failed": 0
+      },
+      "explicit_r3_compat_suite": {
+        "path": "tests/r3_review/compat_r2_historical_r3.py",
+        "byte_for_byte_preserved": true,
+        "collected": 8,
+        "passed": 8,
+        "failed": 0
+      },
+      "explicit_frozen_r2_red_suite_raw": {
+        "path": "tests/r2_review/red_findings_r2_review.py",
+        "byte_for_byte_preserved": true,
+        "collected": 20,
+        "passed": 15,
+        "failed": 5,
+        "all_5_failures_obsolete_r2_setup_semantically_closed": true
+      },
+      "policy_statement_coverage": {
+        "scope": "tests/v2/ + tests/r2_review/test_*.py + tests/r3_review/test_*.py + tests/r4_regression/ (166 passed)",
+        "total_stmts": 2845,
+        "total_miss": 395,
+        "total_pct": 86,
+        "init_pct": 100,
+        "models_pct": 97,
+        "store_pct": 86,
+        "evaluator_pct": 84
+      }
+    }
+  },
+  "findings_remediated": {
+    "REV-R3-01": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R3-02": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R3-03": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R3-04": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R3-05": "CLOSED_IN_OFFLINE_MODEL"
+  }
+}
