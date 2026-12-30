@@ -368,21 +368,47 @@ def _sync_project_legacy_aliases(
     """
     registered = 0
 
-    # 1. Validate or register legacy_project_id alias
+    # 1. Validate or register legacy_project_id alias (forward by alias_value and reverse by project_uid)
+    legacy_id_str = str(legacy_id)
     pid_rows = _load_and_validate_alias_rows(
         conn,
         entity_type="project",
         alias_kind="legacy_project_id",
-        alias_value=str(legacy_id),
+        alias_value=legacy_id_str,
     )
-    if not had_prior_v2_project and pid_rows:
+    uid_pid_rows = conn.execute(
+        """
+        SELECT alias_value, valid_from_utc, valid_to_utc
+        FROM v2_entity_aliases
+        WHERE entity_type = 'project' AND alias_kind = 'legacy_project_id' AND entity_id = ?
+        ORDER BY alias_value ASC, valid_from_utc ASC
+        """,
+        (project_uid,),
+    ).fetchall()
+    if not had_prior_v2_project and (pid_rows or uid_pid_rows):
+        orphan_values = sorted(
+            {legacy_id_str for _ in pid_rows} | {str(r["alias_value"]) for r in uid_pid_rows}
+        )
         raise AliasHistoryCorruptionError(
             entity_type="project",
             alias_kind="legacy_project_id",
-            alias_value=str(legacy_id),
+            alias_value=legacy_id_str,
             detail=(
-                f"legacy_project_id alias already exists for project {legacy_id} "
-                f"even though v2_projects row was absent"
+                f"legacy_project_id alias(es) {orphan_values!r} already exist for project "
+                f"{legacy_id} ({project_uid!r}) even though v2_projects row was absent"
+            ),
+        )
+    conflicting_uid_values = sorted(
+        {str(r["alias_value"]) for r in uid_pid_rows if r["alias_value"] != legacy_id_str}
+    )
+    if conflicting_uid_values:
+        raise AliasHistoryCorruptionError(
+            entity_type="project",
+            alias_kind="legacy_project_id",
+            alias_value=legacy_id_str,
+            detail=(
+                f"project {legacy_id} ({project_uid!r}) has conflicting legacy_project_id "
+                f"alias value(s) {conflicting_uid_values!r}"
             ),
         )
     if not pid_rows:
@@ -391,7 +417,7 @@ def _sync_project_legacy_aliases(
             entity_type="project",
             entity_id=project_uid,
             alias_kind="legacy_project_id",
-            alias_value=str(legacy_id),
+            alias_value=legacy_id_str,
             valid_from_utc=created_utc,
         )
         registered += 1
@@ -401,7 +427,7 @@ def _sync_project_legacy_aliases(
             raise AliasConflictError(
                 entity_type="project",
                 alias_kind="legacy_project_id",
-                alias_value=str(legacy_id),
+                alias_value=legacy_id_str,
                 conflicting_entity_ids=wrong_owners,
                 detail=(
                     f"legacy_project_id {legacy_id} points to {wrong_owners!r}, "
@@ -412,7 +438,7 @@ def _sync_project_legacy_aliases(
             raise AliasHistoryCorruptionError(
                 entity_type="project",
                 alias_kind="legacy_project_id",
-                alias_value=str(legacy_id),
+                alias_value=legacy_id_str,
                 detail=(
                     f"legacy_project_id {legacy_id} for {project_uid!r} must have exactly one "
                     f"active open alias row, found {len(pid_rows)}"
