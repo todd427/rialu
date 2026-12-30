@@ -1,0 +1,252 @@
+{
+  "brief": "RIALU-000-R3-REVIEW",
+  "title": "Independent offline authority security qualification of RIALU-000-R3 (contract 2.3.0)",
+  "date_utc": "2026-12-30",
+  "reviewer": {
+    "role": "Iris (Independent non-author security reviewer)",
+    "session_type": "fresh_independent_non_author",
+    "prior_r1_r2_or_r3_authorship": false,
+    "self_certification": false,
+    "host": "Iris",
+    "platform": "linux_x86_64",
+    "compute_mode": "cpu_only",
+    "cuda_visible_devices": ""
+  },
+  "verdict_scope": "offline_model_only",
+  "independent_review_verdict": "REVISION_REQUIRED",
+  "owner_acceptance_recommendation": "WITHHOLD_UNCONDITIONAL_ACCEPTANCE_PENDING_BOUNDED_REVISION_AND_TEST_RECONCILIATION",
+  "recommended_successor": "RIALU-000-R4 (bounded source fixes for REV-R3-01..05 + historical R2 fixture test reconciliation)",
+  "live_security_clearance": false,
+  "downstream_releases_held": [
+    "TIMIRE-SEC-001 G1",
+    "GATE-008-PARITY-0",
+    "RIALU-SEC-001",
+    "RIALU-008",
+    "all_privileged_controls",
+    "production_migration_deployment",
+    "commercial_release"
+  ],
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS"
+  },
+  "git_references": {
+    "wave6_registration_branch": "origin/dev/v2.0-wave6-spec",
+    "wave6_registration_sha": "56baa8e5a34fee028e38848f97ce53c6d833bf19",
+    "wave6_registration_tree": "8d2da79b85fa9773e3f09691abf45d05a8226ee9",
+    "r3_report_tip_sha": "7ba809a964848c3a7efed189ff620bdffa896921",
+    "r3_report_tip_tree": "a405e5d0b5e251b3801a4490a307c58e87a7406c",
+    "r3_tested_implementation_sha": "49bcb789bd7aebc01d9d223e2d8db92dda408eaa",
+    "r3_tested_implementation_tree": "b6732ac46176db3ab556379802668eb85d623ddc",
+    "post_test_source_drift_detected": false,
+    "r2_tested_implementation_sha": "9ed6f4172a7d37390c89fc2e52d522d1b5773c7e",
+    "r2_independent_review_sha": "f86d93ef727f4779fda0b37eb362bd29c6d4491b",
+    "execution_branch": "dev/v2.0-rialu-000-r3-review",
+    "merge_r3_tip_sha": "7d1b19e4cc62741b6bab7b78c807327ec311fdbb"
+  },
+  "tool_versions": {
+    "git": "2.43.0",
+    "python": "3.12.3",
+    "pytest": "9.2.0",
+    "pytest_asyncio": "1.5.0",
+    "pytest_cov": "7.1.0",
+    "fastapi": "0.170.7",
+    "httpx": "0.29.0",
+    "foxxe_mcp": "0.6.2",
+    "jsonschema": "4.26.0"
+  },
+  "g1_reproduction": {
+    "detached_r3_tested_sha": "49bcb789bd7aebc01d9d223e2d8db92dda408eaa",
+    "stdlib_only_import_valid": true,
+    "schema_2_3_0_draft_2020_12_valid": true,
+    "raw_unfiltered_full_suite_on_r3_tested": {
+      "collected": 555,
+      "passed": 553,
+      "failed": 2,
+      "skipped": 0,
+      "errors": 0,
+      "warnings": 12,
+      "exit_code": 1,
+      "clean_full_suite": false
+    },
+    "filtered_comparison_excl_frozen_r2_fixture_on_r3_tested": {
+      "collected": 548,
+      "passed": 548,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "warnings": 12,
+      "exit_code": 0,
+      "comparison_only_not_unfiltered": true
+    },
+    "v2_policy_suite_on_r3_tested": {
+      "collected": 135,
+      "passed": 135,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0
+    },
+    "migrated_27_regression_suite_on_r3_tested": {
+      "collected": 27,
+      "passed": 27,
+      "failed": 0,
+      "truncation_gaps_found_in_indep_02_to_06": true
+    },
+    "r3_barrier_race_suite_on_r3_tested": {
+      "collected": 6,
+      "passed": 6,
+      "failed": 0,
+      "rounds": 600
+    },
+    "frozen_r2_red_suite_on_r3_tested": {
+      "collected": 20,
+      "passed": 15,
+      "failed": 5,
+      "all_5_failures_confirmed_obsolete_r2_setup_fixtures": true
+    },
+    "original_r2_independent_suite_on_r3_tested": {
+      "collected": 7,
+      "passed": 5,
+      "failed": 2,
+      "both_failures_confirmed_obsolete_r2_setup_fixtures": true,
+      "vacuous_pass_confirmed_on_execute_vs_mark_uncertain": true
+    },
+    "detached_r2_historical_sha": "f86d93ef727f4779fda0b37eb362bd29c6d4491b",
+    "r2_original_red_suite": {
+      "collected": 20,
+      "passed": 0,
+      "failed": 20
+    },
+    "r2_original_independent_positives": {
+      "collected": 7,
+      "passed": 7,
+      "failed": 0
+    },
+    "retained_96_r1_r2_tests_unintended_weakening_detected": false
+  },
+  "g2_independent_tests": {
+    "auto_collected_green_suite": {
+      "path": "tests/r3_review/test_r3_independent_verification.py",
+      "collected": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "non_vacuous_barrier_race_rounds": 600,
+      "observed_race_win_counters": {
+        "execute_vs_mark_uncertain": {"exec_wins": 50, "uncertain_wins": 50},
+        "proof_id_conflict": {"thread_a_wins": 50, "thread_b_wins": 50},
+        "reconnect_vs_direct_resume": {"resume_allowed": 50, "resume_denied_pre_reconnect": 50},
+        "competing_budget_spend": {"proposal_a_wins": 50, "proposal_b_wins": 50},
+        "publisher_export_vs_freeze": {"export_won_pre_freeze": 50, "freeze_blocked_export": 50},
+        "consume_vs_revoke_device": {"consume_first_then_invalidated": 50, "revoke_blocked_consume": 50}
+      }
+    },
+    "explicit_r2_compat_rerun_suite": {
+      "path": "tests/r3_review/compat_r2_historical_r3.py",
+      "auto_collected": false,
+      "collected": 8,
+      "passed": 8,
+      "failed": 0,
+      "original_assertion_parity_pct": 100
+    },
+    "explicit_frozen_red_defect_probes": {
+      "path": "tests/r3_review/red_findings_r3_review.py",
+      "auto_collected": false,
+      "invocation": "CUDA_VISIBLE_DEVICES=\"\" TZ=UTC RIALU_TEST=1 python -m pytest tests/r3_review/red_findings_r3_review.py -v",
+      "collected": 9,
+      "passed": 0,
+      "failed": 9,
+      "skipped": 0,
+      "errors": 0
+    },
+    "policy_statement_coverage": {
+      "scope": "tests/v2/ + tests/r3_review/test_r3_independent_verification.py (145 passed)",
+      "total_stmts": 2617,
+      "total_miss": 360,
+      "total_pct": 86,
+      "init_pct": 100,
+      "models_pct": 97,
+      "store_pct": 90,
+      "evaluator_pct": 83
+    },
+    "review_branch_raw_unfiltered_suite": {
+      "collected": 565,
+      "passed": 563,
+      "failed": 2,
+      "skipped": 0,
+      "errors": 0,
+      "warnings": 12,
+      "exit_code": 1
+    },
+    "review_branch_applicable_suite_excl_frozen_r2_fixture": {
+      "collected": 558,
+      "passed": 558,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "warnings": 12,
+      "exit_code": 0
+    }
+  },
+  "new_findings_summary": {
+    "total": 5,
+    "critical": 0,
+    "high": 1,
+    "medium": 2,
+    "low": 2,
+    "blocking_unconditional_acceptance": true,
+    "findings": {
+      "REV-R3-01": {
+        "severity": "High",
+        "related_sec_r1": ["SEC-R1-06", "SEC-R1-14", "SEC-R1-15"],
+        "related_rev_r2": ["REV-R2-07b"],
+        "locations": ["tools/v2_policy/evaluator.py:3192-3267", "tools/v2_policy/store.py:678-686"],
+        "summary": "Public complete_run() leaves worker_principal and attempt_id optional (allowing unauthenticated/post-revocation completion and GPU release), omits executor_role equality check even when authenticated (coding_agent can terminate worker-owned run and vice versa), accepts host clock rollback undetected by verify_start_lineage(), and emits zero audit receipt.",
+        "red_probes": 5,
+        "disposition": "FIX_BEFORE_ACCEPTANCE"
+      },
+      "REV-R3-02": {
+        "severity": "Medium",
+        "related_sec_r1": ["SEC-R1-18"],
+        "locations": [
+          "tests/r2_review/test_r2_independent_verification.py:63,405",
+          "tests/v2/test_rialu_000_r3_r2_review_regression.py:679-895"
+        ],
+        "summary": "Raw unfiltered pytest tests/ remains red (553/555 on 49bcb789; 563/565 on review branch) due to preserved R2 fixtures; author migrated test_r3_reg_indep_02..06 truncated 23 malformed-numeric cases, post-restart exact-budget boundary, branch assertions, and alternated race ordering (0/100 exec wins in indep_05).",
+        "red_probes": 0,
+        "disposition": "RECONCILE_TESTS_AND_RESTORE_ASSERTIONS"
+      },
+      "REV-R3-03": {
+        "severity": "Medium",
+        "related_sec_r1": ["SEC-R1-07", "SEC-R1-09"],
+        "locations": ["tools/v2_policy/evaluator.py:3095-3186"],
+        "summary": "reconcile_uncertain_claim(confirmed_not_started=True) bypasses store.reconciliation_required check and releases uncertain launch capacity during degraded persistence.",
+        "red_probes": 1,
+        "disposition": "FIX_BEFORE_ACCEPTANCE"
+      },
+      "REV-R3-04": {
+        "severity": "Low",
+        "related_sec_r1": ["SEC-R1-01", "SEC-R1-03"],
+        "locations": ["tools/v2_policy/evaluator.py:4468-4470"],
+        "summary": "approve_safety_interlock() crashes with unhandled AttributeError on malformed OwnerConfirmation(owner=None) instead of returning fail-closed DecisionResult + audit receipt.",
+        "red_probes": 1,
+        "disposition": "FIX_IN_REVISION"
+      },
+      "REV-R3-05": {
+        "severity": "Low",
+        "related_sec_r1": ["SEC-R1-03", "SEC-R1-16"],
+        "locations": [
+          "tools/v2_policy/evaluator.py:46,210-560,617,1100-1140,1255-1260,3313,3779",
+          "tools/v2_policy/models.py:78,1356"
+        ],
+        "summary": "Direct owner+device with attached OwnerConfirmation from another device succeeds with split approved_device_id vs confirmed_by_device_id attribution; validate_policy_data() permits unexpected extra keys inside nested sections; canonical_direct_emergency_operation is unused dead code and PolicyEvaluator docstring still references (R2).",
+        "red_probes": 2,
+        "disposition": "HARDEN_IN_REVISION"
+      }
+    }
+  },
+  "corrective_authority_source_edits_made": false
+}

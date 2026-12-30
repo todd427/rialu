@@ -304,6 +304,7 @@ def test_g2_interrupted_persistence_blocks_start_preserves_emergency_and_require
         surface="private_control",
         proposal=proposal,
         request_id="grant-g2-persist",
+        bound_run_id="run-g2-ok",
     )
     assert auth_ok.allowed and grant is not None
     assert ev.consume_grant(scheduler=p["scheduler_a"], grant=grant, proposal=proposal).allowed
@@ -315,7 +316,7 @@ def test_g2_interrupted_persistence_blocks_start_preserves_emergency_and_require
         worker_alias="worker-alpha",
         grant=grant,
         proposal=proposal,
-        run_id="run-g2-blocked",
+        run_id="run-g2-ok",
     )
     assert failed_start.allowed is False
     assert failed_start.reason_code == "PERSISTENCE_WRITE_FAILED"
