@@ -1,0 +1,3 @@
+# Wave 7 execution — 2026-12-30
+
+Owner-approved scope: owner-disposition-wave6-2026-12-30.md. Exact registration commit supplied by owner, not moving refs. Poppy dev/v2.0-rialu-002 and Tulip dev/v2.0-rialu-005 independently merge W5 tip 8a93f5e0dce6c6b426371d5b3f1e981f4ef6fb4b; Iris dev/v2.0-rialu-000-r4 independently merges R3 review be4359a4b792cb8350877a5acd97452d7c7a894d. Do NOT merge tracks together or R3/R4 into W5 workspace. Strict exclusive path ownership per briefs, CPU only, disposable DBs, no shared migration or runtime changes. No run started until owner reports; stop for review after remote verification. Non-privileged workspace development does not wait on authority acceptance. All existing holds preserved.
