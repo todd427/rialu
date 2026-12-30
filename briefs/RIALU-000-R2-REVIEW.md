@@ -1,0 +1,21 @@
+# RIALU-000-R2-REVIEW — Independent offline authority security qualification
+**Status:** ready
+**Priority:** P0
+**Authored:** 2026-12-30
+**Execution:** Lily CPU-only isolated worktree; branch dev/v2.0-rialu-000-r2-review. Fresh non-author reviewer, not R2 implementation session. Read docs/v2/wave4-execution.md and Wave 3 owner disposition.
+
+## G0 — Pin and independence
+Record independent reviewer identity, prior non-authorship, scope and environment. Verify canonical W3 baseline 2135f11, R1 implementation 22b95ca2b080fd448133fe0435c12c36bcf4ed2d, BUILD-001 4ba9e1a676139e2b25e61bccacc4801244c3c027, R2 frozen red bdd9d12b422b3915ae98beda94c7ef2430561ec3, R2 impl 9ed6f4172a7d37390c89fc2e52d522d1b5773c7e and report 0c86a9224d3a41ea6d794845d95aefcfe5271f9c. Review exact diff and original findings SEC-R1-01..18. No self-certification; BLOCKED if independent reviewer unavailable.
+
+## G1 — Reproduce frozen evidence
+On detached red and green worktrees run the frozen finding suite: 22 expected failures on unchanged R1, 22 passes at R2. Confirm failure reasons are actual invariant violations, not setup or assertion artifacts. Re-run unfiltered full suite (509 expected), 96 policy cases, schema 2.2.0, stdlib-only import, 416 role/action/surface cells and 600 race rounds; reconcile all original 64 tests and justified changed expectations. Record exact IDs, versions, counters, coverage and unexpected deviations. Verify new tests actually exercise every cited subfinding, positive and negative controls and no expectation weakening.
+
+## G2 — Independent adversarial scope
+Source review plus new committed reproducible synthetic tests (not merely re-running author tests):
+- OwnerConfirmation must bind independently verified owner, enrolled device, exact canonical immutable consequential operation (including project, proposal revision/digest, action, subject, target, tool, resource/cost limits, recovery scope, extract, expiry where applicable), not just operation label or request ID. Test material changes, repeated/consumed proof, invalid scope, approval/revocation/publication epochs, restart, and stale proof. Distinguish model trust inputs vs future signed wire transport. Verify that trusted confirmation cannot authorize a different proposal and no mint/grant duplicates.
+- Grant/claim/start lineage must bind run and attempt identity without ambiguous optional fields or caller-supplied substitutions, including positive path, different run IDs, replay, collision, delayed events, uncertain launches and restart. Determine whether optional bound_run_id is compatible with PRD/R2 exact-binding requirement, not merely collision avoidance. If identity may be assigned later, prove authoritative assignment atomic, immutable, before start and bound across claim/recheck; otherwise revision required.
+- Independently challenge all SEC-R1-01..17 subfindings and 18 coverage, especially worker/owner scope, local emergency vs fleet action, freshness and revocation, cross-role and cross-project denial, publication freeze, cumulative budget, atomicity, degraded audit acknowledgements and file-backed restart. Include malformed numeric/identity values, competing distinct grants, repeated confirmations and recovery races. No real targets or operational exploit details.
+- Keep production-only asymmetric crypto, distributed atomicity/durability, revocation routing, and live safety thresholds explicit and unproved. No authority claim on mere green tests.
+
+## G3 — Verdict and stop
+Produce finding-by-finding evidence, newly frozen tests and residual risk, independent verdict PASS_ENGINEERING / REVISION_REQUIRED / BLOCKED / FAIL with gate statuses. Material unresolved issues block owner acceptance; recommend bounded successor if needed, not silent edits or down-classification. No changes to R2 model/schema/contract or previously committed tests; new safe tests only under tests/r2_review/ (separate explicit invocation if red findings, no weakening collection), reports/v2/RIALU-000-R2-REVIEW/, this brief status. Preserve source evidence and original R2 brief status; no live security clearance, no Timire/SEC/008 release. Push and verify branch, stop for owner decision. If failed novel tests, record and preserve red evidence rather than claiming pass.
