@@ -208,7 +208,7 @@ def test_g4_outstanding_order_reconciled_after_fleet_lockdown_lifted_and_restart
 
     # New post-recovery approval -> Timire claim -> worker recheck succeeds!
     _, post_grant = ev.authorise_proposal(
-        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=pre_prop, request_id="grant-post-g4"
+        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=pre_prop, request_id="grant-post-g4", bound_run_id="run-post-g4"
     )
     assert post_grant is not None
     assert ev.consume_grant(scheduler=p["scheduler_a"], grant=post_grant, proposal=pre_prop).allowed
@@ -307,7 +307,7 @@ def test_g4_accidental_disconnect_alone_and_preapproved_local_safety_interlock()
     # Start a real job on worker-gamma via full approval -> claim -> execute
     prop = _sample_proposal(proposal_id="prop-interlock", subject_id="job-interlock", target="worker-gamma")
     _, grant = ev.authorise_proposal(
-        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=prop, request_id="grant-interlock"
+        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=prop, request_id="grant-interlock", bound_run_id="run-interlock"
     )
     assert grant is not None
     assert ev.consume_grant(scheduler=p["scheduler_a"], grant=grant, proposal=prop).allowed
@@ -450,7 +450,7 @@ def test_g4_privileged_action_types_scope_freshness_and_replay_rechecked():
     )
     assert not stop_replay.allowed and stop_replay.reason_code == "GRANT_REPLAY_DENIED"
 
-    # 2. Publisher export requires fresh single-use grant and rejects replay
+    # 2. Publisher export requires fresh single-use grant with immutable extract digest and rejects replay (R2 SEC-R1-05)
     exp_prop = _sample_proposal(
         proposal_id="prop-pub-exp",
         subject_id="extract-pkg-1",
@@ -458,16 +458,36 @@ def test_g4_privileged_action_types_scope_freshness_and_replay_rechecked():
         target="publisher-isolated",
         tool="publisher-pack@1.0",
     )
+    no_digest_auth, no_digest_grant = ev.authorise_proposal(
+        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=exp_prop, request_id="g-pub-exp-nodig", grant_action="export"
+    )
+    assert not no_digest_auth.allowed and no_digest_auth.reason_code == "UNAPPROVED_PUBLICATION"
+    assert no_digest_grant is None
+
     _, exp_grant = ev.authorise_proposal(
-        owner=p["owner"], device=d["workstation"], surface="private_control", proposal=exp_prop, request_id="g-pub-exp", grant_action="export"
+        owner=p["owner"],
+        device=d["workstation"],
+        surface="private_control",
+        proposal=exp_prop,
+        request_id="g-pub-exp",
+        grant_action="export",
+        immutable_extract_digest="sha256:extract-pkg-1",
     )
     assert exp_grant is not None
     exp_ok = ev.evaluate(
-        ActionRequest("req-pe-1", p["publisher"], "export", "publisher_isolated", "proj-alpha", "extract-pkg-1", "publisher-isolated", grant=exp_grant)
+        ActionRequest(
+            "req-pe-1", p["publisher"], "export", "publisher_isolated", "proj-alpha",
+            "extract-pkg-1", "publisher-isolated", grant=exp_grant,
+            payload={"extract_digest": "sha256:extract-pkg-1"},
+        )
     )
     assert exp_ok.allowed is True
     exp_replay = ev.evaluate(
-        ActionRequest("req-pe-2", p["publisher"], "export", "publisher_isolated", "proj-alpha", "extract-pkg-1", "publisher-isolated", grant=exp_grant)
+        ActionRequest(
+            "req-pe-2", p["publisher"], "export", "publisher_isolated", "proj-alpha",
+            "extract-pkg-1", "publisher-isolated", grant=exp_grant,
+            payload={"extract_digest": "sha256:extract-pkg-1"},
+        )
     )
     assert not exp_replay.allowed and exp_replay.reason_code == "GRANT_REPLAY_DENIED"
 

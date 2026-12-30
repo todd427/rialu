@@ -1,6 +1,6 @@
 # RIALU-000-R3-REVIEW — Independent offline authority qualification
 
-**Status:** ready
+**Status:** complete (REVISION_REQUIRED — stopped for owner review)
 **Authored:** 2026-12-30
 **Host:** Iris (CPU-only; fresh non-author agent session)
 **Execution branch:** dev/v2.0-rialu-000-r3-review
