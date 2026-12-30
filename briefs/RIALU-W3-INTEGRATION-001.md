@@ -1,5 +1,5 @@
 # RIALU-W3-INTEGRATION-001 — Provisional joint qualification of Wave 3 outputs
-**Status:** ready
+**Status:** in-progress
 **Priority:** P0
 **Authored:** 2026-12-30
 **Execution:** Poppy CPU-only isolated worktree, branch integration/rialu-w3-integration-001. Read docs/v2/wave4-execution.md. Scope: existing pinned Wave 3 tips only, not a corrected or authority-accepted baseline.
