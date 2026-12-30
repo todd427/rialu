@@ -1,5 +1,5 @@
 # RIALU-BUILD-001 — Internal v2 integration preparation and independent authority review
-**Status:** ready
+**Status:** done
 **Priority:** P0
 **Authored:** 2026-12-30
 **Scope:** isolated CPU-only preparation, read-only independent review, disposable synthetic tests; no production/privileged runtime changes.
