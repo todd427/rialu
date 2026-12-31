@@ -315,14 +315,15 @@ def test_w5_int_02_canonical_alias_boundaries_mixed_formats_reuse_corruption_and
 def test_w5_int_03_dry_run_repeated_backfill_after_rename_no_stale_duplicates_and_records_fail_closed_defect(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    """Dry-run repeated backfill after rename writes zero stale/duplicate aliases and fails closed on schema.py defect.
+    """Dry-run repeated backfill after rename succeeds idempotently with zero stale/duplicate aliases.
 
-    Empirically verifies RIALU-001-R2 §6(3) / DEF-W5-BACKFILL-01:
+    Reconciled in RIALU-001-R3 after closing DEF-W5-BACKFILL-01 (original W5 pre-reconciliation
+    diagnostic preserved at pinned W5 SHA 8a93f5e0 / 8b9fc59c):
     - backfill_project_slug_history skips already-tracked projects (0 duplicates).
     - apply_v2_migrations(..., run_backfill_sync=False) is cleanly idempotent after rename.
-    - sync_legacy_backfill / init_db(include_v2=True) currently fails closed with AliasConflictError
-      because v2_records/schema.py re-submits projects.slug with projects.created_at; rollback leaves
-      zero stale aliases, zero duplicate aliases, and zero implicit repair.
+    - sync_legacy_backfill / init_db(include_v2=True) now validates and retains authoritative
+      post-rename history idempotently with zero stale aliases, zero duplicate aliases, and
+      zero implicit rewrite.
     """
     db_path = tmp_path / "w5_post_rename_backfill.db"
     monkeypatch.setenv("RIALU_DB", str(db_path))
@@ -375,16 +376,20 @@ def test_w5_int_03_dry_run_repeated_backfill_after_rename_no_stale_duplicates_an
     assert mig_res["applied"] == []
     assert len(mig_res["already_applied"]) == 5
 
-    # 3. Repeated sync_legacy_backfill / init_db(include_v2=True) fails closed (DEF-W5-BACKFILL-01)
-    #    rather than writing stale or duplicate aliases
-    with pytest.raises(AliasConflictError):
-        with db_mod.db() as conn:
-            sync_legacy_backfill(conn)
+    # 3. Repeated sync_legacy_backfill / init_db(include_v2=True) succeeds idempotently (DEF-W5-BACKFILL-01 closed
+    #    in RIALU-001-R3), retaining validated post-rename history without writing stale or duplicate aliases
+    with db_mod.db() as conn:
+        sync_res = sync_legacy_backfill(conn)
+        assert sync_res == {
+            "slug_history_inserted": 0,
+            "v2_projects_inserted": 0,
+            "aliases_registered": 0,
+            "deploy_links_inserted": 0,
+        }
 
-    with pytest.raises(AliasConflictError):
-        db_mod.init_db(include_v2=True)
+    db_mod.init_db(include_v2=True)
 
-    # 4. Verify zero stale/duplicate aliases, zero implicit repair, and exact post-failure resolution
+    # 4. Verify zero stale/duplicate aliases, zero implicit rewrite, and exact post-backfill resolution
     with db_mod.db() as conn:
         actual_aliases = [
             dict(r)
