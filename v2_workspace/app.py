@@ -16,18 +16,23 @@ BOUNDARY CONTRACT:
 
 Launch:
     RIALU_TEST=1 TZ=UTC python3 -m v2_workspace.app --host 127.0.0.1 --port 8770
+    # Or with an alternate loopback port (e.g., 8771, or 0 for OS-assigned ephemeral port):
+    RIALU_TEST=1 TZ=UTC python3 -m v2_workspace.app --host 127.0.0.1 --port 8771
 """
 
 from __future__ import annotations
 
 import argparse
+import errno
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import secrets
+import signal
 import sqlite3
+import sys
 from typing import Any, Optional
 from urllib.parse import parse_qs, urlparse
 
@@ -814,6 +819,24 @@ class WorkspaceBackend:
             conn.close()
 
 
+class WorkspacePortInUseError(OSError):
+    """Raised when the requested loopback host:port is already occupied (EADDRINUSE)."""
+
+    def __init__(self, host: str, port: int, cause: Optional[OSError] = None) -> None:
+        self.host = host
+        self.port = port
+        alt_port = 8771 if port == 8770 else (port + 1 if 1 <= port < 65535 else 8771)
+        self.user_message = (
+            f"Requested loopback port {port} on {host} is already in use (EADDRINUSE). "
+            f"No existing process was modified and the port was not silently changed. "
+            f"Stop the existing listener or retry with an available loopback port, e.g.: "
+            f"python3 -m v2_workspace.app --host {host} --port {alt_port} "
+            f"(or --port 0 for an OS-assigned loopback port)."
+        )
+        err_no = cause.errno if (cause is not None and cause.errno is not None) else errno.EADDRINUSE
+        super().__init__(err_no, self.user_message)
+
+
 def _error_status(exc: Exception) -> int:
     if isinstance(exc, (ScopeAccessDeniedError, DecisionProposalPolicyError, ControlExecutionHeldError)):
         return int(HTTPStatus.FORBIDDEN)
@@ -837,6 +860,11 @@ def create_workspace_server(
     if host not in ALLOWED_LOOPBACK_HOSTS:
         raise ValueError(f"Unified workspace refuses non-loopback host {host!r}; use 127.0.0.1.")
 
+    if isinstance(port, bool) or not isinstance(port, int) or port < 0 or port > 65535:
+        raise ValueError(
+            f"Invalid loopback TCP port {port!r}; expected an integer between 0 and 65535."
+        )
+
     for env_key in WORKSPACE_FORBIDDEN_ENV_OVERRIDES:
         if os.environ.get(env_key):
             raise ValueError(
@@ -848,137 +876,146 @@ def create_workspace_server(
         prefix="rialu-workspace-",
         default_filename="rialu_workspace_demo.db",
     )
-    try:
-        seed_info = init_disposable_workspace_db(resolved_path, seed=seed, _already_created=True)
-    except Exception:
+
+    def _cleanup_disposable() -> None:
         if owned_tmp_dir is not None:
             owned_tmp_dir.cleanup()
         else:
             _cleanup_created_db_files(resolved_path)
+
+    try:
+        seed_info = init_disposable_workspace_db(resolved_path, seed=seed, _already_created=True)
+        backend = WorkspaceBackend(resolved_path, seed_info=seed_info)
+
+        class _Handler(BaseHTTPRequestHandler):
+            def log_message(self, format: str, *args: Any) -> None:
+                return
+
+            def _send_json(self, status: int, payload: dict[str, Any]) -> None:
+                raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(raw)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(raw)
+
+            def _read_json_body(self) -> dict[str, Any]:
+                length = int(self.headers.get("Content-Length") or "0")
+                if length > 256_000:
+                    raise IdeasValidationError("Request payload exceeds 256 KiB limit.")
+                raw = self.rfile.read(length) if length > 0 else b"{}"
+                try:
+                    parsed = json.loads(raw.decode("utf-8"))
+                except Exception as exc:
+                    raise IdeasValidationError("Malformed JSON request body.") from exc
+                if not isinstance(parsed, dict):
+                    raise IdeasValidationError("JSON body must be an object.")
+                return parsed
+
+            def do_GET(self) -> None:  # noqa: N802
+                parsed = urlparse(self.path)
+                path = parsed.path
+                qs = parse_qs(parsed.query)
+                scope = (qs.get("scope") or ["owner"])[0]
+                try:
+                    if path in {"/", "/index.html"}:
+                        html_bytes = backend._html_bytes
+                        self.send_response(HTTPStatus.OK)
+                        self.send_header("Content-Type", "text/html; charset=utf-8")
+                        self.send_header("Content-Length", str(len(html_bytes)))
+                        self.send_header("Cache-Control", "no-store")
+                        self.end_headers()
+                        self.wfile.write(html_bytes)
+                        return
+                    if path == "/api/workspace/overview":
+                        self._send_json(HTTPStatus.OK, backend.handle_get_overview(scope))
+                        return
+                    if path == "/api/workspace/ideas":
+                        self._send_json(
+                            HTTPStatus.OK,
+                            backend.handle_get_ideas(
+                                scope,
+                                query=(qs.get("q") or [""])[0],
+                                tag=(qs.get("tag") or [""])[0] or None,
+                            ),
+                        )
+                        return
+                    if path == "/api/workspace/research":
+                        self._send_json(
+                            HTTPStatus.OK,
+                            backend.handle_get_research(
+                                scope,
+                                investigation_uid=(qs.get("investigation_uid") or [""])[0] or None,
+                            ),
+                        )
+                        return
+                    if path.startswith("/api/workspace/export/"):
+                        inv_uid = path.removeprefix("/api/workspace/export/")
+                        fmt = (qs.get("format") or ["markdown"])[0]
+                        self._send_json(HTTPStatus.OK, backend.handle_get_export(scope, inv_uid, fmt=fmt))
+                        return
+                    if path == "/api/workspace/operations":
+                        self._send_json(HTTPStatus.OK, backend.handle_get_operations(scope))
+                        return
+                    if path == "/api/workspace/machines":
+                        self._send_json(HTTPStatus.OK, backend.handle_get_machines(scope))
+                        return
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown workspace path: {path}"})
+                except Exception as exc:
+                    self._send_json(_error_status(exc), {"error": str(exc)})
+
+            def do_POST(self) -> None:  # noqa: N802
+                parsed = urlparse(self.path)
+                path = parsed.path
+                qs = parse_qs(parsed.query)
+                scope = (qs.get("scope") or ["owner"])[0]
+                try:
+                    body = self._read_json_body()
+                    if path == "/api/workspace/ideas":
+                        self._send_json(HTTPStatus.CREATED, backend.handle_post_idea(scope, body))
+                        return
+                    if path == "/api/workspace/contributions":
+                        self._send_json(HTTPStatus.CREATED, backend.handle_post_contribution(scope, body))
+                        return
+                    if path == "/api/workspace/decisions":
+                        self._send_json(HTTPStatus.CREATED, backend.handle_post_decision(scope, body))
+                        return
+                    if path == "/api/workspace/reopen":
+                        self._send_json(HTTPStatus.OK, backend.handle_post_reopen(scope, body))
+                        return
+                    if path == "/api/workspace/p04a/acknowledge":
+                        self._send_json(HTTPStatus.OK, backend.handle_post_p04a_acknowledge(scope, body))
+                        return
+                    if path == "/api/workspace/p04a/exception":
+                        self._send_json(HTTPStatus.OK, backend.handle_post_p04a_exception(scope, body))
+                        return
+                    if path.startswith("/api/workspace/control"):
+                        raise ControlExecutionHeldError(
+                            "Direct agent/machine control execution is strictly prohibited in Wave 8 workspace."
+                        )
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown workspace path: {path}"})
+                except Exception as exc:
+                    self._send_json(_error_status(exc), {"error": str(exc)})
+
+        class _DisposableWorkspaceHTTPServer(ThreadingHTTPServer):
+            def server_close(self) -> None:
+                try:
+                    super().server_close()
+                finally:
+                    if owned_tmp_dir is not None:
+                        owned_tmp_dir.cleanup()
+
+        server = _DisposableWorkspaceHTTPServer((host, port), _Handler)
+    except OSError as exc:
+        _cleanup_disposable()
+        if exc.errno == errno.EADDRINUSE:
+            raise WorkspacePortInUseError(host, port, exc) from None
+        raise
+    except Exception:
+        _cleanup_disposable()
         raise
 
-    backend = WorkspaceBackend(resolved_path, seed_info=seed_info)
-
-    class _Handler(BaseHTTPRequestHandler):
-        def log_message(self, format: str, *args: Any) -> None:
-            return
-
-        def _send_json(self, status: int, payload: dict[str, Any]) -> None:
-            raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(raw)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(raw)
-
-        def _read_json_body(self) -> dict[str, Any]:
-            length = int(self.headers.get("Content-Length") or "0")
-            if length > 256_000:
-                raise IdeasValidationError("Request payload exceeds 256 KiB limit.")
-            raw = self.rfile.read(length) if length > 0 else b"{}"
-            try:
-                parsed = json.loads(raw.decode("utf-8"))
-            except Exception as exc:
-                raise IdeasValidationError("Malformed JSON request body.") from exc
-            if not isinstance(parsed, dict):
-                raise IdeasValidationError("JSON body must be an object.")
-            return parsed
-
-        def do_GET(self) -> None:  # noqa: N802
-            parsed = urlparse(self.path)
-            path = parsed.path
-            qs = parse_qs(parsed.query)
-            scope = (qs.get("scope") or ["owner"])[0]
-            try:
-                if path in {"/", "/index.html"}:
-                    html_bytes = backend._html_bytes
-                    self.send_response(HTTPStatus.OK)
-                    self.send_header("Content-Type", "text/html; charset=utf-8")
-                    self.send_header("Content-Length", str(len(html_bytes)))
-                    self.send_header("Cache-Control", "no-store")
-                    self.end_headers()
-                    self.wfile.write(html_bytes)
-                    return
-                if path == "/api/workspace/overview":
-                    self._send_json(HTTPStatus.OK, backend.handle_get_overview(scope))
-                    return
-                if path == "/api/workspace/ideas":
-                    self._send_json(
-                        HTTPStatus.OK,
-                        backend.handle_get_ideas(
-                            scope,
-                            query=(qs.get("q") or [""])[0],
-                            tag=(qs.get("tag") or [""])[0] or None,
-                        ),
-                    )
-                    return
-                if path == "/api/workspace/research":
-                    self._send_json(
-                        HTTPStatus.OK,
-                        backend.handle_get_research(
-                            scope,
-                            investigation_uid=(qs.get("investigation_uid") or [""])[0] or None,
-                        ),
-                    )
-                    return
-                if path.startswith("/api/workspace/export/"):
-                    inv_uid = path.removeprefix("/api/workspace/export/")
-                    fmt = (qs.get("format") or ["markdown"])[0]
-                    self._send_json(HTTPStatus.OK, backend.handle_get_export(scope, inv_uid, fmt=fmt))
-                    return
-                if path == "/api/workspace/operations":
-                    self._send_json(HTTPStatus.OK, backend.handle_get_operations(scope))
-                    return
-                if path == "/api/workspace/machines":
-                    self._send_json(HTTPStatus.OK, backend.handle_get_machines(scope))
-                    return
-                self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown workspace path: {path}"})
-            except Exception as exc:
-                self._send_json(_error_status(exc), {"error": str(exc)})
-
-        def do_POST(self) -> None:  # noqa: N802
-            parsed = urlparse(self.path)
-            path = parsed.path
-            qs = parse_qs(parsed.query)
-            scope = (qs.get("scope") or ["owner"])[0]
-            try:
-                body = self._read_json_body()
-                if path == "/api/workspace/ideas":
-                    self._send_json(HTTPStatus.CREATED, backend.handle_post_idea(scope, body))
-                    return
-                if path == "/api/workspace/contributions":
-                    self._send_json(HTTPStatus.CREATED, backend.handle_post_contribution(scope, body))
-                    return
-                if path == "/api/workspace/decisions":
-                    self._send_json(HTTPStatus.CREATED, backend.handle_post_decision(scope, body))
-                    return
-                if path == "/api/workspace/reopen":
-                    self._send_json(HTTPStatus.OK, backend.handle_post_reopen(scope, body))
-                    return
-                if path == "/api/workspace/p04a/acknowledge":
-                    self._send_json(HTTPStatus.OK, backend.handle_post_p04a_acknowledge(scope, body))
-                    return
-                if path == "/api/workspace/p04a/exception":
-                    self._send_json(HTTPStatus.OK, backend.handle_post_p04a_exception(scope, body))
-                    return
-                if path.startswith("/api/workspace/control"):
-                    raise ControlExecutionHeldError(
-                        "Direct agent/machine control execution is strictly prohibited in Wave 8 workspace."
-                    )
-                self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown workspace path: {path}"})
-            except Exception as exc:
-                self._send_json(_error_status(exc), {"error": str(exc)})
-
-    class _DisposableWorkspaceHTTPServer(ThreadingHTTPServer):
-        def server_close(self) -> None:
-            try:
-                super().server_close()
-            finally:
-                if owned_tmp_dir is not None:
-                    owned_tmp_dir.cleanup()
-
-    server = _DisposableWorkspaceHTTPServer((host, port), _Handler)
     return server, backend
 
 
@@ -987,37 +1024,77 @@ def main(argv: Optional[list[str]] = None) -> None:
         description="Run unified standalone Rialú workspace candidate (127.0.0.1, disposable SQLite)."
     )
     parser.add_argument("--host", default="127.0.0.1", help="Loopback bind host (default: 127.0.0.1)")
-    parser.add_argument("--port", type=int, default=8770, help="Loopback TCP port (default: 8770)")
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8770,
+        help="Loopback TCP port (default: 8770; use e.g. 8771 if occupied, or 0 for an OS-assigned port)",
+    )
     parser.add_argument("--db-path", default=None, help="Optional explicit new disposable SQLite DB path in temp dir")
     parser.add_argument("--no-seed", action="store_true", help="Start empty without synthetic fixture")
     args = parser.parse_args(argv)
 
     for env_key in ("RIALU_DB", *WORKSPACE_FORBIDDEN_ENV_OVERRIDES):
         if os.environ.get(env_key):
-            raise SystemExit(
+            print(
                 f"ERROR: Refusing to launch unified workspace while {env_key} is set in environment; "
-                "unset it so the workspace strictly uses its own disposable database."
+                "unset it so the workspace strictly uses its own disposable database.",
+                file=sys.stderr,
             )
+            raise SystemExit(2)
 
     explicit_path = Path(args.db_path) if args.db_path else None
-    server, backend = create_workspace_server(
-        explicit_path,
-        host=args.host,
-        port=args.port,
-        seed=not args.no_seed,
-    )
+    try:
+        server, backend = create_workspace_server(
+            explicit_path,
+            host=args.host,
+            port=args.port,
+            seed=not args.no_seed,
+        )
+    except WorkspacePortInUseError as exc:
+        print(f"ERROR: {exc.user_message}", file=sys.stderr)
+        raise SystemExit(1) from None
+    except (ValueError, FileExistsError, PermissionError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        raise SystemExit(2) from None
+    except OSError as exc:
+        detail = exc.strerror or str(exc)
+        print(
+            f"ERROR: Unable to bind loopback workspace server on {args.host}:{args.port}: {detail}",
+            file=sys.stderr,
+        )
+        raise SystemExit(1) from None
+
     actual_host, actual_port = server.server_address[:2]
-    print(f"Rialú v2 unified standalone workspace running at http://{actual_host}:{actual_port}/")
-    print(f"Disposable SQLite DB: {backend.db_path}")
+    print(
+        f"Rialú v2 unified standalone workspace running at http://{actual_host}:{actual_port}/",
+        flush=True,
+    )
+    print(f"Disposable SQLite DB: {backend.db_path}", flush=True)
     print(
         "Boundary: synthetic data only · proposal-only DEC-001 · read-only observation · "
-        "zero live integrations or router mounts · Ctrl+C to stop."
+        "zero live integrations or router mounts · Ctrl+C to stop.",
+        flush=True,
     )
+
+    prev_sigterm: Any = None
+    sigterm_installed = False
+    try:
+        def _handle_sigterm(signum: int, frame: Any) -> None:
+            raise KeyboardInterrupt
+
+        prev_sigterm = signal.signal(signal.SIGTERM, _handle_sigterm)
+        sigterm_installed = True
+    except (ValueError, AttributeError):
+        sigterm_installed = False
+
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        if sigterm_installed:
+            signal.signal(signal.SIGTERM, prev_sigterm)
         server.server_close()
 
 
