@@ -1,5 +1,5 @@
 # RIALU-001-R4 — Canonical post-rename backfill reconciliation
-**Status:** ready
+**Status:** done
 **Authored:** 2026-12-30
 **Host:** Tulip (CPU-only)
 **Execution branch:** dev/v2.0-rialu-001-r4
