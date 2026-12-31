@@ -1,0 +1,36 @@
+# RIALU-000-R5-REVIEW — Independent Review Test Manifest (9 New Independent Tests; 606 Total Raw Unfiltered Repo Suite)
+#
+# Target implementation: b04a10ef2b5ee789cce039df90c7b0e6aa26e0cc
+# Tree hash:             8c5e746f83e2bdbbf91291403deb24fb0a508621
+# R5 report tip:         192167fa25d2a500b45099ed45e93e83bd2385d6
+# Policy contract:       2.4.0 (policy_revision: RIALU-000-R4, implementation: RIALU-000-R5)
+# Environment:           CUDA_VISIBLE_DEVICES="" TZ=UTC RIALU_TEST=1 (RIALU_DB* unset)
+#
+# Section 1: New auto-collected GREEN independent G2 verification tests (9/9 PASSED, 400 new non-vacuous alternated race rounds)
+# Command: CUDA_VISIBLE_DEVICES="" TZ=UTC RIALU_TEST=1 pytest tests/r5_review/test_r5_independent_verification.py -v
+tests/r5_review/test_r5_independent_verification.py::test_r5_indep_01_multi_agent_binding_ambiguity_cross_worker_and_multi_run_stops
+tests/r5_review/test_r5_independent_verification.py::test_r5_indep_02_clock_rollback_multi_run_degraded_reconnect_and_post_restart_watermark
+tests/r5_review/test_r5_independent_verification.py::test_r5_indep_03_lineage_tamper_degraded_interlock_corrupt_json_and_r4_snapshot_compat
+tests/r5_review/test_r5_independent_verification.py::test_r5_indep_04_schema_runtime_const_and_structural_parity
+tests/r5_review/test_r5_independent_verification.py::test_r5_indep_05_malformed_inputs_budget_revocation_scopes_and_uncertain_restart
+tests/r5_review/test_r5_independent_verification.py::test_r5_indep_race_100_coding_agent_complete_vs_safety_interlock_alternated
+tests/r5_review/test_r5_independent_verification.py::test_r5_indep_race_100_coding_agent_complete_vs_worker_disconnect_alternated
+tests/r5_review/test_r5_independent_verification.py::test_r5_indep_race_100_emergency_stop_vs_worker_disconnect_alternated
+tests/r5_review/test_r5_independent_verification.py::test_r5_indep_race_100_concurrent_budget_ceiling_authorise_alternated
+#
+# Section 2: Reproduced existing suites on pinned R5 (b04a10ef) & detached R4 baseline (bfe5efe / 0011885f)
+# - Raw unfiltered pre-review (merged 7ec9f683): pytest tests/ -q -> 597 passed, 0 failed, 0 skipped, 0 errors (12 warnings)
+# - Raw unfiltered review branch (with tests/r5_review/): pytest tests/ -q -> 606 passed, 0 failed, 0 skipped, 0 errors (12 warnings)
+# - R5 author regression & races: pytest tests/r5_regression/ -v -> 10 passed (6 remediation + 4 alternated races / 400 rounds)
+# - Untouched frozen R4 RED probes on R5: pytest tests/r4_review/red_findings_r4_review.py -v -> 9 passed (reproduced 9/9 FAILED on detached bfe5efe == 0011885f tools/)
+# - Untouched R4 independent suite: pytest tests/r4_review/test_r4_independent_verification.py -v -> 8 passed (400 alternated race rounds)
+# - Untouched R4 author regression: pytest tests/r4_regression/ -v -> 14 passed (400 alternated race rounds)
+# - Untouched frozen R3 RED probes: pytest tests/r3_review/red_findings_r3_review.py -v -> 9 passed
+# - Untouched R3 compat suite: pytest tests/r3_review/compat_r2_historical_r3.py -v -> 8 passed
+# - Untouched R3 independent controls: pytest tests/r3_review/test_r3_independent_verification.py -v -> 10 passed (600 alternated race rounds)
+# - R3 author barrier races: pytest tests/v2/test_rialu_000_r3_races.py -v -> 6 passed (600 alternated race rounds)
+# - Reconciled active historical R2 positives: pytest tests/r2_review/test_r2_independent_verification.py -v -> 7 passed (400 alternated race rounds)
+# - Migrated 20+7 regression suite: pytest tests/v2/test_rialu_000_r3_r2_review_regression.py -q -> 27 passed (23 numerics + p2_fit + branches retained)
+# - v2 policy suite: pytest tests/v2/ -q -> 135 passed
+# - Untouched frozen R2 RED suite (explicit): pytest tests/r2_review/red_findings_r2_review.py -v -> 15 passed, 5 failed (5 obsolete R2 setup fixtures: 01d, 02a, 02b, 07b, 08b)
+# - Scoped policy statement coverage: pre-review 184 tests -> 87% (3,027 stmts, 405 miss); with tests/r5_review/ 193 tests -> 87% (3,027 stmts, 397 miss)

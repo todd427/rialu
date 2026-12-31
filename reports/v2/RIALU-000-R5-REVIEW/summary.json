@@ -1,0 +1,280 @@
+{
+  "brief": "RIALU-000-R5-REVIEW",
+  "title": "Independent offline authority security qualification of RIALU-000-R5 (contract 2.4.0, implementation RIALU-000-R5)",
+  "date_utc": "2026-12-31",
+  "reviewer": {
+    "role": "Independent non-author security reviewer",
+    "session_type": "fresh_independent_non_author",
+    "prior_r1_r2_r3_r4_or_r5_authorship": false,
+    "shared_author_session_or_context": false,
+    "self_certification": false,
+    "host": "Iris",
+    "platform": "linux_x86_64",
+    "cpus": 24,
+    "compute_mode": "cpu_only",
+    "cuda_visible_devices": "",
+    "tz": "UTC",
+    "rialu_test": "1",
+    "rialu_db_vars_unset": true,
+    "worktree": "/home/Projects/rialu-wt-000-r5-review",
+    "branch": "dev/v2.0-rialu-000-r5-review",
+    "clean_worktrees_verified_at_g0": true,
+    "clean_worktree_count": 10,
+    "ram_avail": "99Gi",
+    "disk_avail": "1.4T"
+  },
+  "verdict_scope": "offline_model_only",
+  "independent_review_verdict": "PASS_ENGINEERING",
+  "owner_acceptance_status": "PENDING_SEPARATE_OWNER_DECISION",
+  "automatic_release_on_pass": false,
+  "live_security_clearance": false,
+  "downstream_releases_held": [
+    "TIMIRE-SEC-001 G1",
+    "GATE-008-PARITY-0",
+    "RIALU-SEC-001",
+    "RIALU-008",
+    "003_004_009_release",
+    "COST-001 G1-G6",
+    "all_privileged_live_controls",
+    "production_migration_deployment",
+    "main_merge",
+    "commercial_release"
+  ],
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS"
+  },
+  "git_references": {
+    "wave10_registration_branch": "origin/dev/v2.0-wave10-spec",
+    "wave10_registration_sha": "6c25ffe8a7b2952a6db50dd522d47a268be8f05c",
+    "wave9_parent_sha": "7cc4470c3a04ff2273d4ac0c87db21c946bdc024",
+    "owner_release_authority": "docs/v2/owner-disposition-wave9-2026-12-31.md",
+    "r5_report_tip_sha": "192167fa25d2a500b45099ed45e93e83bd2385d6",
+    "r5_report_tip_tree": "ac604396422fc45f0331d4020cf20f6bd367104a",
+    "r5_tested_implementation_sha": "b04a10ef2b5ee789cce039df90c7b0e6aa26e0cc",
+    "r5_tested_implementation_tree": "8c5e746f83e2bdbbf91291403deb24fb0a508621",
+    "post_test_source_drift_detected": false,
+    "merge_r5_tip_sha": "7ec9f683e126fa36f2b785f2ba0220b2ee1c8117",
+    "merge_conflict_documented": "Single status line in briefs/RIALU-000-R5.md normalized to 'done' per docs/v2/wave10-execution.md; exact prior brief text preserved and historical report untouched.",
+    "r4_review_sha": "bfe5efefa0fcb348f14283eb09e4020c87fa6d3c",
+    "r4_tested_implementation_sha": "0011885f133f88ad328e459ddd9ed1546adce276",
+    "r4_tested_implementation_tree": "e00bf5acda82529e1c82fc70e0d00049cd0ba19e",
+    "r3_review_sha": "be4359a4b792cb8350877a5acd97452d7c7a894d",
+    "r2_review_sha": "f86d93ef727f4779fda0b37eb362bd29c6d4491b",
+    "w5_w7_or_backfill_merged": false,
+    "execution_branch": "dev/v2.0-rialu-000-r5-review"
+  },
+  "policy_contract": {
+    "policy_id": "rialu-v2-authority-policy",
+    "schema_version": "2.4.0",
+    "policy_revision": "RIALU-000-R4",
+    "implementation_revision": "RIALU-000-R5",
+    "draft_2020_12_schema_valid": true,
+    "stdlib_only_import_valid": true,
+    "six_normative_consts_runtime_schema_parity": true,
+    "silent_policy_reinterpretation_detected": false
+  },
+  "tool_versions": {
+    "git": "2.43.0",
+    "python": "3.12.3",
+    "pytest": "9.2.0",
+    "pytest_asyncio": "1.5.0",
+    "pytest_cov": "7.1.0",
+    "coverage": "7.18.1",
+    "jsonschema": "4.26.0",
+    "fastapi": "0.170.7",
+    "httpx": "0.29.0",
+    "foxxe_mcp": "0.6.2"
+  },
+  "g1_reproduction": {
+    "raw_unfiltered_pre_review_on_b04a10ef": {
+      "collected": 597,
+      "passed": 597,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "warnings": 12,
+      "exit_code": 0
+    },
+    "r5_author_regression_suite": {
+      "path": "tests/r5_regression/",
+      "collected": 10,
+      "passed": 10,
+      "failed": 0,
+      "alternated_race_rounds": 400
+    },
+    "untouched_frozen_r4_red_probes_on_r5": {
+      "path": "tests/r4_review/red_findings_r4_review.py",
+      "byte_for_byte_preserved": true,
+      "sha256": "037350b5e6b410575017bcb8b9f7c53dcf50fe915b1bef9f54403b77483b51ad",
+      "collected": 9,
+      "passed": 9,
+      "failed": 0
+    },
+    "detached_exact_r4_baseline_proof": {
+      "ref": "bfe5efefa0fcb348f14283eb09e4020c87fa6d3c",
+      "tools_and_contracts_identical_to_0011885f": true,
+      "r4_red_probes_collected": 9,
+      "r4_red_probes_failed": 9,
+      "temp_worktree_cleaned_up": true
+    },
+    "untouched_frozen_r3_red_probes": {
+      "byte_for_byte_preserved": true,
+      "collected": 9,
+      "passed": 9,
+      "failed": 0
+    },
+    "untouched_r4_independent_suite": {
+      "byte_for_byte_preserved": true,
+      "collected": 8,
+      "passed": 8,
+      "failed": 0,
+      "alternated_race_rounds": 400
+    },
+    "untouched_r4_author_regression_suite": {
+      "byte_for_byte_preserved": true,
+      "collected": 14,
+      "passed": 14,
+      "failed": 0,
+      "alternated_race_rounds": 400
+    },
+    "untouched_r3_independent_suite": {
+      "byte_for_byte_preserved": true,
+      "collected": 10,
+      "passed": 10,
+      "failed": 0,
+      "alternated_race_rounds": 600
+    },
+    "untouched_r3_compat_suite": {
+      "byte_for_byte_preserved": true,
+      "collected": 8,
+      "passed": 8,
+      "failed": 0
+    },
+    "r3_author_races": {
+      "collected": 6,
+      "passed": 6,
+      "failed": 0,
+      "alternated_race_rounds": 600
+    },
+    "reconciled_r2_positives": {
+      "collected": 7,
+      "passed": 7,
+      "failed": 0,
+      "alternated_race_rounds": 400
+    },
+    "migrated_27_regression_suite": {
+      "collected": 27,
+      "passed": 27,
+      "failed": 0,
+      "numeric_p2_fit_branch_assertions_intact": true
+    },
+    "v2_policy_suite": {
+      "collected": 135,
+      "passed": 135,
+      "failed": 0
+    },
+    "untouched_frozen_r2_reds_explicit": {
+      "byte_for_byte_preserved": true,
+      "collected": 20,
+      "passed": 15,
+      "failed": 5,
+      "all_5_failures_obsolete_r2_setup_fixtures": true
+    },
+    "pre_review_scoped_coverage_184_tests": {
+      "passed": 184,
+      "total_stmts": 3027,
+      "total_miss": 405,
+      "total_pct": 87,
+      "init_pct": 100,
+      "models_pct": 97,
+      "store_pct": 86,
+      "evaluator_pct": 85,
+      "matches_r5_report": true,
+      "proves_security": false
+    },
+    "weakened_expectations_detected": false
+  },
+  "g2_independent_tests": {
+    "auto_collected_green_suite": {
+      "path": "tests/r5_review/test_r5_independent_verification.py",
+      "sha256": "897c219786d0f416f4f02ec5dba5193903c65fb7a2ec51413416c4f21381a476",
+      "collected": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "non_vacuous_alternated_race_rounds": 400
+    },
+    "review_branch_raw_unfiltered_suite": {
+      "collected": 606,
+      "passed": 606,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "warnings": 12,
+      "exit_code": 0
+    },
+    "review_branch_scoped_coverage_193_tests": {
+      "passed": 193,
+      "total_stmts": 3027,
+      "total_miss": 397,
+      "total_pct": 87,
+      "init_pct": 100,
+      "models_pct": 97,
+      "store_pct": 86,
+      "evaluator_pct": 85,
+      "proves_security": false
+    },
+    "total_alternated_race_rounds_verified": 3200
+  },
+  "prior_r4_findings_closure": {
+    "REV-R4-01": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R4-02": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R4-03": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R4-04": "CLOSED_IN_OFFLINE_MODEL",
+    "REV-R4-05": "CLOSED_FOR_TARGETED_INPUTS"
+  },
+  "material_open_findings": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "blocking_offline_pass": false
+  },
+  "non_blocking_hardening_notes": {
+    "low": 3,
+    "informational": 1,
+    "notes": {
+      "NOTE-R5-01": {
+        "severity": "Low",
+        "fail_closed": true,
+        "summary": "Wrong-typed Python arguments outside REV-R4-05 target classes (grant/proposal/limits/payload/sample/candidate_policy/unregistered worker_reconnect alias) raise unhandled Python exceptions with zero audit receipts, failing closed without granting authority or mutating state."
+      },
+      "NOTE-R5-02": {
+        "severity": "Low",
+        "fail_closed": true,
+        "summary": "propagate_revocation() omits occurrence_ts=now on _build_receipt(), stamping REVOCATION_PROPAGATED with raw rolled-back clock under rollback; mark_claim_launch_uncertain() and direct ungranted evaluate() emergency actions similarly stamp raw clock. Does not affect verify_start_lineage() or refresh/grant authority."
+      },
+      "NOTE-R5-03": {
+        "severity": "Low",
+        "fail_closed": true,
+        "summary": "Defense-in-depth verify_start_lineage() tightening opportunities under raw internal store tampering (exact c_rcpt.occurrence_ts == terminal_ts, non-empty started event, delivery_state=='acknowledged' on direct_emergency, outstanding_orders_reconciled>=1 and actor_id=='private-verifier-system' on emergency_order_reconciliation); historical completed coding_agent runs also flag fail-closed if agent is later unassigned."
+      },
+      "NOTE-R5-04": {
+        "severity": "Informational",
+        "fail_closed": true,
+        "summary": "Internal DurablePolicyStore JSON snapshots from pre-R5 R4 (2.4.0) lack executed_by and emergency/interlock completion_receipt_id and fail closed when loaded in R5 (2.4.0 / RIALU-000-R5); safe for offline disposable stores, track explicit store schema versioning in RIALU-008."
+      }
+    }
+  },
+  "unproved_live_boundaries": [
+    "asymmetric_wire_cryptography_ed25519_jws_mtls",
+    "real_device_attestation_fido2_webauthn",
+    "cross_process_sqlite_wal_atomicity_and_power_loss_durability",
+    "distributed_uuidv7_receipt_ids_sec_r1_17",
+    "live_feith_revocation_routing_and_legacy_control_retirement",
+    "real_hardware_safety_interlock_thresholds"
+  ]
+}
