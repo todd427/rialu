@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en" data-palette="system" data-text-scale="100">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rialú — Unified Standalone Workspace Candidate (Synthetic Local Preview)</title>
+<style>
+  :root {
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --radius: 0.375rem;
+    --focus-width: 3px;
+  }
+
+  /* Consistent Five-Palette Control: System, Light, Dark, Paper, Contrast */
+  html[data-palette="light"],
+  html[data-palette="system"] {
+    --bg: #ffffff;
+    --bg-surface: #f5f4f0;
+    --bg-elevated: #ecebe4;
+    --text: #141413;
+    --text-muted: #45443f;
+    --border: #706e66;
+    --accent: #0f4c8a;
+    --accent-bg: #e6f0fa;
+    --accent-fg: #093562;
+    --focus: #005fcc;
+    --ok-fg: #1b5214;
+    --ok-bg: #e4f3df;
+    --warn-fg: #6b3d00;
+    --warn-bg: #fdf1d6;
+    --err-fg: #8c1919;
+    --err-bg: #fce8e8;
+    --restricted-fg: #541d75;
+    --restricted-bg: #f1e6fa;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html[data-palette="system"] {
+      --bg: #10131a;
+      --bg-surface: #181d27;
+      --bg-elevated: #222938;
+      --text: #f0f4fa;
+      --text-muted: #bcc9da;
+      --border: #62748c;
+      --accent: #7cc4fa;
+      --accent-bg: #152b44;
+      --accent-fg: #b8e0ff;
+      --focus: #9ad4ff;
+      --ok-fg: #7de2b2;
+      --ok-bg: #0f2c1f;
+      --warn-fg: #ffd370;
+      --warn-bg: #332506;
+      --err-fg: #ff9e9e;
+      --err-bg: #381414;
+      --restricted-fg: #dcb8ff;
+      --restricted-bg: #2a183c;
+    }
+  }
+
+  html[data-palette="dark"] {
+    --bg: #10131a;
+    --bg-surface: #181d27;
+    --bg-elevated: #222938;
+    --text: #f0f4fa;
+    --text-muted: #bcc9da;
+    --border: #62748c;
+    --accent: #7cc4fa;
+    --accent-bg: #152b44;
+    --accent-fg: #b8e0ff;
+    --focus: #9ad4ff;
+    --ok-fg: #7de2b2;
+    --ok-bg: #0f2c1f;
+    --warn-fg: #ffd370;
+    --warn-bg: #332506;
+    --err-fg: #ff9e9e;
+    --err-bg: #381414;
+    --restricted-fg: #dcb8ff;
+    --restricted-bg: #2a183c;
+  }
+
+  html[data-palette="paper"] {
+    --bg: #fbf8f1;
+    --bg-surface: #f2ece0;
+    --bg-elevated: #e7decb;
+    --text: #1c1915;
+    --text-muted: #4a4338;
+    --border: #786d5c;
+    --accent: #1d4e6e;
+    --accent-bg: #e1eef6;
+    --accent-fg: #103247;
+    --focus: #1d4e6e;
+    --ok-fg: #1e5128;
+    --ok-bg: #e2f0e3;
+    --warn-fg: #6b3f04;
+    --warn-bg: #f9ebd0;
+    --err-fg: #821d1d;
+    --err-bg: #f8e2e2;
+    --restricted-fg: #4d2268;
+    --restricted-bg: #eee3f5;
+  }
+
+  html[data-palette="contrast"] {
+    --bg: #000000;
+    --bg-surface: #0a0a0a;
+    --bg-elevated: #161616;
+    --text: #ffffff;
+    --text-muted: #e6e6e6;
+    --border: #ffffff;
+    --accent: #ffff00;
+    --accent-bg: #1f1f00;
+    --accent-fg: #ffff00;
+    --focus: #00ffff;
+    --ok-fg: #7dff7d;
+    --ok-bg: #002900;
+    --warn-fg: #ffea54;
+    --warn-bg: #2b2300;
+    --err-fg: #ff8a8a;
+    --err-bg: #330000;
+    --restricted-fg: #f0b3ff;
+    --restricted-bg: #240033;
+  }
+
+  html[data-text-scale="125"] { font-size: 125%; }
+  html[data-text-scale="150"] { font-size: 150%; }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    padding: 0.75rem 1rem;
+    background: var(--accent-bg);
+    color: var(--accent-fg);
+    border: 2px solid var(--focus);
+    font-weight: 700;
+    z-index: 1000;
+  }
+  .skip-link:focus {
+    left: 0.75rem;
+    top: 0.75rem;
+  }
+
+  :focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  header[role="banner"],
+  nav.workspace-nav,
+  main#main-content,
+  footer[role="contentinfo"] {
+    max-width: 78rem;
+    margin: 0 auto;
+    padding: 1rem 1.25rem;
+  }
+
+  header[role="banner"] {
+    border-bottom: 2px solid var(--border);
+  }
+
+  .brand-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  h1 { margin: 0 0 0.25rem; font-size: 1.5rem; }
+  h2 { margin: 0 0 0.75rem; font-size: 1.25rem; }
+  h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+
+  .subtitle {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.94rem;
+  }
+
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: flex-end;
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+    background: var(--bg-surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 10rem;
+  }
+
+  label {
+    font-weight: 700;
+    font-size: 0.86rem;
+    color: var(--text);
+  }
+
+  select, input[type="text"], textarea, button {
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.45rem 0.65rem;
+  }
+
+  button {
+    background: var(--bg-elevated);
+    font-weight: 600;
+    cursor: pointer;
+    min-height: 2.4rem;
+  }
+
+  button.primary {
+    background: var(--accent-bg);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+  }
+
+  nav.workspace-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    border-bottom: 2px solid var(--border);
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+
+  nav.workspace-nav button[role="tab"][aria-selected="true"] {
+    background: var(--accent-bg);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+    border-width: 2px;
+  }
+
+  .banner-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    padding: 0.65rem 0.85rem;
+    margin-bottom: 1rem;
+    background: var(--bg-surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.9rem;
+  }
+
+  .status-box {
+    padding: 0.65rem 0.85rem;
+    border-radius: var(--radius);
+    margin-bottom: 0.75rem;
+    border: 1.5px solid var(--border);
+    background: var(--bg-surface);
+  }
+  .status-box[role="alert"] {
+    background: var(--err-bg);
+    color: var(--err-fg);
+    border-color: var(--err-fg);
+    font-weight: 600;
+  }
+  .status-box:empty { display: none; }
+
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .metric-card, .card {
+    background: var(--bg-surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .metric-num {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .metric-label {
+    font-size: 0.86rem;
+    color: var(--text-muted);
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    font-size: 0.82rem;
+    font-weight: 700;
+    background: var(--bg-elevated);
+    color: var(--text);
+  }
+  .badge-ok { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-fg); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-fg); }
+  .badge-err { background: var(--err-bg); color: var(--err-fg); border-color: var(--err-fg); }
+  .badge-restricted { background: var(--restricted-bg); color: var(--restricted-fg); border-color: var(--restricted-fg); }
+  .badge-accent { background: var(--accent-bg); color: var(--accent-fg); border-color: var(--accent); }
+
+  .kv-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+    gap: 0.5rem 1rem;
+    margin: 0.5rem 0;
+  }
+  dt { font-weight: 700; font-size: 0.82rem; color: var(--text-muted); }
+  dd { margin: 0; }
+
+  .table-wrap { overflow-x: auto; max-width: 100%; }
+  table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; font-size: 0.9rem; }
+  th, td { border: 1px solid var(--border); padding: 0.45rem 0.6rem; text-align: left; vertical-align: top; }
+  caption { text-align: left; font-weight: 700; margin-bottom: 0.35rem; }
+
+  fieldset {
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.75rem 1rem;
+    margin: 0.75rem 0;
+  }
+  legend { font-weight: 700; padding: 0 0.35rem; }
+
+  .form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .inline-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-top: 0.5rem;
+  }
+
+  .radio-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem 1.25rem;
+  }
+  .radio-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  code { font-family: var(--font-mono); font-size: 0.88em; }
+  pre {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.75rem;
+    overflow-x: auto;
+    white-space: pre-wrap;
+  }
+
+  footer[role="contentinfo"] {
+    border-top: 2px solid var(--border);
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    margin-top: 2rem;
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
+<header role="banner">
+  <div class="brand-row">
+    <div>
+      <h1>Rialú &mdash; Unified Standalone Workspace Candidate</h1>
+      <p class="subtitle">
+        Local loopback preview composing RIALU-002 (Ideas &amp; Research) and RIALU-005 (Operations, P04a &amp; Machines)
+        on a strictly disposable SQLite database. Not RIALU-006 production UI.
+      </p>
+    </div>
+    <span class="badge badge-accent">Synthetic Local Only &middot; Proposal-Only DEC-001</span>
+  </div>
+
+  <div class="controls-bar" role="region" aria-label="Workspace display and synthetic scope controls">
+    <div class="control-group">
+      <label for="scope-select">Synthetic Access Scope</label>
+      <select id="scope-select" name="scope">
+        <option value="owner">Owner (synthetic · full local scope)</option>
+        <option value="assistant">Scoped Research Assistant (no restricted · Alpha host)</option>
+        <option value="viewer">Read-Only Public-Safe Viewer (no writes · Alpha host)</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="palette-select">Colour Palette</label>
+      <select id="palette-select" name="palette">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+        <option value="paper">Paper</option>
+        <option value="contrast">Contrast</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="text-scale-select">Text Size</label>
+      <select id="text-scale-select" name="text_scale">
+        <option value="100">100% (Default)</option>
+        <option value="125">125% (Large)</option>
+        <option value="150">150% (Extra Large)</option>
+      </select>
+    </div>
+    <button type="button" id="refresh-btn">Refresh Active View</button>
+  </div>
+</header>
+
+<nav class="workspace-nav" role="tablist" aria-label="Rialú workspace sections">
+  <button type="button" role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview">Overview</button>
+  <button type="button" role="tab" id="tab-ideas" aria-selected="false" aria-controls="panel-ideas">Ideas</button>
+  <button type="button" role="tab" id="tab-research" aria-selected="false" aria-controls="panel-research">Research</button>
+  <button type="button" role="tab" id="tab-operations" aria-selected="false" aria-controls="panel-operations">Operations</button>
+  <button type="button" role="tab" id="tab-machines" aria-selected="false" aria-controls="panel-machines">Machines</button>
+</nav>
+
+<main id="main-content" tabindex="-1">
+  <div id="live-status" class="status-box" role="status" aria-live="polite"></div>
+  <div id="live-error" class="status-box" role="alert" aria-live="assertive"></div>
+
+  <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+    <h2>Workspace Overview</h2>
+    <div class="banner-strip">
+      <strong>Orthogonal Truth Axes:</strong>
+      <span>Observed Liveness (heartbeat freshness)</span> &ne;
+      <span>Scientific Verdict (research evaluation)</span> &ne;
+      <span>Decision Proposal (DEC-001 state=<code>proposal</code> pending private owner approval)</span>
+    </div>
+    <div id="overview-metrics" class="metric-grid" aria-label="Scoped workspace summary counts"></div>
+    <div id="overview-proposals" class="card"><h3>Pending Decision Proposals (Proposal Only)</h3><div id="overview-proposals-body"></div></div>
+    <div id="overview-work" class="card"><h3>Observed Work (Durable SQLite Reconstruction)</h3><div id="overview-work-body"></div></div>
+    <div id="overview-findings" class="card"><h3>P04a Dry-Run Findings (Zero Auto-Intervention)</h3><div id="overview-findings-body"></div></div>
+  </section>
+
+  <section id="panel-ideas" role="tabpanel" aria-labelledby="tab-ideas" hidden>
+    <h2>Ideas &amp; Deferred Revisit Queue</h2>
+    <form id="idea-capture-form" class="card">
+      <fieldset>
+        <legend>Capture One-Sentence Idea (No Project, Repo, Machine, or Title Required)</legend>
+        <div class="form-row">
+          <label for="idea-sentence-input">Idea Sentence (required)</label>
+          <textarea id="idea-sentence-input" name="idea_sentence" rows="2" required></textarea>
+        </div>
+        <div class="form-row">
+          <label for="idea-title-input">Working Title (optional)</label>
+          <input type="text" id="idea-title-input" name="title" placeholder="Leave blank to derive display title">
+        </div>
+        <div class="form-row">
+          <label for="idea-tags-input">Tags (comma-separated, optional)</label>
+          <input type="text" id="idea-tags-input" name="tags" placeholder="offline-first, provenance">
+        </div>
+        <div class="form-row">
+          <label for="idea-class-select">Access Classification</label>
+          <select id="idea-class-select" name="access_classification">
+            <option value="internal">Internal</option>
+            <option value="public_safe">Public Safe</option>
+            <option value="restricted">Restricted (Owner Only)</option>
+          </select>
+        </div>
+        <button type="submit" class="primary">Capture Idea</button>
+      </fieldset>
+    </form>
+
+    <form id="ideas-search-form" class="card">
+      <fieldset>
+        <legend>Scoped Search Across Ideas, Investigations, Contributions &amp; Proposals</legend>
+        <div class="form-row">
+          <label for="search-query-input">Search Query</label>
+          <input type="text" id="search-query-input" name="q" placeholder="Enter keyword or canary token">
+        </div>
+        <div class="form-row">
+          <label for="search-tag-input">Tag Filter (optional)</label>
+          <input type="text" id="search-tag-input" name="tag" placeholder="q1-review">
+        </div>
+        <button type="submit" class="primary">Run Scoped Search</button>
+      </fieldset>
+      <div id="ideas-search-results"></div>
+    </form>
+
+    <div class="card">
+      <h3>Permitted Ideas</h3>
+      <div id="ideas-list"></div>
+    </div>
+
+    <div class="card">
+      <h3>Deferred Revisit Queue</h3>
+      <div id="deferred-list"></div>
+    </div>
+  </section>
+
+  <section id="panel-research" role="tabpanel" aria-labelledby="tab-research" hidden>
+    <h2>Research Investigations, Recall &amp; Proposal-Only Decisions</h2>
+    <div class="card">
+      <div class="form-row">
+        <label for="investigation-select">Select Investigation Notebook</label>
+        <select id="investigation-select" name="investigation_uid"></select>
+      </div>
+      <div class="inline-actions">
+        <button type="button" id="export-md-btn">Export Scoped Markdown</button>
+        <button type="button" id="export-json-btn">Export Scoped JSON</button>
+      </div>
+    </div>
+    <div id="research-notebook-body"></div>
+    <div id="research-recall-body" class="card"><h3>Synthetic Related-Record Recall (Never Auto-Merged by Name)</h3><div id="research-recall-content"></div></div>
+
+    <form id="decision-proposal-form" class="card">
+      <fieldset>
+        <legend>Record Decision Proposal (DEC-001 state="proposal" ONLY &mdash; Zero Provisioning)</legend>
+        <div class="radio-list" role="radiogroup" aria-label="Decision proposal choice">
+          <span class="radio-item"><input type="radio" id="choice-create" name="choice" value="create"><label for="choice-create">Create (Prep Link Only)</label></span>
+          <span class="radio-item"><input type="radio" id="choice-extend" name="choice" value="extend_existing" checked><label for="choice-extend">Extend Existing</label></span>
+          <span class="radio-item"><input type="radio" id="choice-investigate" name="choice" value="investigate_further"><label for="choice-investigate">Investigate Further</label></span>
+          <span class="radio-item"><input type="radio" id="choice-defer" name="choice" value="defer"><label for="choice-defer">Defer</label></span>
+          <span class="radio-item"><input type="radio" id="choice-abandon" name="choice" value="abandon"><label for="choice-abandon">Abandon</label></span>
+        </div>
+        <div class="form-row">
+          <label for="decision-rationale-input">Decision Rationale (required)</label>
+          <textarea id="decision-rationale-input" name="rationale" rows="2" required></textarea>
+        </div>
+        <div class="form-row">
+          <label for="decision-defer-tags-input">Defer Tags (required if Defer)</label>
+          <input type="text" id="decision-defer-tags-input" name="defer_tags" placeholder="q1-review">
+        </div>
+        <button type="submit" class="primary">Submit Proposal (Pending Private Owner Approval)</button>
+      </fieldset>
+    </form>
+
+    <div id="research-export-output" class="card" hidden>
+      <h3>Scoped Export Output</h3>
+      <pre id="research-export-pre"></pre>
+    </div>
+  </section>
+
+  <section id="panel-operations" role="tabpanel" aria-labelledby="tab-operations" hidden>
+    <h2>Operations &mdash; Concurrent Runs, Adapters, Handovers &amp; P04a Dry-Run</h2>
+    <div id="ops-sessions" class="card"><h3>Observed Runs &amp; Sessions (Freshness &amp; Orthogonal States)</h3><div id="ops-sessions-body"></div></div>
+    <div id="ops-adapters" class="card"><h3>Versioned Adapters (4+1 Fixture-Validated; Installed Client Unqualified)</h3><div id="ops-adapters-body"></div></div>
+    <div id="ops-handovers" class="card"><h3>Handover Checkpoints &amp; Held Job Proposals (authority_conferred = 0)</h3><div id="ops-handovers-body"></div></div>
+    <div id="ops-p04a" class="card">
+      <h3>P04a Dry-Run Findings &amp; Durable Acknowledgements (Reconstructed from SQLite)</h3>
+      <div id="ops-p04a-body"></div>
+      <form id="p04a-ack-form">
+        <fieldset>
+          <legend>Record Durable Owner Acknowledgement (No Intervention / No Kill)</legend>
+          <div class="form-row">
+            <label for="p04a-finding-select">Target Finding UID</label>
+            <select id="p04a-finding-select" name="finding_uid"></select>
+          </div>
+          <div class="form-row">
+            <label for="p04a-ack-reason">Acknowledgement Reason</label>
+            <input type="text" id="p04a-ack-reason" name="reason" placeholder="Reviewed synthetic finding offline" required>
+          </div>
+          <button type="submit" class="primary">Persist Acknowledgement</button>
+        </fieldset>
+      </form>
+    </div>
+  </section>
+
+  <section id="panel-machines" role="tabpanel" aria-labelledby="tab-machines" hidden>
+    <h2>Machines &amp; P06a Teas-Compatible Telemetry (Read-Only)</h2>
+    <div class="banner-strip">
+      <strong>Telemetry Guardrails:</strong>
+      <span>Unknown is strictly distinct from Idle/0</span> &middot;
+      <span>Idle reserved GPUs are NEVER auto-released</span> &middot;
+      <span>Zero workload placement decisions</span>
+    </div>
+    <div id="machines-list"></div>
+    <div class="card">
+      <h3>Per-Source P04a Observation Coverage</h3>
+      <div id="machines-coverage-body"></div>
+    </div>
+  </section>
+</main>
+
+<footer role="contentinfo">
+  <p>
+    <strong>Scope &amp; Accessibility Disclosure:</strong>
+    This unified local workspace candidate (<code>v2_workspace/</code>) is strictly synthetic, loopback-only,
+    and backed by an exclusively created disposable SQLite database. It is NOT completion of RIALU-006, RIALU-003,
+    or RIALU-004, and mounts zero routes into <code>main.py</code>, <code>routers/</code>, <code>static/</code>,
+    <code>mcp_server.py</code>, or <code>ws_hub.py</code>.
+    Automated structural and colour-contrast checks verify landmarks, labels, keyboard focus rings, five palettes,
+    and reflow; <strong>No WCAG 2.2 AAA compliance claim is made by automated checks alone</strong> without
+    manual screen-reader and human assistive-technology testing.
+  </p>
+</footer>
+
+<script>
+(function () {
+  const htmlEl = document.documentElement;
+  const scopeSelect = document.getElementById("scope-select");
+  const paletteSelect = document.getElementById("palette-select");
+  const textScaleSelect = document.getElementById("text-scale-select");
+  const liveStatus = document.getElementById("live-status");
+  const liveError = document.getElementById("live-error");
+  const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+  const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+
+  let activeTabId = "tab-overview";
+  let lastResearchState = null;
+
+  function esc(val) {
+    return String(val === null || val === undefined ? "" : val)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function setStatus(msg) {
+    liveError.textContent = "";
+    liveStatus.textContent = msg;
+  }
+
+  function setError(msg) {
+    liveError.textContent = msg;
+  }
+
+  function currentScope() {
+    return scopeSelect.value || "owner";
+  }
+
+  async function apiGet(path) {
+    const sep = path.includes("?") ? "&" : "?";
+    const res = await fetch(path + sep + "scope=" + encodeURIComponent(currentScope()), { cache: "no-store" });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+    return data;
+  }
+
+  async function apiPost(path, body) {
+    const sep = path.includes("?") ? "&" : "?";
+    const res = await fetch(path + sep + "scope=" + encodeURIComponent(currentScope()), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+    return data;
+  }
+
+  function renderOverview(data) {
+    const c = data.summary_counts;
+    document.getElementById("overview-metrics").innerHTML = [
+      ["Ideas", c.ideas],
+      ["Investigations", c.investigations],
+      ["Pending Proposals", c.pending_decision_proposals],
+      ["Observed Machines", c.observed_machines],
+      ["Active Sessions", c.observed_sessions_active + " / " + c.observed_sessions_total],
+      ["P04a Open / Excepted", c.p04a_open_findings + " / " + c.p04a_excepted_findings],
+    ].map(([label, val]) =>
+      `<div class="metric-card"><span class="metric-num">${esc(val)}</span><span class="metric-label">${esc(label)}</span></div>`
+    ).join("");
+
+    document.getElementById("overview-proposals-body").innerHTML = data.pending_proposals.length
+      ? data.pending_proposals.map((p) => `
+          <article class="card">
+            <strong>${esc(p.subject_title)}</strong>
+            <span class="badge badge-warn">Proposal: ${esc(p.choice)} &middot; ${esc(p.owner_disposition)}</span>
+            <p>${esc(p.rationale)}</p>
+            <p class="subtitle">ID: <code>${esc(p.revision_uid)}</code> &middot; Recorded: <code>${esc(p.recorded_at_utc)}</code> &middot; Classification: <code>${esc(p.access_classification)}</code></p>
+          </article>`).join("")
+      : "<p>No permitted pending proposals in this scope.</p>";
+
+    document.getElementById("overview-work-body").innerHTML = data.observed_work.length
+      ? `<div class="table-wrap"><table><caption>Observed sessions with independent liveness, activity, and scientific verdict</caption>
+          <thead><tr><th>Host</th><th>Summary &amp; Stable ID</th><th>Observed Liveness</th><th>Activity / Freshness</th><th>Scientific Verdict</th><th>Attribution</th></tr></thead>
+          <tbody>${data.observed_work.map((s) => `
+            <tr>
+              <td>${esc(s.process_identity.machine_alias)}</td>
+              <td>${esc(s.safe_summary)}<br><code>${esc(s.identity_key)}</code></td>
+              <td><span class="badge">${esc(s.observed_liveness)}</span></td>
+              <td>${esc(s.activity_state)} (${esc(s.freshness_status)}, age ${esc(s.age_seconds)}s)</td>
+              <td>${esc(s.scientific_verdict)}</td>
+              <td>${esc(s.attribution.confidence)}</td>
+            </tr>`).join("")}</tbody></table></div>`
+      : "<p>No permitted observed work in this scope.</p>";
+
+    document.getElementById("overview-findings-body").innerHTML = data.p04a_findings.length
+      ? data.p04a_findings.map((f) => `
+          <article class="card">
+            <strong>${esc(f.safe_label)}</strong> (${esc(f.machine_alias)})
+            <span class="badge badge-err">Status: ${esc(f.status)}</span>
+            <p class="subtitle">Finding: <code>${esc(f.finding_uid)}</code> &middot; Signals: ${f.matched_signals.map((s) => esc(s.signal)).join(", ")} &middot; Coverage: ${esc(f.coverage_state)}</p>
+          </article>`).join("")
+      : "<p>No permitted P04a findings in this scope.</p>";
+  }
+
+  function renderIdeas(data) {
+    document.getElementById("ideas-list").innerHTML = data.ideas.length
+      ? data.ideas.map((i) => `
+          <article class="card">
+            <strong>${esc(i.title)}</strong>
+            <span class="badge">${esc(i.state)}</span>
+            <span class="badge ${i.access_classification === "restricted" ? "badge-restricted" : ""}">${esc(i.access_classification)}</span>
+            <p>${esc(i.idea_sentence)}</p>
+            <p class="subtitle">ID: <code>${esc(i.idea_uid)}</code> &middot; Tags: ${esc((i.tags || []).join(", ") || "none")} &middot; Updated: <code>${esc(i.updated_at_utc)}</code></p>
+          </article>`).join("")
+      : "<p>No permitted ideas visible in this scope.</p>";
+
+    document.getElementById("deferred-list").innerHTML = data.deferred_items.length
+      ? data.deferred_items.map((d) => `
+          <article class="card">
+            <strong>${esc(d.title)}</strong> <span class="badge badge-warn">Deferred</span>
+            <p>${esc(d.rationale)}</p>
+            <p class="subtitle">ID: <code>${esc(d.subject_uid)}</code> &middot; Revisit UTC: <code>${esc(d.revisit_at_utc || "tag-only")}</code> &middot; Tags: ${esc((d.defer_tags || []).join(", "))}</p>
+            <button type="button" class="reopen-btn" data-type="${esc(d.subject_type)}" data-uid="${esc(d.subject_uid)}">Reopen</button>
+          </article>`).join("")
+      : "<p>No deferred items in this scope.</p>";
+
+    document.querySelectorAll(".reopen-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await apiPost("/api/workspace/reopen", {
+            subject_type: btn.getAttribute("data-type"),
+            subject_uid: btn.getAttribute("data-uid"),
+            reason: "Reopened from unified workspace queue.",
+          });
+          setStatus("Reopened item cleanly (prior proposal history preserved).");
+          await loadActiveTab();
+        } catch (err) {
+          setError(err.message);
+        }
+      });
+    });
+
+    const srBox = document.getElementById("ideas-search-results");
+    if (data.search_result) {
+      const sr = data.search_result;
+      srBox.innerHTML = `<p><strong>Visible matches:</strong> ${esc(sr.total_count)}</p>` +
+        (sr.items.length
+          ? `<ul>${sr.items.map((it) => `<li><code>${esc(it.record_type)}</code> <code>${esc(it.record_id)}</code> (${esc(it.access_classification)}): ${esc(it.snippet)}</li>`).join("")}</ul>`
+          : "<p>No visible matches.</p>");
+    } else {
+      srBox.innerHTML = "";
+    }
+  }
+
+  function renderResearch(data) {
+    lastResearchState = data;
+    const sel = document.getElementById("investigation-select");
+    sel.innerHTML = data.investigations.map((inv) =>
+      `<option value="${esc(inv.investigation_uid)}" ${inv.investigation_uid === data.selected_investigation_uid ? "selected" : ""}>${esc(inv.working_title || inv.question)} (${esc(inv.state)})</option>`
+    ).join("");
+
+    const nbBox = document.getElementById("research-notebook-body");
+    if (!data.notebook) {
+      nbBox.innerHTML = "<div class='card'><p>No permitted investigations in this scope.</p></div>";
+      document.getElementById("research-recall-content").innerHTML = "<p>Select an investigation to view synthetic recall.</p>";
+      return;
+    }
+
+    const nb = data.notebook;
+    const inv = nb.investigation;
+    const contribsHtml = nb.all_contributions.map((c) => `
+      <li>
+        <span class="badge">${esc(c.domain)}</span>
+        <span class="badge badge-accent">${esc(c.epistemic_kind)}</span>
+        <strong>${esc(c.claim_summary)}</strong>
+        (${esc(c.author_id)} / v${esc(c.revision_number)}${c.is_superseded ? " · superseded original preserved" : ""})
+      </li>`).join("");
+
+    const contraHtml = nb.contradictions.length
+      ? `<ul>${nb.contradictions.map((p) => `<li><strong>${esc(p.original_author)}:</strong> ${esc(p.original_claim)} &harr; <strong>${esc(p.opposing_author)}:</strong> ${esc(p.opposing_claim)}</li>`).join("")}</ul>`
+      : "<p>None recorded.</p>";
+
+    const missingHtml = nb.missing_evidence.length
+      ? `<ul>${nb.missing_evidence.map((m) => `<li>[${esc(m.domain)}] ${esc(m.claim_summary || m.source_ref)} &mdash; ${esc(m.missing_source_detail || m.missing_reason)}</li>`).join("")}</ul>`
+      : "<p>None recorded.</p>";
+
+    const propHtml = data.proposals.length
+      ? `<ul>${data.proposals.map((p) => `<li><strong>Rev ${esc(p.revision_number)} (${esc(p.choice)})</strong> &mdash; <code>${esc(p.state)}</code> / ${esc(p.owner_disposition)}: ${esc(p.rationale)}</li>`).join("")}</ul>`
+      : "<p>No proposals yet.</p>";
+
+    nbBox.innerHTML = `
+      <div class="card">
+        <h3>${esc(inv.working_title || inv.question)}</h3>
+        <p>${esc(inv.question)}</p>
+        <p class="subtitle">ID: <code>${esc(inv.investigation_uid)}</code> &middot; State: <code>${esc(inv.state)}</code> &middot; Commercial Assessment: ${nb.commercial_assessment_present ? "Provided" : "Not provided (optional)"} &middot; Visible contributions: ${esc(nb.counts.total_visible_contributions)}</p>
+        <h4>Notebook Contributions</h4><ul>${contribsHtml}</ul>
+        <h4>Contradictory Claims Preserved</h4>${contraHtml}
+        <h4>Missing Evidence &amp; Unavailable Sources</h4>${missingHtml}
+        <h4>Decision Proposal History (Proposal Only)</h4>${propHtml}
+      </div>`;
+
+    const recall = data.recall;
+    document.getElementById("research-recall-content").innerHTML = (recall && recall.suggestions.length)
+      ? `<ul>${recall.suggestions.map((s) => `
+          <li>
+            <strong>${esc(s.title)}</strong> (<code>${esc(s.source_connector)}</code>, score ${esc(s.score)})
+            ${s.name_only_match ? '<span class="badge badge-warn">Name-Only Overlap &mdash; Never Auto-Merged</span>' : ""}
+            <br><span class="subtitle">Why matched: ${esc(s.match_reasons.join("; "))}</span>
+          </li>`).join("")}</ul>`
+      : "<p>No permitted recall suggestions in this scope.</p>";
+  }
+
+  function renderOperations(data) {
+    const sessions = data.observations.sessions;
+    document.getElementById("ops-sessions-body").innerHTML = sessions.length
+      ? `<div class="table-wrap"><table><caption>Concurrent runs and sessions (reconstructed from SQLite)</caption>
+          <thead><tr><th>Host &amp; Adapter</th><th>Activity &amp; Freshness</th><th>Observed Liveness</th><th>Execution / Scientific Verdict</th><th>Progress</th><th>Attribution &amp; Provenance</th></tr></thead>
+          <tbody>${sessions.map((s) => `
+            <tr>
+              <td><strong>${esc(s.process_identity.machine_alias)}</strong><br><code>${esc(s.adapter_id)} ${esc(s.adapter_version || "unknown")}</code> (${esc(s.session_mode)})</td>
+              <td><span class="badge">${esc(s.activity_state)}</span><br>${esc(s.freshness_status)} (age ${esc(s.age_seconds)}s)</td>
+              <td>${esc(s.observed_liveness)}</td>
+              <td>Exec: ${esc(s.execution_state)}<br>Verdict: ${esc(s.scientific_verdict)}</td>
+              <td>${esc(s.progress.display)}</td>
+              <td>${esc(s.attribution.confidence)}<br><code>${esc(s.attribution.run_uid || "unattributed")}</code></td>
+            </tr>`).join("")}</tbody></table></div>`
+      : "<p>No permitted sessions in this scope.</p>";
+
+    const adapters = Object.entries(data.adapters);
+    document.getElementById("ops-adapters-body").innerHTML = `<div class="table-wrap"><table>
+      <caption>4+1 Fixture-Validated Adapters (installed_client_qualified = false)</caption>
+      <thead><tr><th>Adapter</th><th>Version Status</th><th>Qualification</th><th>Control Posture</th></tr></thead>
+      <tbody>${adapters.map(([aid, p]) => `
+        <tr>
+          <td><strong>${esc(p.display_name)}</strong> (<code>${esc(aid)}</code>)</td>
+          <td>${esc(p.declared_version)} (${esc(p.version_status)})</td>
+          <td>${esc(p.qualification_scope)} (installed: no)</td>
+          <td>All control capabilities held_proposal_only or unsupported</td>
+        </tr>`).join("")}</tbody></table></div>`;
+
+    const handoversHtml = data.handovers.map((h) => `
+      <article class="card">
+        <strong>Handover <code>${esc(h.handover_uid)}</code>: ${esc(h.from_adapter_id)} &rarr; ${esc(h.target_adapter_id)}</strong>
+        <p>${esc(h.checkpoint_summary)}</p>
+        <p class="subtitle">Run: <code>${esc(h.run_uid)}</code> &middot; Attempt: <code>${esc(h.attempt_uid)}</code> &middot; Model turn ended: ${esc(h.model_turn_ended)} &middot; Scientific verdict: <code>${esc(h.scientific_verdict)}</code></p>
+      </article>`).join("");
+    const jobsHtml = data.held_job_proposals.map((j) => `
+      <li><code>${esc(j.proposal_uid)}</code> &mdash; ${esc(j.title)} (state: <code>${esc(j.state)}</code>, authority_conferred: <code>${esc(j.authority_conferred)}</code>)</li>`
+    ).join("");
+    document.getElementById("ops-handovers-body").innerHTML =
+      (handoversHtml || "<p>No handovers in this scope.</p>") +
+      (jobsHtml ? `<h4>Held Job Proposals</h4><ul>${jobsHtml}</ul>` : "");
+
+    const findings = data.p04a.findings;
+    document.getElementById("ops-p04a-body").innerHTML = findings.length
+      ? findings.map((f) => `
+          <article class="card">
+            <strong>${esc(f.safe_label)}</strong> (${esc(f.machine_alias)} &middot; ${esc(f.workload_type)})
+            <span class="badge badge-err">${esc(f.status)}</span>
+            <p class="subtitle">Finding: <code>${esc(f.finding_uid)}</code> &middot; Notifications: ${esc(f.notification_count)} &middot; Ack: ${f.acknowledgement ? esc(f.acknowledgement.actor_id + " — " + f.acknowledgement.reason) : "none"}</p>
+            <ul>${f.matched_signals.map((s) => `<li><strong>${esc(s.signal)}:</strong> ${esc(s.detail)}</li>`).join("")}</ul>
+          </article>`).join("")
+      : "<p>No permitted P04a findings in this scope.</p>";
+
+    const fSel = document.getElementById("p04a-finding-select");
+    fSel.innerHTML = findings.map((f) =>
+      `<option value="${esc(f.finding_uid)}">${esc(f.safe_label)} (${esc(f.machine_alias)} · ${esc(f.status)})</option>`
+    ).join("");
+  }
+
+  function renderMachines(data) {
+    document.getElementById("machines-list").innerHTML = data.machines.length
+      ? data.machines.map((m) => `
+          <article class="card">
+            <h3>${esc(m.machine_alias)} (<code>${esc(m.host_boot_id)}</code>)
+              <span class="badge ${m.freshness_status === "fresh" ? "badge-ok" : "badge-warn"}">Freshness: ${esc(m.freshness_status)}</span>
+            </h3>
+            <p class="subtitle">Observed UTC: <code>${esc(m.observed_at_utc || "unknown")}</code> &middot; Age: ${esc(m.age_seconds)}s &middot; Coverage: ${esc(m.coverage_status)}</p>
+            <dl class="kv-grid">
+              <div><dt>CPU Free / Reserved</dt><dd>${esc(m.cpu.observed_free_cores_total ?? "unknown")} free / ${esc(m.cpu.reserved_cores_total ?? 0)} reserved</dd></div>
+              <div><dt>CPU Thermal / Throttle Delta</dt><dd>${esc(m.cpu.thermal_state)} / delta: ${m.cpu.counter_reset_detected ? "counter reset (unknown)" : esc(m.cpu.throttle_delta ?? "unknown")}</dd></div>
+              <div><dt>RAM Free / Reserved</dt><dd>${esc(m.memory_and_scratch.ram_free_gb ?? "unknown")} GB / ${esc(m.memory_and_scratch.ram_reserved_gb ?? 0)} GB</dd></div>
+              <div><dt>Reservations Auto-Released</dt><dd>${esc(m.reservations.auto_released_count)} (never auto-released)</dd></div>
+            </dl>
+            ${m.gpus.length ? `<div class="table-wrap"><table><caption>GPU devices on ${esc(m.machine_alias)}</caption>
+              <thead><tr><th>Device</th><th>Occupancy</th><th>Observed Activity</th><th>Thermal</th><th>Throttle Delta</th></tr></thead>
+              <tbody>${m.gpus.map((g) => `
+                <tr>
+                  <td><code>${esc(g.device_uid)}</code> (${esc(g.model_label)})</td>
+                  <td>${esc(g.occupancy_state)}</td>
+                  <td>${esc(g.observed_activity)}</td>
+                  <td>${esc(g.thermal_state)}</td>
+                  <td>${g.counter_reset_detected ? "counter reset (unknown)" : esc(g.throttle_delta ?? "unknown")}</td>
+                </tr>`).join("")}</tbody></table></div>` : ""}
+            ${m.uncertainty_notes.length ? `<ul>${m.uncertainty_notes.map((u) => `<li>${esc(u)}</li>`).join("")}</ul>` : ""}
+          </article>`).join("")
+      : "<p>No permitted machines in this scope.</p>";
+
+    document.getElementById("machines-coverage-body").innerHTML = data.p04a_coverage.length
+      ? `<div class="table-wrap"><table><caption>Per-machine, per-source P04a coverage</caption>
+          <thead><tr><th>Host</th><th>Source</th><th>Status</th><th>Effective State</th><th>Last Successful UTC</th></tr></thead>
+          <tbody>${data.p04a_coverage.map((c) => `
+            <tr>
+              <td>${esc(c.machine_alias)}</td>
+              <td><code>${esc(c.source_name)}</code></td>
+              <td>${esc(c.status)}</td>
+              <td>${esc(c.effective_state)}</td>
+              <td><code>${esc(c.last_successful_observation_utc || "never")}</code></td>
+            </tr>`).join("")}</tbody></table></div>`
+      : "<p>No permitted coverage entries.</p>";
+  }
+
+  async function loadActiveTab() {
+    try {
+      if (activeTabId === "tab-overview") {
+        renderOverview(await apiGet("/api/workspace/overview"));
+      } else if (activeTabId === "tab-ideas") {
+        const q = document.getElementById("search-query-input").value.trim();
+        const t = document.getElementById("search-tag-input").value.trim();
+        const params = new URLSearchParams();
+        if (q) params.set("q", q);
+        if (t) params.set("tag", t);
+        const suffix = params.toString() ? "?" + params.toString() : "";
+        renderIdeas(await apiGet("/api/workspace/ideas" + suffix));
+      } else if (activeTabId === "tab-research") {
+        const sel = document.getElementById("investigation-select").value;
+        const suffix = sel ? "?investigation_uid=" + encodeURIComponent(sel) : "";
+        renderResearch(await apiGet("/api/workspace/research" + suffix));
+      } else if (activeTabId === "tab-operations") {
+        renderOperations(await apiGet("/api/workspace/operations"));
+      } else if (activeTabId === "tab-machines") {
+        renderMachines(await apiGet("/api/workspace/machines"));
+      }
+      setStatus("Loaded " + activeTabId.replace("tab-", "") + " view under synthetic scope: " + currentScope() + ".");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  function selectTab(tab) {
+    activeTabId = tab.id;
+    tabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+    panels.forEach((p) => { p.hidden = (p.id !== tab.getAttribute("aria-controls")); });
+    loadActiveTab();
+  }
+
+  tabs.forEach((tab, idx) => {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", (ev) => {
+      if (ev.key === "ArrowRight") { ev.preventDefault(); const n = tabs[(idx + 1) % tabs.length]; n.focus(); selectTab(n); }
+      if (ev.key === "ArrowLeft") { ev.preventDefault(); const n = tabs[(idx - 1 + tabs.length) % tabs.length]; n.focus(); selectTab(n); }
+      if (ev.key === "Home") { ev.preventDefault(); tabs[0].focus(); selectTab(tabs[0]); }
+      if (ev.key === "End") { ev.preventDefault(); tabs[tabs.length - 1].focus(); selectTab(tabs[tabs.length - 1]); }
+    });
+  });
+
+  paletteSelect.addEventListener("change", () => {
+    htmlEl.setAttribute("data-palette", paletteSelect.value);
+    setStatus("Colour palette set to " + paletteSelect.value + ".");
+  });
+
+  textScaleSelect.addEventListener("change", () => {
+    htmlEl.setAttribute("data-text-scale", textScaleSelect.value);
+    setStatus("Text size set to " + textScaleSelect.value + "%.");
+  });
+
+  scopeSelect.addEventListener("change", () => loadActiveTab());
+  document.getElementById("refresh-btn").addEventListener("click", () => loadActiveTab());
+  document.getElementById("investigation-select").addEventListener("change", () => loadActiveTab());
+
+  document.getElementById("idea-capture-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    try {
+      const sentence = document.getElementById("idea-sentence-input").value;
+      const title = document.getElementById("idea-title-input").value || null;
+      const rawTags = document.getElementById("idea-tags-input").value;
+      const tags = rawTags ? rawTags.split(",").map((s) => s.trim()).filter(Boolean) : [];
+      const cls = document.getElementById("idea-class-select").value;
+      await apiPost("/api/workspace/ideas", { idea_sentence: sentence, title, tags, access_classification: cls });
+      document.getElementById("idea-sentence-input").value = "";
+      document.getElementById("idea-title-input").value = "";
+      setStatus("Captured idea durably in disposable SQLite.");
+      await loadActiveTab();
+    } catch (err) {
+      setError(err.message);
+    }
+  });
+
+  document.getElementById("ideas-search-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    await loadActiveTab();
+  });
+
+  document.getElementById("decision-proposal-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    try {
+      if (!lastResearchState || !lastResearchState.notebook) throw new Error("No investigation selected.");
+      const invUid = lastResearchState.selected_investigation_uid;
+      const choice = document.querySelector('input[name="choice"]:checked').value;
+      const rationale = document.getElementById("decision-rationale-input").value;
+      const rawTags = document.getElementById("decision-defer-tags-input").value;
+      const deferTags = rawTags ? rawTags.split(",").map((s) => s.trim()).filter(Boolean) : [];
+      const evUids = lastResearchState.notebook.all_contributions.slice(0, 2).map((c) => c.contribution_uid);
+      await apiPost("/api/workspace/decisions", {
+        investigation_uid: invUid,
+        choice,
+        rationale,
+        reviewed_evidence_uids: evUids,
+        existing_project_uid: choice === "extend_existing" ? lastResearchState.existing_project_uid : null,
+        defer_tags: choice === "defer" ? deferTags : null,
+      });
+      document.getElementById("decision-rationale-input").value = "";
+      setStatus("Recorded DEC-001 proposal (state='proposal', pending private owner approval).");
+      await loadActiveTab();
+    } catch (err) {
+      setError(err.message);
+    }
+  });
+
+  async function runExport(fmt) {
+    try {
+      const invUid = document.getElementById("investigation-select").value;
+      if (!invUid) throw new Error("No investigation selected.");
+      const data = await apiGet("/api/workspace/export/" + encodeURIComponent(invUid) + "?format=" + fmt);
+      const box = document.getElementById("research-export-output");
+      const pre = document.getElementById("research-export-pre");
+      box.hidden = false;
+      pre.textContent = fmt === "json" ? JSON.stringify(data.bundle, null, 2) : data.markdown;
+      setStatus("Generated scoped " + fmt.toUpperCase() + " export.");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+  document.getElementById("export-md-btn").addEventListener("click", () => runExport("markdown"));
+  document.getElementById("export-json-btn").addEventListener("click", () => runExport("json"));
+
+  document.getElementById("p04a-ack-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    try {
+      const fuid = document.getElementById("p04a-finding-select").value;
+      const reason = document.getElementById("p04a-ack-reason").value;
+      await apiPost("/api/workspace/p04a/acknowledge", { finding_uid: fuid, reason });
+      document.getElementById("p04a-ack-reason").value = "";
+      setStatus("Persisted durable P04a acknowledgement to SQLite.");
+      await loadActiveTab();
+    } catch (err) {
+      setError(err.message);
+    }
+  });
+
+  loadActiveTab();
+})();
+</script>
+</body>
+</html>

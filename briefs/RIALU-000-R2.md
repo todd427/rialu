@@ -1,5 +1,5 @@
 # RIALU-000-R2 — Close offline authority model security findings
-**Status:** ready
+**Status:** in-progress
 **Priority:** P0
 **Authored:** 2026-12-30
 **Prerequisites:** owner disposition BUILD-001; shared provisional Stage B baseline; R1 review evidence pinned below. No authority acceptance implied.
