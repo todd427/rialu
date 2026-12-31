@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en" data-palette="system" data-text-scale="100" data-density="comfortable">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rialú — Research Command Centre</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23134275'/%3E%3Ctext x='16' y='23' font-family='system-ui,sans-serif' font-size='20' font-weight='800' text-anchor='middle' fill='%23ffffff'%3ER%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="app-shell">
+    <!-- Persistent Desktop Sidebar -->
+    <aside class="sidebar" id="desktop-sidebar" aria-label="Workspace navigation">
+      <div class="sidebar-brand">
+        <a href="#/home" class="brand-link" aria-label="Rialú Home">
+          <span class="brand-mark" aria-hidden="true">R</span>
+          <span class="brand-text">
+            <span class="brand-name">Rialú</span>
+            <span class="demo-pill">Demo data • no live controls</span>
+          </span>
+        </a>
+      </div>
+
+      <nav class="nav-list" aria-label="Primary sections" id="sidebar-nav">
+        <a href="#/home" class="nav-item" data-route="home">
+          <span class="nav-icon" aria-hidden="true">⌂</span>
+          <span class="nav-label">Home</span>
+          <span class="nav-count" id="nav-count-home" hidden></span>
+        </a>
+        <a href="#/projects" class="nav-item" data-route="projects">
+          <span class="nav-icon" aria-hidden="true">◫</span>
+          <span class="nav-label">Projects</span>
+          <span class="nav-count" id="nav-count-projects"></span>
+        </a>
+        <a href="#/ideas" class="nav-item" data-route="ideas">
+          <span class="nav-icon" aria-hidden="true">✦</span>
+          <span class="nav-label">Ideas</span>
+          <span class="nav-count" id="nav-count-ideas"></span>
+        </a>
+        <a href="#/research" class="nav-item" data-route="research">
+          <span class="nav-icon" aria-hidden="true">▤</span>
+          <span class="nav-label">Research</span>
+          <span class="nav-count" id="nav-count-research"></span>
+        </a>
+        <a href="#/operations" class="nav-item" data-route="operations">
+          <span class="nav-icon" aria-hidden="true">◎</span>
+          <span class="nav-label">Operations</span>
+          <span class="nav-count" id="nav-count-operations"></span>
+        </a>
+        <a href="#/machines" class="nav-item" data-route="machines">
+          <span class="nav-icon" aria-hidden="true">⬡</span>
+          <span class="nav-label">Machines</span>
+          <span class="nav-count" id="nav-count-machines"></span>
+        </a>
+        <a href="#/decisions" class="nav-item" data-route="decisions">
+          <span class="nav-icon" aria-hidden="true">⚑</span>
+          <span class="nav-label">Decisions</span>
+          <span class="nav-count" id="nav-count-decisions"></span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="scope-foot" id="sidebar-scope-summary">
+          <span class="scope-foot-label">Viewing as</span>
+          <strong id="sidebar-scope-name">Owner (demo)</strong>
+        </div>
+        <button type="button" class="btn btn-subtle btn-full" id="sidebar-settings-btn">
+          Appearance &amp; settings
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+    <aside
+      class="mobile-drawer"
+      id="mobile-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Navigation menu"
+      hidden
+    >
+      <div class="drawer-header">
+        <div class="brand-link">
+          <span class="brand-mark" aria-hidden="true">R</span>
+          <span class="brand-text">
+            <span class="brand-name">Rialú</span>
+            <span class="demo-pill">Demo data • no live controls</span>
+          </span>
+        </div>
+        <button type="button" class="btn btn-icon" id="drawer-close-btn" aria-label="Close navigation menu">✕</button>
+      </div>
+      <nav class="nav-list" aria-label="Mobile sections" id="drawer-nav">
+        <a href="#/home" class="nav-item" data-route="home"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">Home</span></a>
+        <a href="#/projects" class="nav-item" data-route="projects"><span class="nav-icon" aria-hidden="true">◫</span><span class="nav-label">Projects</span></a>
+        <a href="#/ideas" class="nav-item" data-route="ideas"><span class="nav-icon" aria-hidden="true">✦</span><span class="nav-label">Ideas</span></a>
+        <a href="#/research" class="nav-item" data-route="research"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-label">Research</span></a>
+        <a href="#/operations" class="nav-item" data-route="operations"><span class="nav-icon" aria-hidden="true">◎</span><span class="nav-label">Operations</span></a>
+        <a href="#/machines" class="nav-item" data-route="machines"><span class="nav-icon" aria-hidden="true">⬡</span><span class="nav-label">Machines</span></a>
+        <a href="#/decisions" class="nav-item" data-route="decisions"><span class="nav-icon" aria-hidden="true">⚑</span><span class="nav-label">Decisions</span></a>
+      </nav>
+      <div class="drawer-footer">
+        <div class="field">
+          <label for="drawer-palette-select">Palette</label>
+          <select id="drawer-palette-select" data-palette-control>
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="paper">Paper</option>
+            <option value="contrast">Contrast</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-subtle btn-full" id="drawer-settings-btn">All settings &amp; demo scope</button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-column">
+      <header class="topbar" role="banner">
+        <div class="topbar-left">
+          <button
+            type="button"
+            class="btn btn-icon mobile-only"
+            id="mobile-menu-btn"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+            aria-controls="mobile-drawer"
+          >☰</button>
+          <a href="#/home" class="mobile-brand mobile-only" aria-label="Rialú Home">
+            <span class="brand-name">Rialú</span>
+          </a>
+
+          <div class="search-wrap" role="search" aria-label="Search workspace">
+            <label for="global-search-input" class="sr-only">Search projects, ideas, research, runs, machines, and decisions</label>
+            <input
+              type="search"
+              id="global-search-input"
+              class="search-input"
+              placeholder="Search projects, ideas, runs, machines…"
+              autocomplete="off"
+              aria-expanded="false"
+              aria-controls="global-search-results"
+            >
+            <span class="search-kbd" aria-hidden="true">/</span>
+            <div class="search-popover" id="global-search-results" role="region" aria-label="Search results" hidden></div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-primary" id="new-idea-btn">
+            <span aria-hidden="true">+</span> New idea
+          </button>
+
+          <div class="palette-quick desktop-only">
+            <label for="topbar-palette-select" class="sr-only">Colour palette</label>
+            <select id="topbar-palette-select" class="select-compact" data-palette-control aria-label="Colour palette">
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+              <option value="paper">Paper</option>
+              <option value="contrast">Contrast</option>
+            </select>
+          </div>
+
+          <button type="button" class="btn btn-subtle" id="topbar-settings-btn" aria-label="Settings">
+            <span aria-hidden="true">⚙</span>
+            <span class="btn-text-desktop">Settings</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="mobile-demo-strip mobile-only">
+        <span class="demo-pill">Demo data • no live controls</span>
+        <span class="scope-chip" id="mobile-scope-chip">Owner</span>
+      </div>
+
+      <!-- Mode banner (only shown when non-normal preview mode or non-owner scope is active) -->
+      <div class="context-bar" id="context-bar" hidden></div>
+
+      <main id="main-content" class="main-content" tabindex="-1">
+        <div id="live-status" class="live-banner live-status" role="status" aria-live="polite" hidden></div>
+        <div id="live-alert" class="live-banner live-alert" role="alert" aria-live="assertive" hidden></div>
+        <div id="view-root"></div>
+      </main>
+
+      <footer class="app-footer" role="contentinfo">
+        <p>
+          <strong>Demo data • no live controls.</strong>
+          All projects, runs, decisions, and floral host readings are local sample fixtures.
+          Browser scope filtering demonstrates UI behaviour only, not production security.
+        </p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Quick Capture New Idea Dialog -->
+  <dialog id="idea-dialog" class="modal" aria-labelledby="idea-dialog-title">
+    <div class="modal-head">
+      <h2 id="idea-dialog-title">Capture an idea</h2>
+      <button type="button" class="btn btn-icon" data-close-dialog="idea-dialog" aria-label="Close capture dialog">✕</button>
+    </div>
+    <form id="quick-idea-form" class="modal-body">
+      <p class="helper-text">One sentence is enough. No title, project, repository, or machine is required. Unfinished drafts are saved automatically.</p>
+      <div class="field">
+        <label for="quick-idea-sentence">What is worth investigating?</label>
+        <textarea id="quick-idea-sentence" rows="3" required placeholder="e.g. Check whether compacting index snapshots reduces memory spikes on 16 GB laptops."></textarea>
+      </div>
+      <details class="disclosure">
+        <summary>Optional details (working title, tags, visibility)</summary>
+        <div class="disclosure-body">
+          <div class="field">
+            <label for="quick-idea-title">Working title (optional)</label>
+            <input type="text" id="quick-idea-title" placeholder="Leave blank to derive from sentence">
+          </div>
+          <div class="field">
+            <label for="quick-idea-tags">Tags (comma-separated, optional)</label>
+            <input type="text" id="quick-idea-tags" placeholder="memory, indexing, laptops">
+          </div>
+          <div class="field">
+            <label for="quick-idea-visibility">Visibility</label>
+            <select id="quick-idea-visibility">
+              <option value="internal">Internal workspace</option>
+              <option value="public_safe">Shared / public-safe</option>
+              <option value="restricted">Restricted (owner only)</option>
+            </select>
+          </div>
+        </div>
+      </details>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-subtle" data-close-dialog="idea-dialog">Keep draft &amp; close</button>
+        <button type="submit" class="btn btn-primary">Save idea</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Settings & Preferences Dialog -->
+  <dialog id="settings-dialog" class="modal modal-wide" aria-labelledby="settings-dialog-title">
+    <div class="modal-head">
+      <h2 id="settings-dialog-title">Settings &amp; demo preview</h2>
+      <button type="button" class="btn btn-icon" data-close-dialog="settings-dialog" aria-label="Close settings">✕</button>
+    </div>
+    <div class="modal-body">
+      <section class="settings-section">
+        <h3>Appearance &amp; readability</h3>
+        <div class="settings-grid">
+          <div class="field">
+            <label for="settings-palette">Colour palette</label>
+            <select id="settings-palette" data-palette-control>
+              <option value="system">System (matches OS)</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+              <option value="paper">Paper (warm archival)</option>
+              <option value="contrast">Contrast (high contrast)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="settings-text-scale">Text size</label>
+            <select id="settings-text-scale">
+              <option value="100">100% (Default)</option>
+              <option value="125">125% (Large)</option>
+              <option value="150">150% (Extra large)</option>
+              <option value="200">200% (Maximum)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="settings-density">Layout spacing</label>
+            <select id="settings-density">
+              <option value="comfortable">Comfortable</option>
+              <option value="compact">Compact</option>
+            </select>
+          </div>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="settings-shortcuts" checked>
+          <label for="settings-shortcuts">Enable single-key shortcuts (<code>/</code> search, <code>n</code> new idea, <code>g</code> then section key)</label>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h3>Demo view scope &amp; edge states</h3>
+        <p class="helper-text">
+          Switch roles or simulate edge states to test how Rialú behaves across permissions and network conditions.
+          <strong>Browser scope switching is UI preview behaviour only, not production authentication.</strong>
+        </p>
+        <div class="settings-grid">
+          <div class="field">
+            <label for="settings-scope">Viewing scope (demo)</label>
+            <select id="settings-scope">
+              <option value="owner">Owner — full demo workspace</option>
+              <option value="assistant">Research Assistant — hides restricted notes &amp; Bramble host</option>
+              <option value="viewer">Read-Only Viewer — shared subset, no edits</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="settings-sim-mode">Workspace condition</label>
+            <select id="settings-sim-mode">
+              <option value="normal">Normal demo data</option>
+              <option value="empty">Empty workspace (no items)</option>
+              <option value="stale">Stale telemetry (all hosts delayed)</option>
+              <option value="offline">Simulated offline (sync paused)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h3>Local demo data</h3>
+        <p class="helper-text">Changes you make (captured ideas, proposals, alert acknowledgements, drafts) are stored locally in your browser.</p>
+        <div class="inline-actions">
+          <button type="button" class="btn btn-danger-outline" id="open-reset-btn">Reset demo data…</button>
+        </div>
+      </section>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-primary" data-close-dialog="settings-dialog">Done</button>
+    </div>
+  </dialog>
+
+  <!-- Scoped Export Preview Dialog -->
+  <dialog id="export-dialog" class="modal modal-wide" aria-labelledby="export-dialog-title">
+    <div class="modal-head">
+      <h2 id="export-dialog-title">Scoped export</h2>
+      <button type="button" class="btn btn-icon" data-close-dialog="export-dialog" aria-label="Close export dialog">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="helper-text" id="export-dialog-meta"></p>
+      <pre class="export-pre" id="export-dialog-pre" tabindex="0"></pre>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-subtle" id="export-copy-btn">Copy text</button>
+      <button type="button" class="btn btn-primary" id="export-download-btn">Download file</button>
+      <button type="button" class="btn btn-subtle" data-close-dialog="export-dialog">Close</button>
+    </div>
+  </dialog>
+
+  <!-- Confirm Reset Dialog -->
+  <dialog id="reset-dialog" class="modal" aria-labelledby="reset-dialog-title">
+    <div class="modal-head">
+      <h2 id="reset-dialog-title">Reset demo data?</h2>
+      <button type="button" class="btn btn-icon" data-close-dialog="reset-dialog" aria-label="Cancel reset">✕</button>
+    </div>
+    <div class="modal-body">
+      <p>This restores the sample projects, ideas, research notebooks, runs, alerts, and decisions to their initial state and clears saved drafts.</p>
+      <div class="checkbox-row">
+        <input type="checkbox" id="reset-keep-prefs" checked>
+        <label for="reset-keep-prefs">Keep my palette, text size, and spacing preferences</label>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-subtle" data-close-dialog="reset-dialog">Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirm-reset-btn">Reset demo data</button>
+    </div>
+  </dialog>
+
+  <script src="fixtures.js"></script>
+  <script src="state.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
