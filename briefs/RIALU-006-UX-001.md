@@ -1,5 +1,5 @@
 # RIALU-006-UX-001 — User-centred Rialú command centre prototype
-**Status:** ready
+**Status:** done
 **Authored:** 2026-12-31
 **Host:** Tulip (CPU-only)
 **Execution branch:** research/rialu-006-ux-001
