@@ -1,4 +1,4 @@
-"""Offline executable security policy model for Rialú v2.0 (RIALU-000-R1).
+"""Offline executable security policy model for Rialú v2.0 (contract 2.4.0, revision RIALU-000-R5).
 
 This package is a dependency-light reference specification (Python standard
 library only). It uses synthetic identities, fake time, and thread-safe
@@ -6,9 +6,13 @@ simulated durable state with no network listeners, subprocess launches, real
 credentials, or custom cryptography.
 """
 
+IMPLEMENTATION_REVISION = "RIALU-000-R5"
+CONTRACT_SCHEMA_VERSION = "2.4.0"
+
 from .models import (
     ActionRequest,
     BudgetApproval,
+    CanonicalOperation,
     CapacityProfile,
     ClaimRecord,
     DecisionResult,
@@ -17,6 +21,7 @@ from .models import (
     FakeClock,
     Grant,
     OutstandingOrder,
+    OwnerConfirmation,
     PersistenceWriteError,
     PolicyCompatibilityError,
     Principal,
@@ -26,9 +31,25 @@ from .models import (
     ResourceLimits,
     SafetyInterlockPolicy,
     SyntheticTelemetrySample,
+    VALID_OPERATION_KINDS,
     WorkerNode,
+    canonical_approve_budget_operation,
+    canonical_approve_safety_interlock_operation,
+    canonical_authorise_grant_operation,
+    canonical_direct_emergency_operation,
+    canonical_direct_evaluate_operation,
+    canonical_mark_claim_uncertain_operation,
+    canonical_publication_freeze_operation,
+    canonical_reconcile_persistence_operation,
+    canonical_reconcile_uncertain_claim_operation,
+    canonical_revoke_device_operation,
+    canonical_revoke_principal_operation,
+    canonicalize_value,
     compute_binding_digest,
     compute_budget_digest,
+    compute_owner_confirmation_digest,
+    create_owner_confirmation,
+    is_valid_id,
 )
 from .store import DurablePolicyStore
 from .evaluator import DEFAULT_POLICY_PATH, PolicyEvaluator, validate_policy_data
@@ -36,8 +57,10 @@ from .evaluator import DEFAULT_POLICY_PATH, PolicyEvaluator, validate_policy_dat
 __all__ = [
     "ActionRequest",
     "BudgetApproval",
+    "CanonicalOperation",
     "CapacityProfile",
     "ClaimRecord",
+    "CONTRACT_SCHEMA_VERSION",
     "DEFAULT_POLICY_PATH",
     "DecisionResult",
     "Device",
@@ -45,7 +68,9 @@ __all__ = [
     "EmergencyTargetStatus",
     "FakeClock",
     "Grant",
+    "IMPLEMENTATION_REVISION",
     "OutstandingOrder",
+    "OwnerConfirmation",
     "PersistenceWriteError",
     "PolicyCompatibilityError",
     "PolicyEvaluator",
@@ -56,8 +81,24 @@ __all__ = [
     "ResourceLimits",
     "SafetyInterlockPolicy",
     "SyntheticTelemetrySample",
+    "VALID_OPERATION_KINDS",
     "WorkerNode",
+    "canonical_approve_budget_operation",
+    "canonical_approve_safety_interlock_operation",
+    "canonical_authorise_grant_operation",
+    "canonical_direct_emergency_operation",
+    "canonical_direct_evaluate_operation",
+    "canonical_mark_claim_uncertain_operation",
+    "canonical_publication_freeze_operation",
+    "canonical_reconcile_persistence_operation",
+    "canonical_reconcile_uncertain_claim_operation",
+    "canonical_revoke_device_operation",
+    "canonical_revoke_principal_operation",
+    "canonicalize_value",
     "compute_binding_digest",
     "compute_budget_digest",
+    "compute_owner_confirmation_digest",
+    "create_owner_confirmation",
+    "is_valid_id",
     "validate_policy_data",
 ]

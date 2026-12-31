@@ -1,6 +1,6 @@
 # RIALU-000-R4 — Bounded offline authority remediation and complete regression reconciliation
 
-**Status:** ready
+**Status:** in-progress
 **Authored:** 2026-12-30
 **Host:** Iris (CPU-only, fresh implementation session distinct from independent review)
 **Execution branch:** dev/v2.0-rialu-000-r4
