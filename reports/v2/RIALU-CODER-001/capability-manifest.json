@@ -1,0 +1,700 @@
+{
+  "contract_version": "ops-preview/0.1",
+  "default_policy_excluded_workers": [
+    "rose"
+  ],
+  "docs_retrieved_utc": "2027-01-01",
+  "firstlight_flowers": [
+    {
+      "display_name": "Daisy",
+      "host": "daisy",
+      "icon": "\ud83c\udf3c"
+    },
+    {
+      "display_name": "Iris",
+      "host": "iris",
+      "icon": "\ud83e\udebb"
+    },
+    {
+      "display_name": "Rose",
+      "host": "rose",
+      "icon": "\ud83c\udf39"
+    },
+    {
+      "display_name": "Lava",
+      "host": "lava",
+      "icon": "\ud83c\udf0b"
+    },
+    {
+      "display_name": "Lily",
+      "host": "lily",
+      "icon": "\ud83e\udeb7"
+    },
+    {
+      "display_name": "Poppy",
+      "host": "poppy",
+      "icon": "\ud83c\udf3a"
+    },
+    {
+      "display_name": "Tulip",
+      "host": "tulip",
+      "icon": "\ud83c\udf37"
+    }
+  ],
+  "firstlight_pinned_commit": "a9a894f71edb7106581f4c74410fa154482c9919",
+  "manifest_sha256": "e600803557099ec66ee20e5cc39dd36d65298452372c5dd8cae2e9a80a7731be",
+  "ownership_boundaries": {
+    "rialu": {
+      "does_not_own": [
+        "queue_claims",
+        "direct_worker_exec",
+        "credential_custody",
+        "browser_authority_grant"
+      ],
+      "faire_dependency": false,
+      "owns": [
+        "intent_capture",
+        "portfolio_evidence_reconciliation",
+        "owner_decisions_and_proposals"
+      ]
+    },
+    "taisce": {
+      "does_not_own": [
+        "job_execution_authority",
+        "ui_secret_display"
+      ],
+      "owns": [
+        "credential_custody",
+        "scoped_reference_issuance",
+        "secret_audit"
+      ],
+      "pinned_repo_commit": "d819a38194ac4229706ce76a585796b4dce80365"
+    },
+    "teas_and_tomhas": {
+      "does_not_own": [
+        "quota_inference",
+        "authority_grant_minting"
+      ],
+      "firstlight_pinned_repo_commit": "a9a894f71edb7106581f4c74410fa154482c9919",
+      "owns": [
+        "thermal_and_load_telemetry",
+        "chat_context_observation"
+      ],
+      "teas_pinned_repo_commit": "2af1679a0512a7802807f9f4ec704b4d754d9f00"
+    },
+    "timire": {
+      "does_not_own": [
+        "owner_decision_authority",
+        "credential_custody"
+      ],
+      "owns": [
+        "job_scheduling",
+        "workload_placement_ranking",
+        "atomic_claim_and_dispatch"
+      ],
+      "pinned_repo_commit": "641790cb47ca0252de1ffdc5ffb53760a01a2454"
+    },
+    "worker_local_adapter": {
+      "does_not_own": [
+        "authority_grant_minting",
+        "cross_worker_fallback",
+        "auto_billing"
+      ],
+      "owns": [
+        "local_capability_reporting",
+        "command_argv_planning",
+        "process_isolation_and_cleanup",
+        "stream_event_parsing",
+        "worker_local_auth_verification"
+      ]
+    }
+  },
+  "providers": {
+    "agy": {
+      "auth": {
+        "provider_account_login_template": [
+          "agy",
+          "login",
+          "--no-browser"
+        ],
+        "provider_policy_notes": "Google account OAuth via `--no-browser` prints one-time authorization URL and accepts verification code in private worker channel; or approved scoped API credential via Taisce reference.",
+        "provider_status_template": [
+          "agy",
+          "login",
+          "--status"
+        ],
+        "public_docs_url": "https://antigravity.google/docs/install/",
+        "supports_no_browser_or_device_flow": "documented",
+        "supports_taisce_api_key_ref": true,
+        "unknown_remote_behavior_notes": "Exact token refresh TTL, `--status` JSON schema across installed AGY versions, and remote SSH callback edge cases remain unqualified until live worker qualification."
+      },
+      "capabilities": {
+        "cancel": {
+          "documented_support": "supported",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "cancel",
+          "qualification_reason": "Owned fake process-group SIGTERM/acknowledgment verified; real daemon cancel NOT_RUN.",
+          "real_qualification": "NOT_RUN"
+        },
+        "handoff": {
+          "documented_support": "supported",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "handoff",
+          "qualification_reason": "Creates new native session carrying immutable evidence lineage.",
+          "real_qualification": "NOT_RUN"
+        },
+        "pause_at_checkpoint": {
+          "documented_support": "conditional",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "pause_at_checkpoint",
+          "qualification_reason": "Adapter-level safe checkpoint boundary; raw SIGSTOP prohibited.",
+          "real_qualification": "NOT_RUN"
+        },
+        "queue_followup": {
+          "documented_support": "conditional",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "queue_followup",
+          "qualification_reason": "Queued turn delivered by adapter only at safe turn-complete boundary.",
+          "real_qualification": "NOT_RUN"
+        },
+        "resume": {
+          "documented_support": "supported",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "resume",
+          "qualification_reason": "Documented exact conversation ID (`--conversation <id>`); blind latest resume disallowed; real binary NOT_RUN.",
+          "real_qualification": "NOT_RUN"
+        },
+        "start": {
+          "documented_support": "supported",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "start",
+          "qualification_reason": "Documented `agy -p --output-format stream-json`; verified in synthetic fake harness only; real binary NOT_RUN.",
+          "real_qualification": "NOT_RUN"
+        }
+      },
+      "coder": "agy",
+      "display_name": "AGY",
+      "docs": [
+        {
+          "documented_version": "public-docs-2027-01 (unpinned; local installed version unknown)",
+          "notes": "Headless `-p`, `--output-format stream-json`, `--conversation <id>`, `agy login --no-browser`, `agy login --status`.",
+          "provider": "agy",
+          "retrieved_utc": "2027-01-01",
+          "url": "https://antigravity.google/docs/install/"
+        }
+      ],
+      "executable_name": "agy",
+      "forbidden_flags": [
+        "--auto-approve",
+        "--auto-approve-all",
+        "--bypass-permissions",
+        "--continue",
+        "--dangerously-bypass-approvals-and-sandbox",
+        "--dangerously-skip-permissions",
+        "--full-auto",
+        "--last",
+        "--latest",
+        "--no-approval",
+        "--skip-approvals",
+        "--yes",
+        "--yolo",
+        "-c",
+        "-y",
+        "bypassPermissions",
+        "danger-full-access",
+        "dontAsk"
+      ],
+      "headless_resume_qualified_offline": true,
+      "headless_resume_template": [
+        "agy",
+        "--conversation",
+        "<native_session_ref>",
+        "-p",
+        "--output-format",
+        "stream-json"
+      ],
+      "headless_start_template": [
+        "agy",
+        "-p",
+        "--output-format",
+        "stream-json"
+      ],
+      "installed_version": "unknown",
+      "installed_version_qualified": false,
+      "parity_notes": "Installed AGY CLI version and exact approval flag spelling on Iris/fleet hosts are NOT verified locally (real binary never invoked).",
+      "permission_profiles": {
+        "read_only_review": {
+          "allows_workspace_writes": false,
+          "approval_mode_summary": "Read-only review; workspace writes and bypass disallowed",
+          "argv_flags": [
+            "--approval-mode",
+            "read-only"
+          ],
+          "never_lowers_approval": true,
+          "profile": "read_only_review"
+        },
+        "standard_coding": {
+          "allows_workspace_writes": true,
+          "approval_mode_summary": "Workspace-bounded coding; destructive/bypass flags disallowed",
+          "argv_flags": [
+            "--approval-mode",
+            "workspace-write"
+          ],
+          "never_lowers_approval": true,
+          "profile": "standard_coding"
+        }
+      },
+      "prompt_delivery_mode": "stdin",
+      "real_execution_exposed": false,
+      "real_qualification": "NOT_RUN",
+      "stream_format": "ndjson/stream-json",
+      "supports_exact_native_session_id": true,
+      "vendor": "Google Antigravity"
+    },
+    "claude": {
+      "auth": {
+        "provider_account_login_template": [
+          "claude",
+          "auth",
+          "login"
+        ],
+        "provider_policy_notes": "Official `claude auth login` (browser/OAuth or `--console`) and `claude auth status` (JSON status, exit 0/1); remote headless login may require a qualified private terminal callback/SSH tunnel or approved scoped Taisce API credential reference (distinct billing mode, never auto-switched).",
+        "provider_status_template": [
+          "claude",
+          "auth",
+          "status"
+        ],
+        "public_docs_url": "https://code.claude.com/docs/en/cli-reference",
+        "supports_no_browser_or_device_flow": "unknown_remote_callback",
+        "supports_taisce_api_key_ref": true,
+        "unknown_remote_behavior_notes": "Exact remote headless OAuth callback behavior without local browser on Iris/fleet Linux hosts is unqualified locally; firstlight daisy.npm.txt lists `@anthropic-ai/claude-code` without pinned version and iris has no npm manifest."
+      },
+      "capabilities": {
+        "cancel": {
+          "documented_support": "supported",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "cancel",
+          "qualification_reason": "Owned fake process-group termination verified; real binary NOT_RUN.",
+          "real_qualification": "NOT_RUN"
+        },
+        "handoff": {
+          "documented_support": "supported",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "handoff",
+          "qualification_reason": "Creates new native session carrying immutable evidence lineage.",
+          "real_qualification": "NOT_RUN"
+        },
+        "pause_at_checkpoint": {
+          "documented_support": "conditional",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "pause_at_checkpoint",
+          "qualification_reason": "Adapter-level safe checkpoint boundary; raw SIGSTOP prohibited.",
+          "real_qualification": "NOT_RUN"
+        },
+        "queue_followup": {
+          "documented_support": "conditional",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "queue_followup",
+          "qualification_reason": "Queued follow-up delivered via exact `--resume` only at safe turn boundary.",
+          "real_qualification": "NOT_RUN"
+        },
+        "resume": {
+          "documented_support": "supported",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "resume",
+          "qualification_reason": "Documented `--resume <exact_id>`; blind `--continue` strictly forbidden; real binary NOT_RUN.",
+          "real_qualification": "NOT_RUN"
+        },
+        "start": {
+          "documented_support": "supported",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "start",
+          "qualification_reason": "Documented `claude -p --output-format stream-json --verbose`; `--verbose` mandatory with `stream-json`; real binary NOT_RUN.",
+          "real_qualification": "NOT_RUN"
+        }
+      },
+      "coder": "claude",
+      "display_name": "Claude Code",
+      "docs": [
+        {
+          "documented_version": "public-docs-2027-01 (unpinned; firstlight daisy.npm.txt unpinned; iris unknown)",
+          "notes": "Headless `claude -p --output-format stream-json --verbose`, `--resume <id>`, `--permission-mode plan|default|acceptEdits`, `claude auth login`, `claude auth status`.",
+          "provider": "claude",
+          "retrieved_utc": "2027-01-01",
+          "url": "https://code.claude.com/docs/en/cli-reference"
+        }
+      ],
+      "executable_name": "claude",
+      "forbidden_flags": [
+        "--auto-approve-all",
+        "--bypass-permissions",
+        "--continue",
+        "--dangerously-bypass-approvals-and-sandbox",
+        "--dangerously-skip-permissions",
+        "--last",
+        "--latest",
+        "--no-approval",
+        "--permission-mode=bypassPermissions",
+        "--permission-mode=dontAsk",
+        "--skip-approvals",
+        "--yes",
+        "--yolo",
+        "-c",
+        "-y",
+        "bypassPermissions",
+        "danger-full-access",
+        "dontAsk"
+      ],
+      "headless_resume_qualified_offline": true,
+      "headless_resume_template": [
+        "claude",
+        "-p",
+        "--resume",
+        "<native_session_ref>",
+        "--output-format",
+        "stream-json",
+        "--verbose"
+      ],
+      "headless_start_template": [
+        "claude",
+        "-p",
+        "--output-format",
+        "stream-json",
+        "--verbose"
+      ],
+      "installed_version": "unknown",
+      "installed_version_qualified": false,
+      "parity_notes": "`--verbose` is documented as required alongside `--output-format stream-json`; remote non-browser auth callback requires live qualification or approved Taisce ref.",
+      "permission_profiles": {
+        "read_only_review": {
+          "allows_workspace_writes": false,
+          "approval_mode_summary": "Plan/read-only analysis mode; edits and permission bypass forbidden",
+          "argv_flags": [
+            "--permission-mode",
+            "plan"
+          ],
+          "never_lowers_approval": true,
+          "profile": "read_only_review"
+        },
+        "standard_coding": {
+          "allows_workspace_writes": true,
+          "approval_mode_summary": "Scoped file edits with explicit prompts for shell/high-risk tools; `bypassPermissions` and `dontAsk` strictly forbidden",
+          "argv_flags": [
+            "--permission-mode",
+            "acceptEdits"
+          ],
+          "never_lowers_approval": true,
+          "profile": "standard_coding"
+        }
+      },
+      "prompt_delivery_mode": "stdin",
+      "real_execution_exposed": false,
+      "real_qualification": "NOT_RUN",
+      "stream_format": "ndjson/claude-stream-json",
+      "supports_exact_native_session_id": true,
+      "vendor": "Anthropic"
+    },
+    "codex": {
+      "auth": {
+        "provider_account_login_template": [
+          "codex",
+          "login",
+          "--device-auth"
+        ],
+        "provider_policy_notes": "Device-code auth (`codex login --device-auth`) requires account/workspace policy enablement; API key billing alternative (`--with-api-key` via Taisce ref) must never be auto-selected or substituted silently.",
+        "provider_status_template": [
+          "codex",
+          "login",
+          "status"
+        ],
+        "public_docs_url": "https://learn.chatgpt.com/docs/auth",
+        "supports_no_browser_or_device_flow": "conditional",
+        "supports_taisce_api_key_ref": true,
+        "unknown_remote_behavior_notes": "Exact device-code polling timeout, exit code nuances of `codex login status`, and org-level device-auth policy enforcement remain unqualified locally."
+      },
+      "capabilities": {
+        "cancel": {
+          "documented_support": "supported",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "cancel",
+          "qualification_reason": "Owned fake process-group termination and receipt verified; real binary NOT_RUN.",
+          "real_qualification": "NOT_RUN"
+        },
+        "handoff": {
+          "documented_support": "supported",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "handoff",
+          "qualification_reason": "Creates new native session carrying immutable evidence lineage.",
+          "real_qualification": "NOT_RUN"
+        },
+        "pause_at_checkpoint": {
+          "documented_support": "conditional",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "pause_at_checkpoint",
+          "qualification_reason": "Adapter-level safe checkpoint boundary; raw SIGSTOP prohibited.",
+          "real_qualification": "NOT_RUN"
+        },
+        "queue_followup": {
+          "documented_support": "conditional",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "queue_followup",
+          "qualification_reason": "Queued turn dispatched as exact-ID resume only after safe turn boundary.",
+          "real_qualification": "NOT_RUN"
+        },
+        "resume": {
+          "documented_support": "supported",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "resume",
+          "qualification_reason": "Documented `codex exec resume <exact_id>`; `--last` strictly forbidden; sandbox preservation on resume must be verified per installed version.",
+          "real_qualification": "NOT_RUN"
+        },
+        "start": {
+          "documented_support": "supported",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "start",
+          "qualification_reason": "Documented `codex exec --json --sandbox read-only|workspace-write`; verified in synthetic fake harness only; real binary NOT_RUN.",
+          "real_qualification": "NOT_RUN"
+        }
+      },
+      "coder": "codex",
+      "display_name": "Codex",
+      "docs": [
+        {
+          "documented_version": "public-docs-2027-01 (unpinned; local installed version unknown)",
+          "notes": "Headless `codex exec --json --sandbox read-only|workspace-write`, `codex exec resume <id>`, `codex login --device-auth`, `codex login status`.",
+          "provider": "codex",
+          "retrieved_utc": "2027-01-01",
+          "url": "https://learn.chatgpt.com/docs/auth"
+        }
+      ],
+      "executable_name": "codex",
+      "forbidden_flags": [
+        "--ask-for-approval=never",
+        "--auto-approve-all",
+        "--bypass-permissions",
+        "--continue",
+        "--dangerously-bypass-approvals-and-sandbox",
+        "--dangerously-skip-permissions",
+        "--full-auto",
+        "--last",
+        "--latest",
+        "--no-approval",
+        "--sandbox=danger-full-access",
+        "--skip-approvals",
+        "--yes",
+        "--yolo",
+        "-c",
+        "-y",
+        "bypassPermissions",
+        "danger-full-access",
+        "dontAsk"
+      ],
+      "headless_resume_qualified_offline": true,
+      "headless_resume_template": [
+        "codex",
+        "exec",
+        "resume",
+        "<native_session_ref>",
+        "--json"
+      ],
+      "headless_start_template": [
+        "codex",
+        "exec",
+        "--json"
+      ],
+      "installed_version": "unknown",
+      "installed_version_qualified": false,
+      "parity_notes": "Historic Codex versions had a bug dropping sandbox profile on resume; installed version and resume sandbox retention must be qualified during live pilot.",
+      "permission_profiles": {
+        "read_only_review": {
+          "allows_workspace_writes": false,
+          "approval_mode_summary": "Default non-interactive read-only sandbox; no workspace edits",
+          "argv_flags": [
+            "--sandbox",
+            "read-only"
+          ],
+          "never_lowers_approval": true,
+          "profile": "read_only_review"
+        },
+        "standard_coding": {
+          "allows_workspace_writes": true,
+          "approval_mode_summary": "Workspace-write sandbox; `danger-full-access` and approval bypass strictly forbidden",
+          "argv_flags": [
+            "--sandbox",
+            "workspace-write"
+          ],
+          "never_lowers_approval": true,
+          "profile": "standard_coding"
+        }
+      },
+      "prompt_delivery_mode": "stdin",
+      "real_execution_exposed": false,
+      "real_qualification": "NOT_RUN",
+      "stream_format": "ndjson/codex-exec-json",
+      "supports_exact_native_session_id": true,
+      "vendor": "OpenAI"
+    },
+    "mcode": {
+      "auth": {
+        "provider_account_login_template": [
+          "mcode",
+          "login",
+          "--region",
+          "global"
+        ],
+        "provider_policy_notes": "Global accounts require `mcode login --region global` (distinct from mainland China `mcode login`); official docs show `/status` inside interactive TUI, so headless non-interactive status probe requires local version qualification. Never copy tokens between machines.",
+        "provider_status_template": [
+          "mcode",
+          "status"
+        ],
+        "public_docs_url": "https://code.minimax.io/docs/cli/quick-start",
+        "supports_no_browser_or_device_flow": "unknown_remote_callback",
+        "supports_taisce_api_key_ref": true,
+        "unknown_remote_behavior_notes": "Exact non-browser SSH callback behavior for `mcode login --region global` and machine-readable CLI auth status exit codes are unqualified locally."
+      },
+      "capabilities": {
+        "cancel": {
+          "documented_support": "supported",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "cancel",
+          "qualification_reason": "Owned fake process-group termination verified; real binary NOT_RUN.",
+          "real_qualification": "NOT_RUN"
+        },
+        "handoff": {
+          "documented_support": "supported",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "handoff",
+          "qualification_reason": "Explicit qualified alternate for MCode continuation: spawns new native session referencing preserved evidence.",
+          "real_qualification": "NOT_RUN"
+        },
+        "pause_at_checkpoint": {
+          "documented_support": "conditional",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "pause_at_checkpoint",
+          "qualification_reason": "Adapter-level safe checkpoint boundary retains evidence; raw SIGSTOP prohibited.",
+          "real_qualification": "NOT_RUN"
+        },
+        "queue_followup": {
+          "documented_support": "unknown",
+          "fake_verified": false,
+          "fallback_recommendation": "Complete current turn and create an explicit handoff session.",
+          "operation": "queue_followup",
+          "qualification_reason": "HELD_UNQUALIFIED: Depends on qualified headless multi-turn resume route.",
+          "real_qualification": "NOT_RUN"
+        },
+        "resume": {
+          "documented_support": "conditional",
+          "fake_verified": false,
+          "fallback_recommendation": "Use explicit `handoff` to start a new native session carrying immutable evidence/checkpoint lineage, or route to an explicitly qualified interactive adapter / qualified alternate coder.",
+          "operation": "resume",
+          "qualification_reason": "HELD_UNQUALIFIED: Public MiniMax docs mention `--session <id>` alongside interactive TUI and SDK flows, but headless `mcode exec` exact-ID resume compatibility and prompt-mode persistence on the installed host version are NOT qualified. No assumed provider parity.",
+          "real_qualification": "NOT_RUN"
+        },
+        "start": {
+          "documented_support": "supported",
+          "fake_verified": true,
+          "fallback_recommendation": null,
+          "operation": "start",
+          "qualification_reason": "Documented `mcode exec` with `--output-format stream-json` / `--cwd` (prompt-mode documented from v0.4.7); local installed version unknown; real binary NOT_RUN.",
+          "real_qualification": "NOT_RUN"
+        }
+      },
+      "coder": "mcode",
+      "display_name": "MCode",
+      "docs": [
+        {
+          "documented_version": "public-docs-2027-01 (references >=0.4.7 for --prompt-mode; local installed version unknown)",
+          "notes": "Headless `mcode exec` (`--output-format text|json|stream-json`, `--cwd`), `mcode login --region global`; exact headless resume route intentionally held unqualified.",
+          "provider": "mcode",
+          "retrieved_utc": "2027-01-01",
+          "url": "https://code.minimax.io/docs/cli/quick-start"
+        }
+      ],
+      "executable_name": "mcode",
+      "forbidden_flags": [
+        "--auto-approve-all",
+        "--bypass-permissions",
+        "--continue",
+        "--dangerously-bypass-approvals-and-sandbox",
+        "--dangerously-skip-permissions",
+        "--last",
+        "--latest",
+        "--no-approval",
+        "--region=cn-auto-fallback",
+        "--skip-approvals",
+        "--yes",
+        "--yolo",
+        "-c",
+        "-y",
+        "bypassPermissions",
+        "danger-full-access",
+        "dontAsk"
+      ],
+      "headless_resume_qualified_offline": false,
+      "headless_resume_template": null,
+      "headless_start_template": [
+        "mcode",
+        "exec",
+        "--output-format",
+        "stream-json"
+      ],
+      "installed_version": "unknown",
+      "installed_version_qualified": false,
+      "parity_notes": "Do NOT assume provider parity with AGY/Codex/Claude: MCode headless resume is held unqualified unless explicit installed-version qualification evidence is supplied; offer explicit handoff or qualified interactive alternate.",
+      "permission_profiles": {
+        "read_only_review": {
+          "allows_workspace_writes": false,
+          "approval_mode_summary": "Read-only review mode (exact installed flag support must be qualified on host)",
+          "argv_flags": [
+            "--prompt-mode",
+            "coding",
+            "--sandbox",
+            "read-only"
+          ],
+          "never_lowers_approval": true,
+          "profile": "read_only_review"
+        },
+        "standard_coding": {
+          "allows_workspace_writes": true,
+          "approval_mode_summary": "Standard coding mode; no bypass or auto-approve flags permitted",
+          "argv_flags": [
+            "--prompt-mode",
+            "coding"
+          ],
+          "never_lowers_approval": true,
+          "profile": "standard_coding"
+        }
+      },
+      "prompt_delivery_mode": "stdin",
+      "real_execution_exposed": false,
+      "real_qualification": "NOT_RUN",
+      "stream_format": "ndjson/mcode-stream-json",
+      "supports_exact_native_session_id": false,
+      "vendor": "MiniMax"
+    }
+  },
+  "real_execution_exposed": false,
+  "real_qualification": "NOT_RUN",
+  "schema_version": "coder-manifest/0.1"
+}

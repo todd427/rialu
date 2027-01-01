@@ -1,0 +1,96 @@
+{
+  "brief": "RIALU-CODER-001",
+  "title": "Headless coder adapters, session lifecycle and authentication qualification (offline)",
+  "date_utc": "2027-01-01",
+  "host": "Iris",
+  "compute_mode": "cpu_only",
+  "branch": "research/rialu-coder-001",
+  "worktree": "/home/Projects/rialu-wt-coder-001",
+  "verdict": "PASS_ENGINEERING_BOUNDED",
+  "verdict_scope": "synthetic_offline_contract_only",
+  "owner_acceptance_status": "PENDING",
+  "live_pilot_executed": false,
+  "real_vendor_cli_invoked": false,
+  "real_execution_exposed": false,
+  "faire_dependency": false,
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS"
+  },
+  "git_references": {
+    "registration_sha": "5419be9935489b9d909f0fa07cc7dc511cc60ac0",
+    "registration_tree": "bbd43689289c2631b0d0c44f7199c30b78fd45f5",
+    "wave10_registration_sha": "6c25ffe8a7b2952a6db50dd522d47a268be8f05c",
+    "tested_implementation_sha": "67a5174df38af0813c9ac08ddd1f715235b27cde",
+    "tested_implementation_tree": "ae67a1ec92011fc1746dcc1694d29222e64fb190",
+    "post_test_source_drift": false,
+    "r5_report_ref": "f2342258a2629da31f3c737b74b02c583aa952c5",
+    "r5_reviewed_impl_ref": "b04a10ef2b5ee789cce039df90c7b0e6aa26e0cc",
+    "w9_report_ref": "434be95f833526407f2ec0fe7a8ddd10cf254e94",
+    "firstlight_ref": "a9a894f71edb7106581f4c74410fa154482c9919",
+    "timire_ref": "641790cb47ca0252de1ffdc5ffb53760a01a2454",
+    "taisce_ref": "d819a38194ac4229706ce76a585796b4dce80365",
+    "teas_ref": "2af1679a0512a7802807f9f4ec704b4d754d9f00"
+  },
+  "manifest_sha256": "e600803557099ec66ee20e5cc39dd36d65298452372c5dd8cae2e9a80a7731be",
+  "tests": {
+    "baseline_on_registration": {
+      "passed": 477,
+      "failed": 0,
+      "skipped": 0,
+      "warnings": 12,
+      "duration_s": 17.20
+    },
+    "new_coder_preview": {
+      "passed": 32,
+      "failed": 0,
+      "skipped": 0,
+      "warnings": 0,
+      "duration_s": 0.83
+    },
+    "full_unfiltered_on_tested_sha": {
+      "passed": 509,
+      "failed": 0,
+      "skipped": 0,
+      "warnings": 12,
+      "duration_s": 20.47
+    },
+    "stdlib_only_import": "PASS",
+    "scoped_statement_coverage_pct": 89
+  },
+  "providers_qualification": {
+    "agy": {
+      "installed_version": "unknown",
+      "headless_start_fake_verified": true,
+      "headless_resume_fake_verified": true,
+      "real_qualification": "NOT_RUN"
+    },
+    "codex": {
+      "installed_version": "unknown",
+      "headless_start_fake_verified": true,
+      "headless_resume_fake_verified": true,
+      "real_qualification": "NOT_RUN"
+    },
+    "claude": {
+      "installed_version": "unknown",
+      "headless_start_fake_verified": true,
+      "headless_resume_fake_verified": true,
+      "real_qualification": "NOT_RUN"
+    },
+    "mcode": {
+      "installed_version": "unknown",
+      "headless_start_fake_verified": true,
+      "headless_resume_fake_verified": false,
+      "headless_resume_policy": "HELD_UNQUALIFIED_RECOMMEND_HANDOFF_OR_QUALIFIED_ALTERNATE",
+      "real_qualification": "NOT_RUN"
+    }
+  },
+  "allowed_write_paths_verified": [
+    "v2_coder_preview/",
+    "tests/coder_preview/",
+    "reports/v2/RIALU-CODER-001/",
+    "briefs/RIALU-CODER-001.md"
+  ]
+}
