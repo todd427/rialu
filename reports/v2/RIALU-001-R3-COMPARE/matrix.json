@@ -1,0 +1,813 @@
+{
+  "brief": "briefs/RIALU-001-R3-COMPARE.md",
+  "date_utc": "2026-12-30",
+  "verdict": "PASS_ENGINEERING",
+  "verdict_note": "PASS_ENGINEERING certifies faithful execution of the comparison only; NOT candidate acceptance, merge, or release.",
+  "host": {
+    "hostname": "tulip",
+    "kernel": "Linux 7.0.0-43-generic x86_64",
+    "cpu_cores": 24,
+    "ram_total_gib": 62,
+    "ram_available_gib": 52,
+    "python": "3.12.3",
+    "sqlite": "3.45.1",
+    "pytest": "9.2.0",
+    "env": {
+      "TZ": "UTC",
+      "RIALU_TEST": "1"
+    },
+    "cpu_only": true
+  },
+  "provenance": {
+    "registration_branch": "origin/dev/v2.0-wave8-compare-spec",
+    "registration_commit": "1283758e4d47e2ec4f4eeef7869e9308681963bf",
+    "registration_tree": "58b03e07f7c296e8bd947167c82cb5dac35c8a6d",
+    "execution_branch": "research/rialu-001-r3-compare",
+    "primary_worktree": "/home/Projects/rialu-wt-001-r3-compare",
+    "provenance_discrepancy_confirmed": "Candidate I report (eab18a3d) mislabels its host as Tulip while citing 125 GiB RAM / 99 GiB available, 7 sibling worktrees, and /tmp/rialu-001-r2-venv (actual Iris environment). Tulip actual host has 62 GiB RAM / 52 GiB available, 5 sibling worktrees (6 total), and /tmp/venv-rialu-w4-integration-001. Both candidates share identical pre-fix merge-base tree e4a8161973da50a9524d4c2e9acc08fba3daf2f3."
+  },
+  "pinned_inputs": {
+    "w5_baseline": {
+      "report_commit": "8a93f5e0dce6c6b426371d5b3f1e981f4ef6fb4b",
+      "report_tree": "0a979eb4aac9e6c7eaf99ec5db723647efc39eb4",
+      "tested_commit": "8b9fc59c4e8dfecc254e9e7e46a498cf1187beff",
+      "tested_tree": "206978abfeb9779adbfe43b459611369b1b4532a",
+      "schema_py_sha256": "061bb954f540e702d064a644c8687e4b1f630d424734994c1eb6e3727e16df1b",
+      "w5_probe_sha256": "e3975d6ad6261e1414aa486378e4cc9f29f5aa35de1fad269df2364a7facc71d",
+      "w5_candidate_test_sha256": "fba39e2dfbe1dd1e12b78f24d2abd6df88a99e65b13412af8917c53f6b8d1a56"
+    },
+    "candidate_I_iris": {
+      "remote_ref": "origin/dev/v2.0-rialu-001-r3",
+      "report_commit": "eab18a3d5840f83ec16329c18e141669d7e38ec2",
+      "report_tree": "9fd1e2902c191ff1e8d1dcd250b67d9bbb4c8416",
+      "tested_commit": "a2cd639db65cfcc12f6d62098190df1da739c325",
+      "tested_tree": "5af14f038c1e1a3fd0e34b8f5584559d1b1333c0",
+      "merge_base_commit": "df3ac20c6bf46c39c9f807e8f3bae83fc25e2520",
+      "merge_base_tree": "e4a8161973da50a9524d4c2e9acc08fba3daf2f3",
+      "schema_py_sha256": "367f7754ee935d451cbaf543c2d04346798e9abb465938c3dea6189b84a2b71b",
+      "native_test_path": "tests/v2/test_rialu_001_r3_backfill_idempotency.py",
+      "native_test_sha256": "b186ba5678eff9ac56006c6cc6e2e0d00d4ee59d48fcbaae1f01cb883b57a144",
+      "w5_probe_sha256": "e3975d6ad6261e1414aa486378e4cc9f29f5aa35de1fad269df2364a7facc71d",
+      "w5_candidate_test_sha256": "2135732b24ac55a40f637fd5448e2bfc0088e2f13f5926de6d4a9e36475462b9"
+    },
+    "candidate_T_tulip": {
+      "remote_ref": "origin/research/rialu-001-r3-tulip",
+      "report_commit": "307501d70bb637086467864c67c4faf257a11023",
+      "report_tree": "0c10c0938d6ddb727228bf83890185bed4521f3b",
+      "tested_commit": "6d4443a10ac23bea4103f6f58aacdc3feca70d7a",
+      "tested_tree": "934dce6f5e96c048c246ba0fb10a71a5d849b2da",
+      "merge_base_commit": "d39e201016db129d025b9780f15854eb44c9882a",
+      "merge_base_tree": "e4a8161973da50a9524d4c2e9acc08fba3daf2f3",
+      "schema_py_sha256": "227f19f688e56fb3fa302a3ecbf88ea9903f523fc48d77293bc1c96b42c94dc1",
+      "native_test_path": "tests/v2/test_rialu_001_r3_post_rename_backfill.py",
+      "native_test_sha256": "b580f34c3ec9390bed19e443b45d37fe73e346352d5e7fd4a7d4a48a655df3ca",
+      "w5_probe_sha256": "e3975d6ad6261e1414aa486378e4cc9f29f5aa35de1fad269df2364a7facc71d",
+      "w5_candidate_test_sha256": "02538d904c698d4a374d6f6e94556508327e3e7b34c68878ed4d4c6b3ff4decc"
+    },
+    "neutral_artifacts": {
+      "neutral_suite_path": "tests/r3_compare/r3_common_invariants_suite.py",
+      "neutral_suite_sha256": "ac5a95b268a85d9735b48dd7cca008d6aef2673566ac7c577a6b3e02baa7068c",
+      "diff_harness_path": "tests/r3_compare/diff_harness.py",
+      "diff_harness_sha256": "baf9ff9648f722dc586094927edcb7eba80dbd5a2394bc25a60e045571a7265e"
+    },
+    "six_pinned_migration_checksums_verified_identical": {
+      "v1_baseline_029": "sha256:dad17b3749570c52963fa60bf4d6d218c096c3c0141723185e3e185c3c825810",
+      "v2_001_slug_history_and_aliases": "sha256:4346aa9f196dc1501029f012879372c4455c70c3c4808d4f34209b8679bb8425",
+      "v2_002_unified_portfolio_and_execution": "sha256:7c295683029e043b9e6f9f19753b51418c84cc374828bb51e3099f7a2efbb1c3",
+      "v2_003_events_corrections_outbox": "sha256:d8c88c56997b9235e615c5cafbd7652833f8cf73edff9755afdb7aed4f9865d9",
+      "v2_004_dec001_decision_seam": "sha256:cefcbb6737a10cba1126c791daf38d7f38651dd0ac1171d903870c1b25847636",
+      "v2_005_legacy_v1_backfill": "sha256:61c7049ee29f1e67c22f63e9675cbb6f635ec3019f1664e21b8b5627e86e1fc6"
+    }
+  },
+  "g0_reproduction": {
+    "w5_unfiltered_full": {
+      "passed": 602,
+      "failed": 0,
+      "warnings": 12,
+      "duration_s": 26.5
+    },
+    "w5_explicit_probe": {
+      "passed": 0,
+      "failed": 1,
+      "error_type": "AliasConflictError",
+      "duration_s": 0.08
+    },
+    "w5_with_iris_native_suite": {
+      "total": 22,
+      "passed": 4,
+      "failed": 18,
+      "errors": 0,
+      "skipped": 0,
+      "failed_nodeids": [
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_repeat_backfill_after_single_and_multiple_renames_with_exact_half_open_boundaries",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_slug_reuse_and_reacquisition_across_projects_on_repeat_sync",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_mixed_precision_timezones_and_non_ascii_names_and_slugs_preserved",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_new_legacy_project_on_repeat_sync_preserves_stable_ids_decisions_and_deploy_links",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_fail_closed_on_corrupt_missing_divergent_or_ambiguous_history[direct_v1_slug_drift]",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_fail_closed_on_corrupt_missing_divergent_or_ambiguous_history[closed_only_alias_no_open]",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_fail_closed_on_corrupt_missing_divergent_or_ambiguous_history[divergent_boundary_timestamp]",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_fail_closed_on_corrupt_missing_divergent_or_ambiguous_history[missing_alias_row_after_rename]",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_fail_closed_on_corrupt_missing_divergent_or_ambiguous_history[absent_aliases_with_renamed_slug_history]",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_fail_closed_on_corrupt_missing_divergent_or_ambiguous_history[missing_initial_interval_both_tables]",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_fail_closed_on_corrupt_missing_divergent_or_ambiguous_history[internal_gap_in_project_timeline]",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_fail_closed_on_corrupt_missing_divergent_or_ambiguous_history[inverted_slug_history_interval]",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_fail_closed_on_corrupt_missing_divergent_or_ambiguous_history[two_simultaneous_open_slugs_same_project]",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_fail_closed_on_corrupt_missing_divergent_or_ambiguous_history[orphaned_aliases_without_v2_project]",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_fail_closed_on_corrupt_missing_divergent_or_ambiguous_history[backdated_new_project_overlapping_retired_slug]",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_atomic_rollback_on_mid_write_injected_failure_and_mid_sync_corruption",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_concurrent_repeat_backfill_after_renames_and_new_legacy_projects",
+        "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_preserves_checksums_and_clean_rollback_after_post_rename_sync"
+      ]
+    },
+    "w5_with_tulip_native_suite": {
+      "total": 27,
+      "passed": 14,
+      "failed": 13,
+      "errors": 0,
+      "skipped": 0,
+      "failed_nodeids": [
+        "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_repeat_backfill_after_single_and_multiple_renames_preserves_history_and_boundaries",
+        "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_slug_reuse_and_reacquisition_across_projects_on_repeat_backfill",
+        "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_mixed_precision_timezones_and_non_ascii_retained_without_rewrite",
+        "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_new_legacy_project_on_repeat_sync_and_overlapping_reuse_rejection",
+        "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_corrupt_missing_ambiguous_and_inconsistent_histories_fail_closed[direct_v1_slug_mutation_without_history]",
+        "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_corrupt_missing_ambiguous_and_inconsistent_histories_fail_closed[missing_all_legacy_slug_aliases_after_rename]",
+        "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_corrupt_missing_ambiguous_and_inconsistent_histories_fail_closed[missing_all_legacy_slug_aliases_unrenamed_existing_project]",
+        "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_corrupt_missing_ambiguous_and_inconsistent_histories_fail_closed[unrenamed_missing_slug_history_while_aliases_exist]",
+        "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_corrupt_missing_ambiguous_and_inconsistent_histories_fail_closed[unrenamed_malformed_slug_history_timestamp]",
+        "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_corrupt_missing_ambiguous_and_inconsistent_histories_fail_closed[unrenamed_extra_unexplained_alias_row]",
+        "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_atomic_rollback_on_mid_write_failure_and_injected_abort",
+        "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_concurrent_repeat_backfill_and_concurrent_rename_serialize_cleanly",
+        "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_count_semantics_and_create_project_stable_uid_compatibility"
+      ]
+    },
+    "iris_unfiltered_full": {
+      "passed": 624,
+      "failed": 0,
+      "warnings": 12,
+      "duration_s": 23.15
+    },
+    "iris_native_suite": {
+      "passed": 22,
+      "failed": 0,
+      "duration_s": 1.05
+    },
+    "iris_w5_probe": {
+      "passed": 1,
+      "failed": 0,
+      "duration_s": 0.07
+    },
+    "tulip_unfiltered_full": {
+      "passed": 629,
+      "failed": 0,
+      "warnings": 12,
+      "duration_s": 24.54
+    },
+    "tulip_native_suite": {
+      "passed": 27,
+      "failed": 0,
+      "duration_s": 1.28
+    },
+    "tulip_w5_probe": {
+      "passed": 1,
+      "failed": 0,
+      "duration_s": 0.07
+    }
+  },
+  "g1_blinded_cross_test": {
+    "cells": {
+      "I_x_I": {
+        "total": 22,
+        "passed": 22,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_nodeids": [],
+        "duration_s": 1.13
+      },
+      "I_x_T": {
+        "total": 27,
+        "passed": 24,
+        "failed": 3,
+        "errors": 0,
+        "skipped": 0,
+        "failed_nodeids": [
+          "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_corrupt_missing_ambiguous_and_inconsistent_histories_fail_closed[missing_all_legacy_slug_aliases_unrenamed_existing_project]",
+          "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_corrupt_missing_ambiguous_and_inconsistent_histories_fail_closed[unrenamed_missing_slug_history_while_aliases_exist]",
+          "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_count_semantics_and_create_project_stable_uid_compatibility"
+        ],
+        "duration_s": 1.07,
+        "failure_classifications": [
+          {
+            "nodeid": "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_corrupt_missing_ambiguous_and_inconsistent_histories_fail_closed[unrenamed_missing_slug_history_while_aliases_exist]",
+            "classification": "genuine_defect_silent_reconstruction",
+            "detail": "Iris calls backfill_project_slug_history() before checking whether legacy_slug aliases already exist for a tracked project; deleted slug history on an unrenamed project is silently re-seeded instead of failing closed."
+          },
+          {
+            "nodeid": "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_corrupt_missing_ambiguous_and_inconsistent_histories_fail_closed[missing_all_legacy_slug_aliases_unrenamed_existing_project]",
+            "classification": "stricter_deliberate_incompatibility_vs_silent_reregistration",
+            "detail": "On an already-tracked unrenamed project (v2_projects + project_slug_history present), Iris treats deleted legacy_slug aliases as absent and re-registers them; Tulip fails closed using had_prior_v2_project and had_prior_slug_history."
+          },
+          {
+            "nodeid": "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_count_semantics_and_create_project_stable_uid_compatibility",
+            "classification": "count_semantics_discrepancy_masking_genuine_defect",
+            "detail": "Failed at line 818 on aliases_registered count semantics (1 vs 0), masking a genuine second defect at line 838 proven independently by neutral test_nc_06 (AliasConflictError on create_project(..., legacy_project_id=...) with later created_at_utc)."
+          }
+        ]
+      },
+      "T_x_I": {
+        "total": 22,
+        "passed": 21,
+        "failed": 1,
+        "errors": 0,
+        "skipped": 0,
+        "failed_nodeids": [
+          "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_repeat_backfill_after_single_and_multiple_renames_with_exact_half_open_boundaries"
+        ],
+        "duration_s": 1.15,
+        "failure_classifications": [
+          {
+            "nodeid": "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_repeat_backfill_after_single_and_multiple_renames_with_exact_half_open_boundaries",
+            "classification": "documented_count_semantics_discrepancy_only",
+            "detail": "Line 228 asserts aliases_registered == 1 (Iris idempotent legacy_project_id call count) whereas Tulip returns 0 (newly registered project aliases). Zero invariant failures on Iris's suite."
+          }
+        ]
+      },
+      "T_x_T": {
+        "total": 27,
+        "passed": 27,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_nodeids": [],
+        "duration_s": 1.08
+      }
+    },
+    "combined_exact_49": {
+      "iris": {
+        "total": 49,
+        "passed": 46,
+        "failed": 3,
+        "errors": 0,
+        "skipped": 0,
+        "failed_nodeids": [
+          "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_corrupt_missing_ambiguous_and_inconsistent_histories_fail_closed[missing_all_legacy_slug_aliases_unrenamed_existing_project]",
+          "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_corrupt_missing_ambiguous_and_inconsistent_histories_fail_closed[unrenamed_missing_slug_history_while_aliases_exist]",
+          "tests/v2/test_rialu_001_r3_post_rename_backfill.py::test_r3_count_semantics_and_create_project_stable_uid_compatibility"
+        ],
+        "duration_s": 2.14
+      },
+      "tulip": {
+        "total": 49,
+        "passed": 48,
+        "failed": 1,
+        "errors": 0,
+        "skipped": 0,
+        "failed_nodeids": [
+          "tests/v2/test_rialu_001_r3_backfill_idempotency.py::test_r3_repeat_backfill_after_single_and_multiple_renames_with_exact_half_open_boundaries"
+        ],
+        "duration_s": 2.24
+      }
+    },
+    "unfiltered_full_combined_651": {
+      "hypothesis": "602 baseline + 22 Iris + 27 Tulip = 651 unique nodeids (0 duplicates)",
+      "iris": {
+        "collected": 651,
+        "unique_nodeids": 651,
+        "passed": 648,
+        "failed": 3,
+        "errors": 0,
+        "warnings": 12,
+        "duration_s": 24.58
+      },
+      "tulip": {
+        "collected": 651,
+        "unique_nodeids": 651,
+        "passed": 650,
+        "failed": 1,
+        "errors": 0,
+        "warnings": 12,
+        "duration_s": 22.82
+      }
+    },
+    "separate_frozen_probes": {
+      "iris": {
+        "w5_backfill_probe": {
+          "passed": 1,
+          "failed": 0,
+          "errors": 0
+        },
+        "w3_probes": {
+          "passed": 1,
+          "failed": 2,
+          "errors": 0
+        },
+        "r2_review_reds": {
+          "passed": 0,
+          "failed": 20,
+          "errors": 0
+        },
+        "cost_prep_reds": {
+          "passed": 0,
+          "failed": 11,
+          "errors": 0
+        }
+      },
+      "tulip": {
+        "w5_backfill_probe": {
+          "passed": 1,
+          "failed": 0,
+          "errors": 0
+        },
+        "w3_probes": {
+          "passed": 1,
+          "failed": 2,
+          "errors": 0
+        },
+        "r2_review_reds": {
+          "passed": 0,
+          "failed": 20,
+          "errors": 0
+        },
+        "cost_prep_reds": {
+          "passed": 0,
+          "failed": 11,
+          "errors": 0
+        }
+      }
+    },
+    "repeated_concurrency_schedule": {
+      "schedule": "5 fixed iterations x 2 concurrency tests (Iris + Tulip) per candidate, fresh temp DBs",
+      "iris_passed": 10,
+      "iris_total": 10,
+      "tulip_passed": 10,
+      "tulip_total": 10
+    }
+  },
+  "g2_neutral_and_differential": {
+    "neutral_suite_33": {
+      "w5_baseline": {
+        "total": 33,
+        "passed": 15,
+        "failed": 18,
+        "errors": 0,
+        "skipped": 0,
+        "failed_nodeids": [
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_02_multiple_renames_exact_half_open_boundaries_and_repeat_sync",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_03_slug_reuse_reacquisition_mixed_utc_and_non_ascii_no_rewrite",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_04_new_legacy_project_and_immutable_decisions_and_deploy_links",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_05_custom_prelinked_project_uid_same_timestamp",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_06_custom_prelinked_project_uid_later_created_at_utc",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_07_null_legacy_created_at_repeat_sync_idempotency",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[direct_v1_slug_drift]",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[missing_all_aliases_after_rename]",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[missing_slug_history_after_rename]",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[missing_slug_history_unrenamed_existing]",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[missing_all_aliases_unrenamed_existing]",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[orphaned_legacy_slug_alias_without_v2_project]",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[orphaned_legacy_project_id_alias_without_v2_project]",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[orphaned_legacy_project_id_different_value_on_deterministic_uid]",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[backdated_new_project_overlapping_retired_slug]",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_09_transactional_rollback_mid_write_and_caught_in_outer_transaction",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_10_concurrent_backfill_and_rename_repeated_schedule",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_11_restart_retry_and_v2_rollback_roundtrip"
+        ]
+      },
+      "iris": {
+        "total": 33,
+        "passed": 29,
+        "failed": 4,
+        "errors": 0,
+        "skipped": 0,
+        "failed_nodeids": [
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_06_custom_prelinked_project_uid_later_created_at_utc",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_07_null_legacy_created_at_repeat_sync_idempotency",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[missing_slug_history_unrenamed_existing]",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[missing_all_aliases_unrenamed_existing]"
+        ],
+        "failure_classifications": [
+          {
+            "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_06_custom_prelinked_project_uid_later_created_at_utc",
+            "classification": "genuine_defect",
+            "severity": "medium_high",
+            "detail": "Iris unconditionally calls register_alias(..., alias_kind='legacy_project_id', valid_from_utc=projects.created_at), raising AliasConflictError on any project pre-linked via create_project(..., legacy_project_id=...) with a different created_at_utc (including default utc_now())."
+          },
+          {
+            "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_07_null_legacy_created_at_repeat_sync_idempotency",
+            "classification": "genuine_defect",
+            "severity": "low_defensive",
+            "detail": "Iris's explicit row['created_at'] is None branch passes utc_now() to register_alias(..., alias_kind='legacy_project_id') on every run, failing on repeat sync with AliasConflictError."
+          },
+          {
+            "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[missing_slug_history_unrenamed_existing]",
+            "classification": "genuine_defect_silent_reconstruction",
+            "severity": "medium",
+            "detail": "backfill_project_slug_history() runs before verifying whether v2_entity_aliases already holds legacy_slug rows, silently re-seeding deleted project_slug_history on unrenamed tracked projects."
+          },
+          {
+            "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[missing_all_aliases_unrenamed_existing]",
+            "classification": "policy_tradeoff_silent_reregistration",
+            "severity": "low_medium",
+            "detail": "Deleted legacy_slug aliases on an already-tracked unrenamed project are silently re-registered instead of failing closed."
+          }
+        ]
+      },
+      "tulip": {
+        "total": 33,
+        "passed": 31,
+        "failed": 2,
+        "errors": 0,
+        "skipped": 0,
+        "failed_nodeids": [
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[conflicting_legacy_project_id_extra_alias_on_same_project_uid]",
+          "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[orphaned_legacy_project_id_different_value_on_deterministic_uid]"
+        ],
+        "failure_classifications": [
+          {
+            "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[conflicting_legacy_project_id_extra_alias_on_same_project_uid]",
+            "classification": "genuine_validation_gap",
+            "severity": "medium",
+            "detail": "Tulip queries legacy_project_id aliases only by alias_value=str(legacy_id), never by entity_id=project_uid; a corrupt second legacy_project_id alias ('999') pointing to the same project_uid goes undetected."
+          },
+          {
+            "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[orphaned_legacy_project_id_different_value_on_deterministic_uid]",
+            "classification": "genuine_validation_gap",
+            "severity": "low_medium",
+            "detail": "When v2_projects is absent, Tulip checks orphaned aliases by alias_value=str(legacy_id) and legacy_slug by entity_id=project_uid, missing an orphaned legacy_project_id ('999') attached to deterministic project_uid."
+          }
+        ]
+      },
+      "per_test_results": [
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_01_never_renamed_initial_import_tables_and_checksums",
+          "w5": "PASSED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_02_multiple_renames_exact_half_open_boundaries_and_repeat_sync",
+          "w5": "FAILED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_03_slug_reuse_reacquisition_mixed_utc_and_non_ascii_no_rewrite",
+          "w5": "FAILED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_04_new_legacy_project_and_immutable_decisions_and_deploy_links",
+          "w5": "FAILED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_05_custom_prelinked_project_uid_same_timestamp",
+          "w5": "FAILED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_06_custom_prelinked_project_uid_later_created_at_utc",
+          "w5": "FAILED",
+          "iris": "FAILED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_07_null_legacy_created_at_repeat_sync_idempotency",
+          "w5": "FAILED",
+          "iris": "FAILED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[direct_v1_slug_drift]",
+          "w5": "FAILED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[closed_only_alias_no_open]",
+          "w5": "PASSED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[divergent_boundary_timestamp]",
+          "w5": "PASSED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[missing_closed_alias_after_rename]",
+          "w5": "PASSED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[missing_all_aliases_after_rename]",
+          "w5": "FAILED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[missing_slug_history_after_rename]",
+          "w5": "FAILED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[missing_slug_history_unrenamed_existing]",
+          "w5": "FAILED",
+          "iris": "FAILED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[missing_all_aliases_unrenamed_existing]",
+          "w5": "FAILED",
+          "iris": "FAILED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[amputated_earliest_interval_both_tables]",
+          "w5": "PASSED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[internal_gap_in_project_timeline]",
+          "w5": "PASSED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[malformed_alias_timestamp]",
+          "w5": "PASSED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[malformed_slug_history_timestamp]",
+          "w5": "PASSED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[inverted_alias_interval]",
+          "w5": "PASSED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[inverted_slug_history_interval]",
+          "w5": "PASSED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[overlapping_duplicate_alias_same_project]",
+          "w5": "PASSED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[two_simultaneous_open_slugs_same_project]",
+          "w5": "PASSED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[competing_entity_overlapping_slug_alias]",
+          "w5": "PASSED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[orphaned_legacy_slug_alias_without_v2_project]",
+          "w5": "FAILED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[orphaned_legacy_project_id_alias_without_v2_project]",
+          "w5": "FAILED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[conflicting_legacy_project_id_wrong_owner]",
+          "w5": "PASSED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[conflicting_legacy_project_id_extra_alias_on_same_project_uid]",
+          "w5": "PASSED",
+          "iris": "PASSED",
+          "tulip": "FAILED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[orphaned_legacy_project_id_different_value_on_deterministic_uid]",
+          "w5": "FAILED",
+          "iris": "PASSED",
+          "tulip": "FAILED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[backdated_new_project_overlapping_retired_slug]",
+          "w5": "FAILED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_09_transactional_rollback_mid_write_and_caught_in_outer_transaction",
+          "w5": "FAILED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_10_concurrent_backfill_and_rename_repeated_schedule",
+          "w5": "FAILED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        },
+        {
+          "nodeid": "tests/r3_compare/r3_common_invariants_suite.py::test_nc_11_restart_retry_and_v2_rollback_roundtrip",
+          "w5": "FAILED",
+          "iris": "PASSED",
+          "tulip": "PASSED"
+        }
+      ]
+    },
+    "differential_harness": {
+      "snapshot_a_byte_identical": true,
+      "snapshot_b_byte_identical": true,
+      "aliases_registered_comparison": {
+        "initial_1_project_0_nonslug": {
+          "iris": 2,
+          "tulip": 2
+        },
+        "repeat_never_renamed_0_nonslug": {
+          "iris": 1,
+          "tulip": 0
+        },
+        "repeat_post_rename_0_nonslug": {
+          "iris": 1,
+          "tulip": 0
+        },
+        "repeat_post_rename_1_decision": {
+          "iris": 2,
+          "tulip": 1
+        }
+      },
+      "scenario_c_both_timelines_wiped_keeping_v2_project": {
+        "iris": {
+          "counts": {
+            "aliases_registered": 2,
+            "deploy_links_inserted": 0,
+            "slug_history_inserted": 1,
+            "v2_projects_inserted": 0
+          },
+          "status": "succeeded"
+        },
+        "tulip": {
+          "counts": {
+            "aliases_registered": 1,
+            "deploy_links_inserted": 0,
+            "slug_history_inserted": 1,
+            "v2_projects_inserted": 0
+          },
+          "status": "succeeded"
+        },
+        "note": "Both candidates succeed because the state (v2_projects + legacy_project_id present, both slug timelines absent) is structurally indistinguishable from pre-linked create_project(..., legacy_project_id=...) before initial sync."
+      },
+      "scenario_d_prelinked_after_slug_history_seeded": {
+        "iris": {
+          "counts": {
+            "aliases_registered": 2,
+            "deploy_links_inserted": 0,
+            "slug_history_inserted": 0,
+            "v2_projects_inserted": 0
+          },
+          "status": "succeeded"
+        },
+        "tulip": {
+          "msg": "corrupted alias history for ('project', 'legacy_slug', 'delta-v1'): project 1 ('prj_01a2c8ace1a6d07e7d181a12e04bc454') already has v2_projects and project_slug_history rows but is missing legacy_slug aliases",
+          "status": "raised",
+          "type": "AliasHistoryCorruptionError"
+        },
+        "note": "Illustrates the tradeoff of Tulip's unrenamed missing-alias check: fails closed if backfill_project_slug_history() was manually run before create_project() and sync_legacy_backfill()."
+      },
+      "scenario_e_bounded_scale_50_projects_x_3_renames_200_decisions": {
+        "iris": {
+          "counts": {
+            "aliases_registered": 250,
+            "deploy_links_inserted": 0,
+            "slug_history_inserted": 0,
+            "v2_projects_inserted": 0
+          },
+          "median_ms": 7.783,
+          "row_counts": {
+            "project_slug_history": 200,
+            "projects": 50,
+            "v2_entity_aliases": 450,
+            "v2_projects": 50
+          },
+          "sql_statements_per_run": [
+            1427,
+            1427,
+            1427,
+            1427,
+            1427
+          ],
+          "timings_ms": [
+            7.895,
+            7.724,
+            7.831,
+            7.783,
+            7.75
+          ]
+        },
+        "tulip": {
+          "counts": {
+            "aliases_registered": 200,
+            "deploy_links_inserted": 0,
+            "slug_history_inserted": 0,
+            "v2_projects_inserted": 0
+          },
+          "median_ms": 6.679,
+          "row_counts": {
+            "project_slug_history": 200,
+            "projects": 50,
+            "v2_entity_aliases": 450,
+            "v2_projects": 50
+          },
+          "sql_statements_per_run": [
+            1228,
+            1228,
+            1228,
+            1228,
+            1228
+          ],
+          "timings_ms": [
+            6.713,
+            6.684,
+            6.67,
+            6.649,
+            6.679
+          ]
+        },
+        "note": "Bounded synthetic comparison only; no production performance claims."
+      }
+    },
+    "source_complexity": {
+      "w5_schema_py_lines": 904,
+      "iris": {
+        "total_lines": 1474,
+        "raw_diff_added": 690,
+        "raw_diff_removed": 120,
+        "ignore_ws_added": 586,
+        "ignore_ws_removed": 16,
+        "logical_code_added": 540,
+        "logical_code_removed": 15,
+        "total_branches_in_backfill_helpers": 97,
+        "max_function_lines": 285,
+        "max_function_branches": 47,
+        "private_cross_module_imports": []
+      },
+      "tulip": {
+        "total_lines": 1413,
+        "raw_diff_added": 625,
+        "raw_diff_removed": 116,
+        "ignore_ws_added": 534,
+        "ignore_ws_removed": 25,
+        "logical_code_added": 492,
+        "logical_code_removed": 23,
+        "total_branches_in_backfill_helpers": 86,
+        "max_function_lines": 213,
+        "max_function_branches": 24,
+        "private_cross_module_imports": [
+          "slugs._load_and_validate_slug_rows",
+          "v2_records.ids._load_and_validate_alias_rows"
+        ]
+      }
+    }
+  },
+  "g3_recommendation": {
+    "decision": "prefer_candidate_T_with_targeted_reconciliation_successor",
+    "preferred_base_candidate": "T (Tulip)",
+    "preferred_base_tested_sha": "6d4443a10ac23bea4103f6f58aacdc3feca70d7a",
+    "preferred_base_tested_tree": "934dce6f5e96c048c246ba0fb10a71a5d849b2da",
+    "preferred_base_report_sha": "307501d70bb637086467864c67c4faf257a11023",
+    "if_verbatim_single_sha_required": "6d4443a10ac23bea4103f6f58aacdc3feca70d7a (Candidate T)",
+    "minimal_successor_scope": [
+      "Add Iris's reverse-direction entity_id=project_uid check for legacy_project_id aliases in v2_records/schema.py (~15 LOC) to close both Tulip validation gaps (conflicting extra legacy_project_id alias on same project_uid, and orphaned legacy_project_id alias with different value on deterministic project_uid when v2_projects is absent).",
+      "Optional cleanliness: expose public validation aliases or document sibling-internal reuse of _load_and_validate_slug_rows / _load_and_validate_alias_rows; normalize empty-slug error to AliasHistoryCorruptionError.",
+      "Include unified regression tests covering all 33 neutral invariants (bringing combined neutral pass rate to 33/33) alongside Tulip's net-new project-alias aliases_registered semantics."
+    ],
+    "owner_gates_retained": [
+      "Owner acceptance required before canonical selection or successor implementation.",
+      "Workspace reconciliation with W7 (002/005) remains separately gated.",
+      "RIALU-003, RIALU-004, RIALU-009, privileged authority, COST-001, production deployment, and commercial release remain held."
+    ]
+  }
+}

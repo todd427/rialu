@@ -1,0 +1,291 @@
+{
+  "brief": "briefs/RIALU-001-R4.md",
+  "brief_id": "RIALU-001-R4",
+  "date_utc": "2026-12-30",
+  "verdict": "PASS_ENGINEERING",
+  "verdict_note": "PASS_ENGINEERING certifies faithful offline CPU-only execution of G0-G3 and full green qualification on frozen tested commit b3122ec6f25f111fc41e184ea62f4732aa86ac30. Does NOT constitute owner acceptance, W7 workspace reconciliation, live migration, 003/004/009 release, privileged wiring, deployment, or main merge.",
+  "host": {
+    "hostname": "tulip",
+    "kernel": "Linux 7.0.0-43-generic #43~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC x86_64",
+    "cpu_cores": 24,
+    "ram_total_gib": 62,
+    "ram_available_gib": 52,
+    "disk_avail": "2.6T",
+    "python": "3.12.3",
+    "sqlite": "3.45.1",
+    "pytest": "9.2.0",
+    "venv": "/tmp/venv-rialu-w4-integration-001/bin/python",
+    "env": {
+      "CUDA_VISIBLE_DEVICES": "",
+      "TZ": "UTC",
+      "RIALU_TEST": "1",
+      "RIALU_DB": "unset"
+    },
+    "cpu_only": true
+  },
+  "provenance": {
+    "authority_docs": [
+      "docs/v2/owner-disposition-wave8-2026-12-30.md",
+      "docs/v2/wave9-execution.md"
+    ],
+    "execution_branch": "dev/v2.0-rialu-001-r4",
+    "worktree": "/home/Projects/rialu-wt-001-r4",
+    "registration_branch": "origin/dev/v2.0-wave9-spec",
+    "registration_commit": "7cc4470c3a04ff2273d4ac0c87db21c946bdc024",
+    "registration_tree": "253d1bd43dd870e7ff0af5fbe5c08a6c898a9887",
+    "registration_parent": "1283758e4d47e2ec4f4eeef7869e9308681963bf",
+    "pinned_tulip_report_commit": "307501d70bb637086467864c67c4faf257a11023",
+    "pinned_tulip_report_ref": "origin/research/rialu-001-r3-tulip",
+    "pinned_tulip_tested_commit": "6d4443a10ac23bea4103f6f58aacdc3feca70d7a",
+    "pinned_tulip_tested_tree": "934dce6f5e96c048c246ba0fb10a71a5d849b2da",
+    "tulip_post_test_source_drift": false,
+    "pinned_compare_evidence_commit": "4a73e9ee9fb06c525b0fba0eb6e95b8710f91579",
+    "pinned_compare_evidence_tree": "336886ea96242f91adcab7fde049d92fd2134e00",
+    "pinned_compare_merged_no_ff": true,
+    "pinned_iris_report_commit_reference_only": "eab18a3d5840f83ec16329c18e141669d7e38ec2",
+    "pinned_iris_tested_commit_reference_only": "a2cd639db65cfcc12f6d62098190df1da739c325",
+    "pinned_iris_tested_tree_reference_only": "5af14f038c1e1a3fd0e34b8f5584559d1b1333c0",
+    "iris_implementation_merged": false,
+    "common_w5_report_commit": "8a93f5e0dce6c6b426371d5b3f1e981f4ef6fb4b",
+    "common_w5_tested_commit": "8b9fc59c4e8dfecc254e9e7e46a498cf1187beff",
+    "common_w5_tested_tree": "206978abfeb9779adbfe43b459611369b1b4532a",
+    "merge_tulip_commit": "b822c14",
+    "merge_compare_commit": "7fbe032",
+    "frozen_tested_commit": "b3122ec6f25f111fc41e184ea62f4732aa86ac30",
+    "frozen_tested_tree": "81ce45912b123831f4af0e04deb7beece3024ae5",
+    "sibling_worktrees_clean_and_preserved": true
+  },
+  "source_diff": {
+    "target_file": "v2_records/schema.py",
+    "lines_added": 35,
+    "lines_removed": 9,
+    "net_lines": 26,
+    "scope": "Surgical addition of reverse legacy_project_id lookup by entity_id=project_uid inside _sync_project_legacy_aliases; zero refactor, zero DDL changes, zero public signature changes.",
+    "authored_files_in_tested_commit": [
+      "v2_records/schema.py",
+      "docs/v2/data-model.md",
+      "tests/v2/test_rialu_001_r4_iris_backfill_net_new_counts.py",
+      "tests/v2/test_rialu_001_r4_reverse_identity_reconciliation.py",
+      "tests/r4_backfill/iris_frozen_r3_backfill_idempotency.py"
+    ],
+    "report_only_files_in_final_commit": [
+      "briefs/RIALU-001-R4.md",
+      "reports/v2/RIALU-001-R4/report.md",
+      "reports/v2/RIALU-001-R4/summary.json",
+      "reports/v2/RIALU-001-R4/test-manifest.txt"
+    ],
+    "count_semantics_adopted": {
+      "project_aliases": "net-new (0 on idempotent repeat when existing valid project aliases are retained)",
+      "non_project_legacy_aliases": "row-processed (retained unchanged across decisions, sessions, milestones, worklog, agents, machine_heartbeats)",
+      "callers_inspected": [
+        "v2_records/migrations.py:158 (apply_v2_migrations exposes dict under 'backfill'; no consumer branches on aliases_registered)"
+      ]
+    }
+  },
+  "file_hashes_sha256": {
+    "v2_records/schema.py_before_tulip": "227f19f688e56fb3fa302a3ecbf88ea9903f523fc48d77293bc1c96b42c94dc1",
+    "v2_records/schema.py_after_r4": "41374c2acb4ff5ae15e834dec1286818411a74ab2a21f5cec65e79db76979044",
+    "docs/v2/data-model.md_after_r4": "239d7d0ff85a1ce10334f93fc3fe3e044e81088725369ef13af9f45d2589f299",
+    "tests/v2/test_rialu_001_r3_post_rename_backfill.py_unchanged": "b580f34c3ec9390bed19e443b45d37fe73e346352d5e7fd4a7d4a48a655df3ca",
+    "tests/r4_backfill/iris_frozen_r3_backfill_idempotency.py_exact_iris": "b186ba5678eff9ac56006c6cc6e2e0d00d4ee59d48fcbaae1f01cb883b57a144",
+    "tests/v2/test_rialu_001_r4_iris_backfill_net_new_counts.py": "f0421875862a1577d0d94d07e09570850f749a1be6d854fab04a70717517c8e5",
+    "tests/v2/test_rialu_001_r4_reverse_identity_reconciliation.py": "d3ff93fa6cbb59b5e29fd57b389cf587c81abed89e929168066c93616dcd49b8",
+    "tests/r3_compare/r3_common_invariants_suite.py_unchanged": "ac5a95b268a85d9735b48dd7cca008d6aef2673566ac7c577a6b3e02baa7068c",
+    "tests/r3_compare/diff_harness.py_unchanged": "baf9ff9648f722dc586094927edcb7eba80dbd5a2394bc25a60e045571a7265e",
+    "tests/w5_integration/known_defect_probes_red.py_unchanged": "e3975d6ad6261e1414aa486378e4cc9f29f5aa35de1fad269df2364a7facc71d",
+    "reports/v2/RIALU-001-R3-COMPARE/report.md_unchanged": "fe19f572efdc4e9d9a312576cb3639d55898d36134abb5a8a6f30e9a298450c2",
+    "reports/v2/RIALU-001-R3-COMPARE/matrix.json_unchanged": "b852f8964b5eee23bce3a350c37be6f9a4b26947e4db3c0a67421fd9546cd301",
+    "docs/v2/contracts/policy-schema-v2.json_unchanged": "5fe631204f6726ffeeb92935a7d01d16c6793b334e88878ae60cc9fa73af34d8",
+    "docs/v2/contracts/policy-v2.json_unchanged": "3cb3123b401e2d1e1b4e1892aba4821de844897955744bc03566bee14c5bae57"
+  },
+  "schema_compatibility": {
+    "v1_default_tables": 23,
+    "v2_opt_in_tables": 51,
+    "six_pinned_migration_checksums": {
+      "v1_baseline_029": "sha256:dad17b3749570c52963fa60bf4d6d218c096c3c0141723185e3e185c3c825810",
+      "v2_001_slug_history_and_aliases": "sha256:4346aa9f196dc1501029f012879372c4455c70c3c4808d4f34209b8679bb8425",
+      "v2_002_unified_portfolio_and_execution": "sha256:7c295683029e043b9e6f9f19753b51418c84cc374828bb51e3099f7a2efbb1c3",
+      "v2_003_events_corrections_outbox": "sha256:d8c88c56997b9235e615c5cafbd7652833f8cf73edff9755afdb7aed4f9865d9",
+      "v2_004_dec001_decision_seam": "sha256:cefcbb6737a10cba1126c791daf38d7f38651dd0ac1171d903870c1b25847636",
+      "v2_005_legacy_v1_backfill": "sha256:61c7049ee29f1e67c22f63e9675cbb6f635ec3019f1664e21b8b5627e86e1fc6"
+    },
+    "all_six_verified_identical": true
+  },
+  "g0_baseline_reproduction_before_edits": {
+    "native_unfiltered": {
+      "passed": 629,
+      "failed": 0,
+      "warnings": 12,
+      "duration_s": 23.79
+    },
+    "w5_explicit_probe": {
+      "passed": 1,
+      "failed": 0,
+      "duration_s": 0.07
+    },
+    "iris_frozen_cross_test": {
+      "passed": 21,
+      "failed": 1,
+      "duration_s": 1.05,
+      "failure_reason": "count-only mismatch on line 228: assert sync_r1['aliases_registered'] == 1 (got 0)"
+    },
+    "combined_raw": {
+      "passed": 650,
+      "failed": 1,
+      "total": 651,
+      "duration_s": 23.44
+    },
+    "neutral_frozen_33": {
+      "passed": 31,
+      "failed": 2,
+      "duration_s": 1.95,
+      "failed_nodeids": [
+        "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[conflicting_legacy_project_id_extra_alias_on_same_project_uid]",
+        "tests/r3_compare/r3_common_invariants_suite.py::test_nc_08_fail_closed_corruption_drift_overlaps_orphans_and_conflicting_ids[orphaned_legacy_project_id_different_value_on_deterministic_uid]"
+      ]
+    }
+  },
+  "g2_qualification_on_frozen_tested_commit": {
+    "unfiltered_full_suite": {
+      "collected": 663,
+      "unique_nodeids": 663,
+      "duplicates": 0,
+      "passed": 663,
+      "failed": 0,
+      "skipped": 0,
+      "xfailed": 0,
+      "errors": 0,
+      "warnings": 12,
+      "duration_s": 27.91,
+      "breakdown": "602 W5 baseline + 27 Tulip native (unchanged) + 22 Iris net-new adapted + 12 R4 reverse-identity regressions"
+    },
+    "applicable_combined_651_hypothesis": {
+      "collected": 651,
+      "unique_nodeids": 651,
+      "duplicates": 0,
+      "passed": 651,
+      "failed": 0,
+      "skipped": 0,
+      "xfailed": 0,
+      "errors": 0,
+      "warnings": 12,
+      "duration_s": 27.70,
+      "command_note": "pytest -q --ignore=tests/v2/test_rialu_001_r4_reverse_identity_reconciliation.py (exact 602 + 27 + 22)"
+    },
+    "neutral_frozen_33": {
+      "passed": 33,
+      "failed": 0,
+      "duration_s": 1.88,
+      "original_tulip_6d4443a1_result": {
+        "passed": 31,
+        "failed": 2,
+        "duration_s": 1.79
+      }
+    },
+    "tulip_native_27_unchanged": {
+      "passed": 27,
+      "failed": 0,
+      "duration_s": 1.25
+    },
+    "iris_net_new_adapted_22": {
+      "passed": 22,
+      "failed": 0,
+      "duration_s": 1.08,
+      "diff_vs_frozen_iris": "Only lines 228 and 257 changed from == 1 to == 0 (net-new project alias count semantics); zero invariant weakening"
+    },
+    "iris_frozen_original_22": {
+      "passed": 21,
+      "failed": 1,
+      "duration_s": 1.12,
+      "failed_nodeid": "tests/r4_backfill/iris_frozen_r3_backfill_idempotency.py::test_r3_repeat_backfill_after_single_and_multiple_renames_with_exact_half_open_boundaries",
+      "failure_reason": "Intentional documented historical count-semantics incompatibility only (line 228: assert 0 == 1); zero hidden errors"
+    },
+    "r4_reverse_identity_regressions_12": {
+      "passed": 12,
+      "failed": 0,
+      "duration_s": 0.49,
+      "original_tulip_6d4443a1_result": {
+        "passed": 1,
+        "failed": 11,
+        "duration_s": 0.50
+      }
+    },
+    "separate_diagnostic_probes": {
+      "w5_backfill_probe": {
+        "passed": 1,
+        "failed": 0,
+        "duration_s": 0.06,
+        "status": "green_unchanged"
+      },
+      "w3_historical_probes": {
+        "passed": 1,
+        "failed": 2,
+        "warnings": 3,
+        "duration_s": 0.17,
+        "status": "expected_unresolved_authority_probes"
+      },
+      "r2_authority_red_findings": {
+        "passed": 0,
+        "failed": 20,
+        "duration_s": 0.06,
+        "status": "expected_unresolved_authority_probes"
+      },
+      "cost_prep_desired_invariants": {
+        "passed": 0,
+        "failed": 11,
+        "warnings": 3,
+        "duration_s": 0.50,
+        "status": "expected_unresolved_cost_deploy_probes"
+      }
+    },
+    "concurrency_repeated_schedule": {
+      "runs": 5,
+      "tests_per_run": 3,
+      "neutral_barrier_iterations_total": 25,
+      "passed_runs": 5,
+      "failed_runs": 0,
+      "durations_s": [0.74, 0.69, 0.70, 0.71, 0.74]
+    },
+    "differential_snapshot_equivalence": {
+      "tulip_6d4443a1_vs_r4_b3122ec6": {
+        "snapshot_a_identical": true,
+        "snapshot_b_identical": true,
+        "scenario_c_parity": true,
+        "scenario_d_parity": true
+      },
+      "iris_a2cd639d_vs_r4_b3122ec6": {
+        "snapshot_a_identical": true,
+        "snapshot_b_identical": true
+      }
+    },
+    "bounded_scale_comparative_observations": {
+      "fixture": "50 projects x 3 renames + 200 legacy decisions, 5 repeated sync_legacy_backfill runs (disposable SQLite, comparative diagnostic only, no production performance claim)",
+      "iris_a2cd639d": {
+        "sql_statements_per_run": 1427,
+        "timings_ms": [7.853, 7.745, 7.73, 7.708, 7.683],
+        "median_ms": 7.73,
+        "aliases_registered_repeat": 250
+      },
+      "tulip_6d4443a1": {
+        "sql_statements_per_run": 1228,
+        "timings_ms": [6.843, 6.783, 6.733, 6.688, 6.678],
+        "median_ms": 6.733,
+        "aliases_registered_repeat": 200
+      },
+      "r4_b3122ec6": {
+        "sql_statements_per_run": 1278,
+        "timings_ms": [7.117, 6.915, 6.928, 6.962, 6.908],
+        "median_ms": 6.928,
+        "aliases_registered_repeat": 200
+      }
+    }
+  },
+  "limitations_and_holds": [
+    "Offline CPU-only disposable SQLite qualification only; no live DB, no real credentials, no GPU, no remote workers.",
+    "Both-timelines-wiped boundary (Scenario C) remains intentionally indistinguishable from a pre-linked create_project(..., legacy_project_id=...) prior to first backfill without gating on deterministic prj_leg_* UIDs.",
+    "Pre-seeded slug history + manual create_project ordering (Scenario D) remains fail-closed by design to detect deleted aliases on unrenamed tracked projects.",
+    "W3 (2F), R2 authority (20F), and COST-001-PREP (11F) probes remain explicitly unresolved and untouched; zero new authority or cost clearance is claimed.",
+    "Owner acceptance of RIALU-001-R4, W7 workspace reconciliation, RIALU-000-R5 / R5-REVIEW, TIMIRE-SEC-001, GATE-008-PARITY-0, RIALU-SEC-001, RIALU-008, RIALU-003/004/009 release, COST-001 G1-G6, live migration, deployment, commercial release, and main merge remain HELD."
+  ],
+  "recommendation": "ACCEPT frozen tested commit b3122ec6f25f111fc41e184ea62f4732aa86ac30 (tree 81ce45912b123831f4af0e04deb7beece3024ae5) as the canonical post-rename backfill implementation on top of Tulip's R3 base, then authorise subsequent separate reconciliation with the separately approved W7 workspace base."
+}
