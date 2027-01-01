@@ -1,5 +1,5 @@
 # RIALU-OPS-001 — Evidence reconciliation and durable non-authoritative operations seam
-**Status:** ready
+**Status:** done
 **Authored:** 2027-01-01
 **Host:** Poppy (CPU-only)
 **Execution branch:** dev/v2.0-rialu-ops-001
