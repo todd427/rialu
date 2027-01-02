@@ -1,0 +1,207 @@
+{
+  "brief": "RIALU-000-R2-REVIEW",
+  "title": "Independent offline authority security qualification of RIALU-000-R2",
+  "date_utc": "2026-12-30",
+  "reviewer": {
+    "role": "Lily (Independent non-author reviewer)",
+    "session_type": "fresh_independent_non_author",
+    "prior_r1_or_r2_authorship": false,
+    "self_certification": false,
+    "platform": "linux_x86_64",
+    "compute_mode": "cpu_only"
+  },
+  "verdict_scope": "offline_model_only",
+  "independent_review_verdict": "REVISION_REQUIRED",
+  "recommended_successor": "RIALU-000-R3",
+  "owner_acceptance_status": "BLOCKED_PENDING_REVISION",
+  "live_security_clearance": false,
+  "downstream_releases_held": [
+    "TIMIRE-SEC-001 G1",
+    "GATE-008-PARITY-0",
+    "RIALU-SEC-001",
+    "RIALU-008",
+    "live_authority_controls"
+  ],
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS"
+  },
+  "git_references": {
+    "wave4_registration_branch": "origin/dev/v2.0-wave4-spec",
+    "wave4_registration_sha": "ecd25b480bb0e060ec895e9f1f47f1d33fcf968a",
+    "canonical_w3_baseline_sha": "2135f11ca6516f7495f2c680c7817af7a6a90e5d",
+    "r1_implementation_sha": "22b95ca2b080fd448133fe0435c12c36bcf4ed2d",
+    "build_001_g1_review_sha": "4ba9e1a676139e2b25e61bccacc4801244c3c027",
+    "r2_frozen_red_sha": "bdd9d12b422b3915ae98beda94c7ef2430561ec3",
+    "r2_implementation_sha": "9ed6f4172a7d37390c89fc2e52d522d1b5773c7e",
+    "r2_implementation_tree": "c23d558637c3571a3d9d8bffd0e0546444348c5a",
+    "r2_report_sha": "0c86a9224d3a41ea6d794845d95aefcfe5271f9c",
+    "execution_branch": "dev/v2.0-rialu-000-r2-review",
+    "merge_evidence_sha": "933cced93095900aeb6f1da42056628a11e00db3"
+  },
+  "tool_versions": {
+    "git": "2.43.0",
+    "python": "3.12.3",
+    "pytest": "9.2.0",
+    "pytest_asyncio": "1.5.0",
+    "pytest_cov": "7.1.0",
+    "fastapi": "0.170.6",
+    "httpx": "0.29.0",
+    "foxxe_mcp": "0.6.2",
+    "jsonschema": "4.26.0"
+  },
+  "g1_reproduction": {
+    "detached_red_finding_suite": {
+      "commit": "bdd9d12b422b3915ae98beda94c7ef2430561ec3",
+      "collected": 22,
+      "passed": 0,
+      "failed": 22,
+      "skipped": 0,
+      "errors": 0,
+      "all_failures_genuine_invariant_violations": true
+    },
+    "detached_green_finding_suite": {
+      "commit": "9ed6f4172a7d37390c89fc2e52d522d1b5773c7e",
+      "collected": 22,
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0
+    },
+    "detached_green_v2_suite": {
+      "commit": "9ed6f4172a7d37390c89fc2e52d522d1b5773c7e",
+      "collected": 96,
+      "passed": 96,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "statement_coverage": {
+        "total_stmts": 2159,
+        "total_miss": 324,
+        "total_pct": 85,
+        "evaluator_pct": 80,
+        "models_pct": 98,
+        "store_pct": 92,
+        "init_pct": 100
+      }
+    },
+    "detached_green_full_unfiltered_suite": {
+      "commit": "9ed6f4172a7d37390c89fc2e52d522d1b5773c7e",
+      "collected": 509,
+      "passed": 509,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "warnings": 12
+    },
+    "schema_2_2_0_valid": true,
+    "stdlib_only_import_valid": true,
+    "baseline_64_tests_retained": 64,
+    "baseline_justified_tightening_updates": 5,
+    "expectation_weakening_detected": false
+  },
+  "g2_independent_tests": {
+    "green_verification_suite": {
+      "path": "tests/r2_review/test_r2_independent_verification.py",
+      "auto_collected": true,
+      "collected": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "new_barrier_race_rounds": 400
+    },
+    "frozen_red_finding_suite": {
+      "path": "tests/r2_review/red_findings_r2_review.py",
+      "auto_collected": false,
+      "invocation": "TZ=UTC RIALU_TEST=1 python -m pytest tests/r2_review/red_findings_r2_review.py -v",
+      "collected": 20,
+      "passed": 0,
+      "failed": 20,
+      "skipped": 0,
+      "errors": 0
+    },
+    "review_branch_full_unfiltered_suite": {
+      "collected": 516,
+      "passed": 516,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "warnings": 12
+    }
+  },
+  "new_findings_summary": {
+    "total": 8,
+    "critical": 1,
+    "high": 4,
+    "medium": 2,
+    "low": 1,
+    "blocking_owner_acceptance": true,
+    "findings": {
+      "REV-R2-01": {
+        "severity": "Critical",
+        "related_sec_r1": ["SEC-R1-03"],
+        "summary": "OwnerConfirmation does not bind immutable consequential operation fields (project, proposal revision/repo/commit/tool/limits/executor_role, extract digest, recovery scope, budget max_cost_eur, interlock threshold/dwell, confirmed_not_started).",
+        "red_tests": 5,
+        "disposition": "FIX_IN_R3_BEFORE_ACCEPTANCE"
+      },
+      "REV-R2-02": {
+        "severity": "High",
+        "related_sec_r1": ["SEC-R1-03"],
+        "summary": "OwnerConfirmation is replayable across calls and simulate_restart(), allows cross-op BudgetApproval+Grant double-mint, binds no approval/revocation/publication epochs, has no expires_at, and accepts arbitrarily stale proofs on non-fresh admin actions.",
+        "red_tests": 4,
+        "disposition": "FIX_IN_R3_BEFORE_ACCEPTANCE"
+      },
+      "REV-R2-03": {
+        "severity": "High",
+        "related_sec_r1": ["SEC-R1-06"],
+        "summary": "Optional bound_run_id=None leaves claim.run_id=None allowing caller-chosen run_id at execute; authorise_proposal misses grant/claim bound_run_id collisions; consume ignores mismatched/colliding payload run_id; attempt_id is unbound across claim->execute and unchecked in verify_start_lineage().",
+        "red_tests": 4,
+        "disposition": "FIX_IN_R3_BEFORE_ACCEPTANCE"
+      },
+      "REV-R2-04": {
+        "severity": "High",
+        "related_sec_r1": ["SEC-R1-12"],
+        "summary": "Caller-supplied req.budget_approval substitution at consume/execute bypasses bound grant.budget_approval_id expiry/revocation and evades cumulative spend accounting on the substituted approval.",
+        "red_tests": 1,
+        "disposition": "FIX_IN_R3_BEFORE_ACCEPTANCE"
+      },
+      "REV-R2-05": {
+        "severity": "High",
+        "related_sec_r1": ["SEC-R1-05"],
+        "summary": "publication_reviewer.export targeting an alias other than literal 'publisher-isolated' bypasses mint-during-freeze, freeze invalidation, and publication_epoch.",
+        "red_tests": 1,
+        "disposition": "FIX_IN_R3_BEFORE_ACCEPTANCE"
+      },
+      "REV-R2-06": {
+        "severity": "Medium",
+        "related_sec_r1": ["SEC-R1-09"],
+        "summary": "propagate_revocation() returns confirmed=True from inside store.transaction() before commit_durable() fails under persistence_unavailable=True.",
+        "red_tests": 1,
+        "disposition": "FIX_IN_R3_BEFORE_ACCEPTANCE"
+      },
+      "REV-R2-07": {
+        "severity": "Medium",
+        "related_sec_r1": ["SEC-R1-13", "SEC-R1-06"],
+        "summary": "Direct evaluate(action='resume') bypasses disconnected/unreconciled-order checks enforced by resume_worker(); complete_run() with wrong worker_alias diverges store.runs vs worker active_allocations.",
+        "red_tests": 2,
+        "disposition": "FIX_IN_R3_BEFORE_ACCEPTANCE"
+      },
+      "REV-R2-08": {
+        "severity": "Low",
+        "related_sec_r1": ["SEC-R1-01", "SEC-R1-10", "SEC-R1-16"],
+        "summary": "Empty/unknown auth_signal and whitespace-only principal/device IDs accepted for owner; evaluate_safety_interlock omits clock rollback vs store.last_observed_ts; validate_policy_data() omits quarantine_reconnecting_worker_under_lockdown.",
+        "red_tests": 2,
+        "disposition": "FIX_IN_R3_HARDENING"
+      }
+    }
+  },
+  "bound_run_id_assessment": {
+    "compatible_with_prd_r2_exact_binding": false,
+    "revision_required": true,
+    "reason": "Optional bound_run_id=None leaves claim.run_id=None by default, allowing caller-chosen run_id at execute time without atomic immutable authoritative assignment before start; attempt_id is also unbound across claim->execute."
+  },
+  "corrective_authority_source_edits_made": false
+}

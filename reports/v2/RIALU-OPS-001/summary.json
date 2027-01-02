@@ -1,0 +1,87 @@
+{
+  "brief_id": "RIALU-OPS-001",
+  "date_utc": "2027-01-01",
+  "verdict": "PASS_ENGINEERING_BOUNDED",
+  "owner_review": "PENDING",
+  "authority_conferred": 0,
+  "dispatch_performed": false,
+  "host": "poppy",
+  "branch": "dev/v2.0-rialu-ops-001",
+  "worktree": "/home/Projects/rialu-wt-ops-001",
+  "contract_version": "ops-preview/0.1",
+  "pinned_inputs": {
+    "registration_commit": "5419be9935489b9d909f0fa07cc7dc511cc60ac0",
+    "wave10_registration_parent": "6c25ffe8a7b2952a6db50dd522d47a268be8f05c",
+    "w9_report_commit": "434be95f833526407f2ec0fe7a8ddd10cf254e94",
+    "w9_tested_commit": "c39bd418765a274297e791a80ddbb9e7cb4a64e1",
+    "w9_tested_tree": "1832a4e6765308c3ea685d64dc868a56e70c6d68",
+    "w9_no_ff_merge_commit": "9639c41424f9a11221e8bc4df7d172a0ff28bd80",
+    "w9_no_ff_merge_tree": "48730955c10e360adf258ba127ab04a1f6a405b8",
+    "post_test_source_drift_w9": false
+  },
+  "tested_snapshot": {
+    "commit": "0c56f1f249a8ca244703229201eb8c8c1a2ab529",
+    "tree": "fb78f5517d8342d9f8cb64d3efbb85819e0eaa65",
+    "post_test_source_drift": false
+  },
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS"
+  },
+  "test_results": {
+    "raw_unfiltered_tests": {
+      "passed": 760,
+      "failed": 0,
+      "warnings": 12,
+      "baseline_w9": 730,
+      "new_ops_preview": 30
+    },
+    "neutral_33": {
+      "passed": 33,
+      "failed": 0
+    },
+    "w5_probe": {
+      "passed": 1,
+      "failed": 0
+    },
+    "applicable_unique_union": {
+      "passed": 794,
+      "total": 794
+    },
+    "historical_iris_frozen_r3": {
+      "passed": 21,
+      "failed": 1,
+      "classification": "documented_count_only_mismatch_unedited"
+    },
+    "historical_reds_separate_not_normalized": {
+      "w3_known_defect_probes_red": {"passed": 1, "failed": 2},
+      "r2_review_red_findings": {"passed": 0, "failed": 20},
+      "cost_prep_desired_invariants_red": {"passed": 0, "failed": 11}
+    },
+    "total_unique_executed_nodeids": 850,
+    "conformance_vectors_verified": 19
+  },
+  "protected_boundaries": {
+    "v1_tables": 23,
+    "v2_opt_in_tables": 51,
+    "migration_checksums_exact_match": true,
+    "migration_checksums": {
+      "v1_baseline_029": "sha256:dad17b3749570c52963fa60bf4d6d218c096c3c0141723185e3e185c3c825810",
+      "v2_001_slug_history_and_aliases": "sha256:4346aa9f196dc1501029f012879372c4455c70c3c4808d4f34209b8679bb8425",
+      "v2_002_unified_portfolio_and_execution": "sha256:7c295683029e043b9e6f9f19753b51418c84cc374828bb51e3099f7a2efbb1c3",
+      "v2_003_events_corrections_outbox": "sha256:d8c88c56997b9235e615c5cafbd7652833f8cf73edff9755afdb7aed4f9865d9",
+      "v2_004_dec001_decision_seam": "sha256:cefcbb6737a10cba1126c791daf38d7f38651dd0ac1171d903870c1b25847636",
+      "v2_005_legacy_v1_backfill": "sha256:61c7049ee29f1e67c22f63e9675cbb6f635ec3019f1664e21b8b5627e86e1fc6"
+    },
+    "v1_openapi_paths": 87,
+    "v1_websocket_routes": 5,
+    "v1_mcp_tools": 7,
+    "v2_ops_preview_v1_mounts": 0,
+    "forbidden_imports_in_v2_ops_preview": 0,
+    "synthetic_projects_count": 172,
+    "loopback_walkthrough_exit_code": 0,
+    "loopback_walkthrough_db_cleaned_up": true
+  }
+}

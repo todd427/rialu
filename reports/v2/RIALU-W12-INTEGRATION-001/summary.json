@@ -1,0 +1,137 @@
+{
+  "brief_id": "RIALU-W12-INTEGRATION-001",
+  "date_utc": "2027-01-02",
+  "verdict": "PASS_ENGINEERING_BOUNDED",
+  "owner_review": "PENDING",
+  "live_pilot_or_authority_cleared": false,
+  "host": "poppy",
+  "cpu_only": true,
+  "execution_env": {
+    "CUDA_VISIBLE_DEVICES": "",
+    "TZ": "UTC",
+    "RIALU_TEST": "1",
+    "unset_vars": ["RIALU_DB", "RIALU_DEMO_DB", "RIALU_WORKSPACE_DB", "RIALU_OPS_PREVIEW_DB"]
+  },
+  "runtime": {
+    "python": "3.12.3",
+    "pytest": "9.2.0",
+    "playwright_chromium": "160.0.8195.19",
+    "venv": "/tmp/rialu-w12-integration-001-venv/bin/python"
+  },
+  "git": {
+    "branch": "integration/rialu-w12-integration-001",
+    "worktree": "/home/Projects/rialu-wt-w12-integration-001",
+    "registration_commit": "a16c8267f136d8531f6ec63bb149ac4e01a37402",
+    "registration_tree": "a8a77a29b344f2c9bd6e8c4764a757f2129a6155",
+    "merges": {
+      "M1_W9": {
+        "source_report_tip": "434be95f833526407f2ec0fe7a8ddd10cf254e94",
+        "source_tested_commit": "c39bd418765a274297e791a80ddbb9e7cb4a64e1",
+        "merge_commit": "4bd0405aebfc354fba9e169a25491d9946c40b6b",
+        "merge_tree": "d2a45471f1ac44514989d39bd3bcc6ca388ddf14",
+        "conflicts": 0
+      },
+      "M2_OPS": {
+        "source_report_tip": "db732d0c9b36adbe8906fa9f56bde5ce9cf28b64",
+        "source_tested_commit": "0c56f1f249a8ca244703229201eb8c8c1a2ab529",
+        "merge_commit": "b8d3598124423ec79a74cc61dba33d22f96d2cb2",
+        "merge_tree": "7b93224ddbaaed60a862e2ec554644654a487ef2",
+        "conflicts": 0
+      },
+      "M3_CODER": {
+        "source_report_tip": "6246caf95f7987c25b7c24ea2aafbc0779e456f7",
+        "source_tested_commit": "67a5174df38af0813c9ac08ddd1f715235b27cde",
+        "merge_commit": "0ab6f2fb96561fd92dad91ee9e224b228e70abf8",
+        "merge_tree": "754561894622a2a0bce2286be02f96ade7fc11bd",
+        "conflicts": 0
+      },
+      "M4_UX002": {
+        "source_report_tip": "127d8d2f3a437e6dd365f307198517a5dd1ea76a",
+        "source_tested_commit": "b90ff6d16d812d82ad491844fa39da4ef02d7ee0",
+        "merge_commit": "ca697a9300d4a3b67d16464519e10ae3510f4a44",
+        "merge_tree": "a1278ce7f0096443ff02849f65686043ecb76807",
+        "conflicts": 0
+      }
+    },
+    "r5_merged": false,
+    "r5_read_only_ref": "f2342258a2629da31f3c737b74b02c583aa952c5",
+    "tested_commit": "c91824a0d9dcbfb7068138a1f86953a855c4daed",
+    "tested_tree": "15ad8e156cfdfe7d68f1a239ba29fb71ce56a911",
+    "ux_dir_bytes_diff": 0,
+    "v2_coder_preview_bytes_diff": 0
+  },
+  "gates": {
+    "G0_pin_and_compose": "PASS",
+    "G1_one_composition": "PASS",
+    "G2_browser_e2e_and_qualification": "PASS",
+    "G3_publish": "PASS"
+  },
+  "tests": {
+    "applicable_suites": {
+      "pytest_main_excluding_ux_unittest_dirs": {
+        "passed": 809,
+        "failed": 0,
+        "warnings": 12,
+        "breakdown": {
+          "w9_baseline": 730,
+          "ops_preview": 30,
+          "coder_preview": 32,
+          "w12_integration_new": 17
+        }
+      },
+      "w12_integration_only": {
+        "passed": 17,
+        "failed": 0,
+        "browser_e2e_tests": 4,
+        "composition_and_contract_tests": 7,
+        "frozen_ux002_delta_probes": 6
+      },
+      "r3_neutral_invariants": {
+        "passed": 33,
+        "failed": 0
+      },
+      "w5_defect_probe": {
+        "passed": 1,
+        "failed": 0
+      },
+      "ux002_preview_api_unittest": {
+        "passed": 8,
+        "failed": 0
+      },
+      "applicable_unique_passing_total": 851
+    },
+    "collection_and_host_diagnostics": {
+      "raw_unfiltered_pytest_tests_exit_code": 2,
+      "raw_unfiltered_reason": "Pre-existing sys.modules['cdp_client'] collision between untouched tests/ux_006/cdp_client.py and tests/ux_006_ops/cdp_client.py when pytest collects both unittest-only UX directories in one process.",
+      "ux_cdp_client_host_note": "Untouched tests/ux_006* cdp_client.py expects system google-chrome on PATH (absent on Poppy); real Chromium 160 browser qualification is executed via Playwright in tests/w12_integration/test_browser_e2e.py."
+    },
+    "historical_separate_suites_unedited": {
+      "iris_frozen_r3_backfill_idempotency": { "passed": 21, "failed": 1 },
+      "w3_known_defect_probes_red": { "passed": 1, "failed": 2 },
+      "r2_review_red_findings": { "passed": 0, "failed": 20 },
+      "cost_prep_desired_invariants_red": { "passed": 0, "failed": 11 }
+    },
+    "total_unique_executed_nodeids": 907
+  },
+  "invariants": {
+    "v1_active_tables": 23,
+    "v2_opt_in_tables": 51,
+    "migration_checksums_verified": 6,
+    "v1_http_openapi_paths": 87,
+    "v1_ws_routes": 5,
+    "v1_mcp_tools": 7,
+    "duplicate_json_store": false,
+    "authority_conferred": 0,
+    "dispatch_performed": false,
+    "real_vendor_binaries_invoked": false,
+    "tulip_contract_deltas_documented": 10,
+    "iris_system_seam_categories": 8,
+    "sibling_worktrees_mutated": 0
+  },
+  "launcher": {
+    "module": "v2_ops_integration.app",
+    "default_host": "127.0.0.1",
+    "default_port": 8782,
+    "ssh_tunnel_example": "ssh -N -L 8782:127.0.0.1:8782 <user>@poppy"
+  }
+}
