@@ -1150,7 +1150,20 @@ class OpsPreviewBackend:
         account_ref_raw = body.get("account_ref")
         account_ref: Optional[str] = None
         if account_ref_raw is not None:
-            account_ref = validate_uid(account_ref_raw, field_name="account_ref")
+            if (
+                method == "vault_reference"
+                and isinstance(account_ref_raw, str)
+                and account_ref_raw.strip().startswith("taisce://ref/")
+            ):
+                import re as _re
+                cleaned_ref = account_ref_raw.strip()
+                if not _re.match(r"^taisce://ref/[a-z0-9][a-z0-9._/-]{2,95}$", cleaned_ref):
+                    raise OpsPreviewValidationError(
+                        "Invalid Taisce vault_reference URI; expected opaque 'taisce://ref/...' reference."
+                    )
+                account_ref = cleaned_ref
+            else:
+                account_ref = validate_uid(account_ref_raw, field_name="account_ref")
 
         manifest = CODER_MANIFESTS[coder]
         if method not in manifest["auth_methods"]:
