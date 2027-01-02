@@ -1948,7 +1948,10 @@
     $$(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.mode = btn.dataset.nav;
-        window.location.hash = state.mode === "system" ? `#/system/${state.systemCategory}` : "#/command";
+        const targetHash = state.mode === "system" ? `#/system/${state.systemCategory}` : "#/command";
+        if (window.location.hash !== targetHash) {
+          window.history.replaceState(null, "", targetHash);
+        }
         render();
       });
     });

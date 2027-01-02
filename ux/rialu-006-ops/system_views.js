@@ -1229,6 +1229,9 @@
     if (!ctx.state.systemData[cat]) {
       root.innerHTML = renderSystemShell(cat, '<div class="loading-box">Loading System category…</div>', ctx);
       await loadSystemCategory(cat, ctx);
+      if (ctx.state.mode !== "system" || (ctx.state.systemCategory || "worklog") !== cat) {
+        return;
+      }
     }
     const data = ctx.state.systemData[cat];
     let bodyHtml = "";
