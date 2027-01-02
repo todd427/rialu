@@ -1,0 +1,121 @@
+# RIALU-006-UX-001 Test Manifest
+Tested Commit SHA: 62ea127d084882479d69351188fd63e1dce7688a
+Tested Tree SHA:   b71cb0747485f3a1be2379f82d12271d34f897b0
+Date UTC: 2026-12-31T13:35:14Z
+Host: tulip
+Kernel: Linux 7.0.0-43-generic x86_64 GNU/Linux
+Python: Python 3.12.3
+Chrome: Google Chrome 156.0.8078.47 
+Firefox: Mozilla Firefox 162.0
+Env: CUDA_VISIBLE_DEVICES='' TZ=UTC RIALU_TEST=1 (RIALU_DB/RIALU_DEMO_DB/RIALU_WORKSPACE_DB unset)
+Command: python3 -m unittest discover -s tests/ux_006 -v
+
+[rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+test_01_all_routes_and_clean_copy (test_ux_prototype.TestPrototypeEndToEnd.test_01_all_routes_and_clean_copy) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+ok
+test_02_five_palettes_system_outcomes_contrast_and_persistence (test_ux_prototype.TestPrototypeEndToEnd.test_02_five_palettes_system_outcomes_contrast_and_persistence) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_03_ideas_capture_draft_retention_and_reopen (test_ux_prototype.TestPrototypeEndToEnd.test_03_ideas_capture_draft_retention_and_reopen) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_04_projects_filters_deep_link_and_back_navigation (test_ux_prototype.TestPrototypeEndToEnd.test_04_projects_filters_deep_link_and_back_navigation) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_05_research_notebook_contradictions_proposal_and_scoped_exports (test_ux_prototype.TestPrototypeEndToEnd.test_05_research_notebook_contradictions_proposal_and_scoped_exports) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+ok
+test_06_operations_alerts_ack_and_viewer_readonly_enforcement (test_ux_prototype.TestPrototypeEndToEnd.test_06_operations_alerts_ack_and_viewer_readonly_enforcement) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_07_machines_unknown_vs_zero_and_placement_recommendation (test_ux_prototype.TestPrototypeEndToEnd.test_07_machines_unknown_vs_zero_and_placement_recommendation) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_08_scope_isolation_search_canary_and_direct_deep_link (test_ux_prototype.TestPrototypeEndToEnd.test_08_scope_isolation_search_canary_and_direct_deep_link) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_09_edge_states_and_reset_demo_data (test_ux_prototype.TestPrototypeEndToEnd.test_09_edge_states_and_reset_demo_data) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_10_accessibility_landmarks_labels_focus_touch_targets_and_reflow (test_ux_prototype.TestPrototypeEndToEnd.test_10_accessibility_landmarks_labels_focus_touch_targets_and_reflow) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_11_scripted_task_interaction_counts (test_ux_prototype.TestPrototypeEndToEnd.test_11_scripted_task_interaction_counts)
+Verify scripted interaction-count targets (NOT human timings). ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_launcher_rejects_non_loopback_bind (test_ux_prototype.TestStaticIsolationAndLauncher.test_launcher_rejects_non_loopback_bind) ... ok
+test_no_remote_dependencies_or_production_imports (test_ux_prototype.TestStaticIsolationAndLauncher.test_no_remote_dependencies_or_production_imports) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 30.255s
+
+OK
+
+Exit code: 0
+
+Screenshots generated:
+total 2952
+drwxrwxr-x 2 todd todd   4096 Dec 31 13:32 .
+drwxr-xr-x 3 todd todd   4096 Dec 31 13:35 ..
+-rw-rw-r-- 1 todd todd 186071 Dec 31 13:33 desktop-decisions-light.png
+-rw-rw-r-- 1 todd todd 190094 Dec 31 13:33 desktop-home-contrast.png
+-rw-rw-r-- 1 todd todd 200293 Dec 31 13:33 desktop-home-dark.png
+-rw-rw-r-- 1 todd todd 212482 Dec 31 13:33 desktop-home-light.png
+-rw-rw-r-- 1 todd todd 198612 Dec 31 13:33 desktop-home-paper.png
+-rw-rw-r-- 1 todd todd 143941 Dec 31 13:33 desktop-ideas-light.png
+-rw-rw-r-- 1 todd todd 169301 Dec 31 13:33 desktop-machines-light.png
+-rw-rw-r-- 1 todd todd 169885 Dec 31 13:33 desktop-operations-light.png
+-rw-rw-r-- 1 todd todd 149664 Dec 31 13:33 desktop-project-detail-light.png
+-rw-rw-r-- 1 todd todd 196832 Dec 31 13:33 desktop-projects-light.png
+-rw-rw-r-- 1 todd todd 210075 Dec 31 13:33 desktop-research-light.png
+-rw-rw-r-- 1 todd todd 173996 Dec 31 13:33 mobile-decisions-light.png
+-rw-rw-r-- 1 todd todd  74542 Dec 31 13:33 mobile-drawer-open.png
+-rw-rw-r-- 1 todd todd 153158 Dec 31 13:33 mobile-home-light.png
+-rw-rw-r-- 1 todd todd 160744 Dec 31 13:33 mobile-machines-light.png
+-rw-rw-r-- 1 todd todd 119927 Dec 31 13:33 mobile-operations-light.png
+-rw-rw-r-- 1 todd todd 105790 Dec 31 13:33 mobile-projects-light.png
+-rw-rw-r-- 1 todd todd 159708 Dec 31 13:33 mobile-research-light.png
