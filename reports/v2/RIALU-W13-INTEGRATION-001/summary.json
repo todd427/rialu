@@ -1,0 +1,146 @@
+{
+  "brief": "RIALU-W13-INTEGRATION-001",
+  "date_utc": "2027-01-02",
+  "host": "tulip",
+  "execution_branch": "integration/rialu-w13-integration-001",
+  "worktree": "/home/Projects/rialu-wt-w13-integration-001",
+  "authority_scope": "isolated_cpu_only_disposable_preliminary_integration",
+  "preliminary_verdict": "PASS_PRELIMINARY_INTEGRATION_WITH_KNOWN_SECURITY_BLOCKERS",
+  "final_safety_clearance": false,
+  "owner_acceptance": "PENDING",
+  "g4_status": "HELD",
+  "g4_hold_reason": "Pending owner assessment and release of remote-verified corrected Poppy (RIALU-OPS-002) and Iris (RIALU-CODER-003) branches, sequential merge, full rerun, and independent non-author verification.",
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS_PRELIMINARY_WITH_KNOWN_24_SECURITY_BLOCKERS",
+    "G4": "HELD"
+  },
+  "pins": {
+    "wave13_registration_commit": "74d5801c18d4e26fc3887a842ba79a1f10c47692",
+    "w12_report_commit": "1be7cec24ee45deec966194b55c534f53c6d5fe5",
+    "w12_tested_commit": "c91824a0d9dcbfb7068138a1f86953a855c4daed",
+    "w12_tested_tree": "15ad8e156cfdfe7d68f1a239ba29fb71ce56a911",
+    "w12_merge_commit": "151695f67fb25c50d78ce6595e208cbf36935091",
+    "ux003_report_commit": "25bfc1ca37d602f1c38b4e40c12ce5990debf092",
+    "ux003_tested_commit": "42785e1f239f8927d78870563ccf3a96ab7f20a0",
+    "ux003_tested_tree": "50cf4d7fb551ca201c73c5bf77455c96623cebfa",
+    "ux003_merge_commit": "8c40690122da26c88e4926eccd17df7be54059f8",
+    "portfolio_report_commit": "d972a6e424e11ef54d843c31b67c12c4890881f5",
+    "portfolio_tested_commit": "dc980432f9098858b0b0f09c9a2d2594a300f275",
+    "portfolio_tested_tree": "7b9f0d4804142bef0225d380eb8f0c4c7bd47ead",
+    "portfolio_merge_commit": "ecc1e57b01f3a5944b5817a483f70b9435698e0b",
+    "coder002_report_commit": "b38269d6db4571f0b457f7196728d1ef5c0fd8d1",
+    "coder002_tested_commit": "b56424eb5d5a86f4f119b0bfa07e0c641ac164ac",
+    "coder002_tested_tree": "c0692a1da7f9cf56cfb9348c637341a6c3f4cdad",
+    "exact_preliminary_tested_commit": "61deba1de313be42e643c95699be6a428bbc6cac",
+    "exact_preliminary_tested_tree": "a7abd2016511cb24f252a968b0a5992512dc7d07"
+  },
+  "ownership_integrity": {
+    "v2_ops_preview_bytes_changed": 0,
+    "v2_ops_integration_bytes_changed": 0,
+    "v2_coder_preview_bytes_changed": 0,
+    "v2_portfolio_read_bytes_changed": 0,
+    "v1_runtime_bytes_changed": 0,
+    "ux_rialu_006_bytes_changed": 0,
+    "concurrent_branches_merged": false,
+    "standalone_ux_stub_relied_upon": false
+  },
+  "mcp_reconciliation_adopted": {
+    "source": "v2_portfolio_read.PortfolioReadService",
+    "foxxe_mcp_manifest_commit": "3e6912074d9519ff23e57801714e8de8b5129e34",
+    "logical_servers": 14,
+    "evidenced_deployments": 15,
+    "legacy_static_entries": 6,
+    "missing_from_legacy": 8,
+    "ainm_trial_separated": true,
+    "ainm_ay_evidenced": true,
+    "ainm3_unevidenced": true,
+    "live_probes_executed": 0
+  },
+  "fixture_counts_classified": {
+    "ops_ledger_synthetic_projects_owner": 172,
+    "ops_ledger_synthetic_projects_restricted": 171,
+    "ops_ledger_attention_briefs_owner": 11,
+    "ops_ledger_attention_briefs_restricted": 10,
+    "portfolio_read_system_census_projects_owner": 8,
+    "live_imported_projects": 0,
+    "fake_live_records": false
+  },
+  "test_results": {
+    "raw_unfiltered_pytest": {
+      "command": "pytest -v tests/",
+      "passed": 873,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "pre_existing_warnings": 12,
+      "cdp_client_collision_resolved": true
+    },
+    "independent_ops_ledger_green": {
+      "passed": 4,
+      "failed": 0
+    },
+    "neutral_r3_invariants": {
+      "passed": 33,
+      "failed": 0
+    },
+    "w5_defect_probe": {
+      "passed": 1,
+      "failed": 0
+    },
+    "applicable_unique_passing_union": 911,
+    "standalone_ux001_unittest": {
+      "passed": 13,
+      "failed": 0
+    },
+    "standalone_ux003_w13_unittest": {
+      "passed": 15,
+      "failed": 0
+    },
+    "frozen_coder002_24_security_probes": {
+      "coder_17_red": {
+        "passed": 0,
+        "failed": 17,
+        "owner": "Iris (RIALU-CODER-003)"
+      },
+      "ops_7_red": {
+        "passed": 0,
+        "failed": 7,
+        "owner": "Poppy (RIALU-OPS-002) + Iris (CODER-REV-06)"
+      },
+      "total_passed": 0,
+      "total_failed": 24
+    },
+    "historical_frozen_red_suites": {
+      "iris_frozen_r3_backfill": {
+        "passed": 21,
+        "failed": 1
+      },
+      "w3_known_defect_probes_red": {
+        "passed": 1,
+        "failed": 2
+      },
+      "r2_review_red_findings": {
+        "passed": 0,
+        "failed": 20
+      },
+      "cost_prep_desired_invariants_red": {
+        "passed": 0,
+        "failed": 11
+      }
+    },
+    "total_unique_executed_nodeids": 991,
+    "real_chrome_screenshots_captured": 20
+  },
+  "launcher": {
+    "module": "v2_w13_integration.app",
+    "default_host": "127.0.0.1",
+    "default_port": 8783,
+    "fails_clearly_if_busy": true,
+    "authority_conferred": 0,
+    "dispatch_performed": false,
+    "live_data_connected": false
+  }
+}

@@ -1,5 +1,5 @@
 # RIALU-W13-INTEGRATION-001 — Single Command console and System application
-**Status:** ready  
+**Status:** g0-g3-preliminary-done (G4 HELD pending owner release of corrected OPS-002 and CODER-003)  
 **Date:** 2027-01-02  
 **Authority:** isolated CPU-only disposable qualification; no real providers, auth, dispatch, spend, production data, migrations, deployment or main merge.
 **Host:** Tulip  
