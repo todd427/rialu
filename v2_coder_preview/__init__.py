@@ -1,0 +1,141 @@
+"""
+v2_coder_preview — Offline vendor-neutral headless coder adapters, session
+lifecycle, authentication qualification, and fake-sandbox harness (RIALU-CODER-001).
+
+Intentionally isolated from v1 production runtime and v2 schema migrations.
+Real vendor process execution is NOT exposed.
+"""
+
+from v2_coder_preview.auth import (
+    AUTH_METHODS,
+    AUTH_STATES,
+    AuthChallenge,
+    AuthIntentResponse,
+    AuthScopeRecord,
+    SyntheticTaisceResolver,
+    TaisceCredentialRefRecord,
+    TaisceUnavailableError,
+    WorkerAuthStateMachine,
+)
+from v2_coder_preview.fake_executor import (
+    DuplicateLaunchError,
+    FakeBinaryExecutor,
+    FakeBinaryRegistration,
+    FakeExecutionResult,
+    REAL_VENDOR_BINARIES,
+    UnsafeExecutableError,
+)
+from v2_coder_preview.manifest import (
+    CODER_MANIFEST_SCHEMA_VERSION,
+    CoderManifestRegistry,
+    DEFAULT_POLICY_EXCLUDED_WORKERS,
+    DOCS_RETRIEVED_UTC,
+    FIRSTLIGHT_FLOWERS,
+    FIRSTLIGHT_PINNED_COMMIT,
+    GLOBAL_FORBIDDEN_FLAGS,
+    OPS_PREVIEW_CONTRACT_VERSION,
+    OWNERSHIP_BOUNDARIES,
+    PERMISSION_PROFILES,
+    ProviderCapabilityManifest,
+    REAL_QUALIFICATION_STATUS,
+    SUPPORTED_CODERS,
+    WorkerCoderState,
+    WorkerSnapshot,
+    build_default_provider_manifests,
+)
+from v2_coder_preview.parser import (
+    NORMALIZED_EVENT_TYPES,
+    NormalizedEvent,
+    StreamEventParser,
+    TokenMetrics,
+)
+from v2_coder_preview.planner import (
+    CoderAdapterPlanner,
+    CommandPlan,
+    EXCLUSION_CATEGORIES,
+    ExclusionReason,
+    PlanDecision,
+    PlanRequest,
+    UnsafePlanError,
+)
+from v2_coder_preview.redaction import (
+    BoundedBuffer,
+    FORBIDDEN_SECRET_KEYS,
+    REDACTED_SENTINEL,
+    RedactionResult,
+    Redactor,
+)
+from v2_coder_preview.sessions import (
+    AgentSessionRecord,
+    SESSION_STATES,
+    SessionIdentity,
+    SessionIntentResponse,
+    SessionLifecycleManager,
+    TERMINAL_SESSION_STATES,
+    TURN_STATES,
+)
+from v2_coder_preview.vectors import (
+    build_conformance_vector_bundle,
+    build_fake_event_stream_fixtures,
+    build_synthetic_workers,
+)
+
+__all__ = [
+    "AUTH_METHODS",
+    "AUTH_STATES",
+    "AgentSessionRecord",
+    "AuthChallenge",
+    "AuthIntentResponse",
+    "AuthScopeRecord",
+    "BoundedBuffer",
+    "CODER_MANIFEST_SCHEMA_VERSION",
+    "CoderAdapterPlanner",
+    "CoderManifestRegistry",
+    "CommandPlan",
+    "DEFAULT_POLICY_EXCLUDED_WORKERS",
+    "DOCS_RETRIEVED_UTC",
+    "DuplicateLaunchError",
+    "EXCLUSION_CATEGORIES",
+    "ExclusionReason",
+    "FIRSTLIGHT_FLOWERS",
+    "FIRSTLIGHT_PINNED_COMMIT",
+    "FORBIDDEN_SECRET_KEYS",
+    "FakeBinaryExecutor",
+    "FakeBinaryRegistration",
+    "FakeExecutionResult",
+    "GLOBAL_FORBIDDEN_FLAGS",
+    "NORMALIZED_EVENT_TYPES",
+    "NormalizedEvent",
+    "OPS_PREVIEW_CONTRACT_VERSION",
+    "OWNERSHIP_BOUNDARIES",
+    "PERMISSION_PROFILES",
+    "PlanDecision",
+    "PlanRequest",
+    "ProviderCapabilityManifest",
+    "REAL_QUALIFICATION_STATUS",
+    "REAL_VENDOR_BINARIES",
+    "REDACTED_SENTINEL",
+    "RedactionResult",
+    "Redactor",
+    "SESSION_STATES",
+    "SUPPORTED_CODERS",
+    "SessionIdentity",
+    "SessionIntentResponse",
+    "SessionLifecycleManager",
+    "StreamEventParser",
+    "SyntheticTaisceResolver",
+    "TERMINAL_SESSION_STATES",
+    "TURN_STATES",
+    "TaisceCredentialRefRecord",
+    "TaisceUnavailableError",
+    "TokenMetrics",
+    "UnsafeExecutableError",
+    "UnsafePlanError",
+    "WorkerAuthStateMachine",
+    "WorkerCoderState",
+    "WorkerSnapshot",
+    "build_conformance_vector_bundle",
+    "build_default_provider_manifests",
+    "build_fake_event_stream_fixtures",
+    "build_synthetic_workers",
+]
