@@ -1,5 +1,5 @@
 # RIALU-W9-INTEGRATION-001 — Canonical non-privileged workspace reconciliation
-**Status:** ready
+**Status:** done
 **Authored:** 2026-12-31
 **Host:** Poppy (CPU-only)
 **Execution branch:** integration/rialu-w9-integration-001

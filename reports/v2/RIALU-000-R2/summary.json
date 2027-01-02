@@ -1,0 +1,160 @@
+{
+  "brief": "RIALU-000-R2",
+  "title": "Close offline authority model security findings",
+  "date_utc": "2026-12-30",
+  "author": "Poppy",
+  "verdict_scope": "offline_model_only",
+  "author_engineering_status": "PASS_AUTHOR_ENGINEERING",
+  "independent_review_status": "PENDING",
+  "owner_acceptance_status": "PENDING",
+  "self_certification": false,
+  "downstream_releases_held": [
+    "TIMIRE-SEC-001 G1",
+    "GATE-008-PARITY-0",
+    "RIALU-SEC-001",
+    "live_authority_controls"
+  ],
+  "git_references": {
+    "wave3_registration_branch": "origin/dev/v2.0-wave3-spec",
+    "wave3_registration_sha": "6b90a6da586dcccba97e6679f72d5498c536bfd4",
+    "canonical_baseline_branch": "origin/integration/rialu-v2-baseline-w3",
+    "canonical_baseline_sha": "2135f11ca6516f7495f2c680c7817af7a6a90e5d",
+    "stage_a_tree": "b72d13fc120d1b67ba22dc30f59bbb5a276dd5a3",
+    "stage_b_tree": "be49e868c01d40bbd49a9b511d75b0fcb6d043da",
+    "r1_tested_implementation_sha": "22b95ca2b080fd448133fe0435c12c36bcf4ed2d",
+    "r1_report_sha": "d92041e00f6f658996929af7c1c996aa236405de",
+    "build_001_g1_review_sha": "4ba9e1a676139e2b25e61bccacc4801244c3c027",
+    "execution_branch": "dev/v2.0-rialu-000-r2",
+    "g0_frozen_red_commit_sha": "bdd9d12b422b3915ae98beda94c7ef2430561ec3",
+    "r2_tested_implementation_sha": "9ed6f4172a7d37390c89fc2e52d522d1b5773c7e",
+    "r2_tested_implementation_tree": "c23d558637c3571a3d9d8bffd0e0546444348c5a",
+    "tested_on_clean_tree": true
+  },
+  "policy_contract": {
+    "policy_id": "rialu-v2-authority-policy",
+    "schema_version": "2.2.0",
+    "policy_revision": "RIALU-000-R2",
+    "supersedes_schema_version": "2.1.0",
+    "backward_compatible_with_v2_0": false,
+    "backward_compatible_with_v2_1": false,
+    "roles_count": 8,
+    "actions_count": 13,
+    "surfaces_count": 4,
+    "exhaustive_matrix_cells_verified": 416,
+    "jsonschema_validator": "jsonschema.Draft202012Validator (4.26.0)",
+    "jsonschema_valid": true,
+    "stdlib_only_import_valid": true
+  },
+  "tool_versions": {
+    "git": "2.43.0",
+    "python": "3.12.3",
+    "pytest": "9.2.0",
+    "pytest_asyncio": "1.5.0",
+    "fastapi": "0.170.6",
+    "httpx": "0.29.0",
+    "foxxe_mcp": "0.6.2",
+    "jsonschema": "4.26.0"
+  },
+  "gates": {
+    "G_base": "PASS",
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS",
+    "G4_author_self_check": "PASS",
+    "G4_independent_review": "PENDING",
+    "G5": "PASS"
+  },
+  "test_results": {
+    "g0_red_suite_on_unchanged_r1": {
+      "commit": "bdd9d12b422b3915ae98beda94c7ef2430561ec3",
+      "collected": 22,
+      "passed": 0,
+      "failed": 22,
+      "skipped": 0,
+      "errors": 0
+    },
+    "r2_frozen_finding_suite": {
+      "commit": "9ed6f4172a7d37390c89fc2e52d522d1b5773c7e",
+      "collected": 22,
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0
+    },
+    "r2_adversarial_suite": {
+      "commit": "9ed6f4172a7d37390c89fc2e52d522d1b5773c7e",
+      "collected": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0
+    },
+    "v2_policy_suite_total": {
+      "commit": "9ed6f4172a7d37390c89fc2e52d522d1b5773c7e",
+      "collected": 96,
+      "passed": 96,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0
+    },
+    "full_unfiltered_suite": {
+      "commit": "9ed6f4172a7d37390c89fc2e52d522d1b5773c7e",
+      "baseline_passed": 477,
+      "collected": 509,
+      "passed": 509,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "warnings": 12,
+      "delta_passed": 32,
+      "new_regressions": 0
+    }
+  },
+  "contention_evidence": {
+    "concurrency_boundary": "in-process multi-threaded contention over one shared DurablePolicyStore guarded by stdlib threading.RLock; barrier-synchronised, zero sleeps, 5.0s bounded timeouts; no distributed consensus or OS crash durability claimed",
+    "r1_retained_rounds": {
+      "scheduler_consumers": 100,
+      "worker_deliveries": 100
+    },
+    "r2_new_rounds": {
+      "competing_distinct_grants_last_gpu": 100,
+      "concurrent_single_use_recovery_replay": 100,
+      "concurrent_single_use_publish_replay": 100,
+      "concurrent_publish_vs_freeze_race": 100,
+      "concurrent_degraded_emergency_vs_reconcile": 100,
+      "concurrent_atomic_multi_worker_lockdown_vs_launch": 100
+    },
+    "total_race_rounds": 800,
+    "exceptions": 0,
+    "timeouts": 0
+  },
+  "finding_register_disposition": {
+    "SEC-R1-01": { "severity": "Critical", "subfindings": ["01a", "01b", "01c"], "pre_fix": "RED", "post_fix": "GREEN", "status": "FIXED_IN_MODEL" },
+    "SEC-R1-02": { "severity": "Critical", "subfindings": ["02a", "02b", "02c", "02d"], "pre_fix": "RED", "post_fix": "GREEN", "status": "FIXED_IN_MODEL" },
+    "SEC-R1-03": { "severity": "Critical", "subfindings": ["03a", "03b", "03c", "03d"], "pre_fix": "RED", "post_fix": "GREEN", "status": "FIXED_IN_MODEL" },
+    "SEC-R1-04": { "severity": "High", "subfindings": ["04a", "04b", "04c"], "pre_fix": "RED", "post_fix": "GREEN", "status": "FIXED_IN_MODEL" },
+    "SEC-R1-05": { "severity": "High", "subfindings": ["05a", "05b"], "pre_fix": "RED", "post_fix": "GREEN", "status": "FIXED_IN_MODEL" },
+    "SEC-R1-06": { "severity": "High", "subfindings": ["06a", "06b", "06c"], "pre_fix": "RED", "post_fix": "GREEN", "status": "FIXED_IN_MODEL" },
+    "SEC-R1-07": { "severity": "High", "subfindings": ["07"], "pre_fix": "RED", "post_fix": "GREEN", "status": "FIXED_IN_MODEL" },
+    "SEC-R1-08": { "severity": "High", "subfindings": ["08a", "08b"], "pre_fix": "RED", "post_fix": "GREEN", "status": "FIXED_IN_MODEL" },
+    "SEC-R1-09": { "severity": "High", "subfindings": ["09a", "09b"], "pre_fix": "RED", "post_fix": "GREEN", "status": "FIXED_IN_MODEL" },
+    "SEC-R1-10": { "severity": "Medium", "subfindings": ["10a", "10b"], "pre_fix": "RED", "post_fix": "GREEN", "status": "FIXED_IN_MODEL" },
+    "SEC-R1-11": { "severity": "Medium", "subfindings": ["11"], "pre_fix": "RED", "post_fix": "GREEN", "status": "FIXED_IN_MODEL" },
+    "SEC-R1-12": { "severity": "Medium", "subfindings": ["12a", "12b", "12c"], "pre_fix": "RED", "post_fix": "GREEN", "status": "FIXED_IN_MODEL" },
+    "SEC-R1-13": { "severity": "Medium", "subfindings": ["13a", "13b", "13c", "13d"], "pre_fix": "RED", "post_fix": "GREEN", "status": "FIXED_IN_MODEL" },
+    "SEC-R1-14": { "severity": "Medium", "subfindings": ["14a", "14b", "14c"], "pre_fix": "RED", "post_fix": "GREEN", "status": "FIXED_IN_MODEL" },
+    "SEC-R1-15": { "severity": "Medium", "subfindings": ["15a", "15b", "15c", "15d"], "pre_fix": "RED", "post_fix": "GREEN", "status": "FIXED_IN_MODEL" },
+    "SEC-R1-16": { "severity": "Low", "subfindings": ["16a", "16b", "16c"], "pre_fix": "RED", "post_fix": "GREEN", "status": "FIXED_IN_MODEL" },
+    "SEC-R1-17": {
+      "severity": "Low",
+      "subfindings": ["17a", "17b", "17c", "17d"],
+      "pre_fix": "RED",
+      "post_fix": "GREEN",
+      "status": "FIXED_IN_MODEL_WITH_PRODUCTION_FOLLOW_ON",
+      "production_follow_on": "Model-level unpersisted receipt uniqueness proved via monotonic _unpersisted_receipt_seq; distributed UUIDv7/signed receipt IDs deferred to RIALU-008 / RIALU-SEC-001."
+    },
+    "SEC-R1-18": { "severity": "Info", "subfindings": ["18"], "pre_fix": "GAP", "post_fix": "GREEN", "status": "CLOSED_WITH_REUSABLE_ADVERSARIAL_SUITE" }
+  },
+  "unresolved_critical_or_high_model_findings": 0
+}

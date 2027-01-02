@@ -1,5 +1,5 @@
 # RIALU-002 — Ideas and research investigations
-**Status:** ready
+**Status:** done
 
 Registered 22 December 2026 on `dev/v2.0`. Prerequisite 001 satisfied for bounded non-privileged development by Wave 6 owner disposition. Wave 7 release below controls any broader original wording.
 

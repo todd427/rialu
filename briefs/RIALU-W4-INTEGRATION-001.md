@@ -1,5 +1,5 @@
 # RIALU-W4-INTEGRATION-001 — Corrected migration and provisional non-privileged baseline
-**Status:** ready
+**Status:** done
 **Priority:** P0
 **Authored:** 2026-12-30
 **Execution:** Tulip CPU-only, isolated integration/rialu-w4-integration-001. Follow docs/v2/wave5-execution.md. Scope: corrected persistence activation and provisional workspace readiness, NOT accepted authority or final parity.
