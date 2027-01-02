@@ -1,0 +1,663 @@
+{
+  "brief_id": "RIALU-OPS-002",
+  "contract_version": "ops-preview/0.1",
+  "tested_commit": "c0a42556a6637f3197370a15d4bbecce1c12dbc8",
+  "tested_tree": "8ca17f933ae138d203130d4fd5763d5d976e4e16",
+  "non_authoritative": true,
+  "synthetic_only": true,
+  "authority_conferred": 0,
+  "dispatch_performed": false,
+  "shared_contract_expectations": {
+    "canonical_worker_uids": [
+      "wrk_daisy",
+      "wrk_iris",
+      "wrk_lava",
+      "wrk_lily",
+      "wrk_poppy",
+      "wrk_rose",
+      "wrk_tulip"
+    ],
+    "legacy_worker_uids_rejected": [
+      "worker-poppy-01",
+      "worker-iris-01",
+      "worker-lava-01",
+      "worker-rose-01"
+    ],
+    "policy_excluded_workers": [
+      "wrk_rose"
+    ],
+    "prompt_delivery_mode": "stdin",
+    "prompt_in_argv_allowed": false,
+    "implicit_latest_allowed": false,
+    "uncertain_states": [
+      "unknown",
+      "timeout",
+      "unknown_uncertain"
+    ],
+    "auth_methods_all_coders": [
+      "provider_account",
+      "vault_reference"
+    ],
+    "credential_reference_auto_billing_fallback": false,
+    "owner_only_review_dispositions": [
+      "accept_bounded",
+      "decline",
+      "defer",
+      "follow_on",
+      "reopen",
+      "request_revision",
+      "retain_block"
+    ],
+    "assistant_proposal_surfaces": [
+      "POST /work-intents (held)",
+      "POST /drafts"
+    ],
+    "w11_a2_sessions_separation": true,
+    "outstanding_iris_dependencies": [
+      "v2_coder_preview/vectors.py::build_synthetic_workers() must emit canonical wrk_<flower> IDs instead of worker-<flower>-01",
+      "v2_coder_preview/vectors.py::build_conformance_vector_bundle() must separate sessions vs simulated_sessions (W11 A2) and emit session capabilities",
+      "v2_coder_preview/sessions.py must align status/handoff/expected_* params with ops-preview/0.1",
+      "v2_coder_preview CODER-REV-01..05,07 fixes owned by Iris (RIALU-CODER-003)"
+    ]
+  },
+  "ops_preview_http_vectors": [
+    {
+      "id": "VEC-GET-PORTFOLIO-OWNER",
+      "method": "GET",
+      "path": "/portfolio?scope=owner&view=all",
+      "coverage_mode": "default",
+      "expected_http_status": 200,
+      "expected_assertions": {
+        "contract_version": "ops-preview/0.1",
+        "min_project_count": 172,
+        "coverage_completeness": "complete",
+        "contains_project_uid": "prj_canary_restricted_001",
+        "attention_counts_briefs_not_projects": true
+      }
+    },
+    {
+      "id": "VEC-GET-PORTFOLIO-ASSISTANT-NO-CANARY",
+      "method": "GET",
+      "path": "/portfolio?scope=assistant&view=all",
+      "coverage_mode": "default",
+      "expected_http_status": 200,
+      "expected_assertions": {
+        "contract_version": "ops-preview/0.1",
+        "forbids_substring": "CANARY-RESTRICTED-OPS-PREVIEW-991",
+        "forbids_project_uid": "prj_canary_restricted_001",
+        "min_project_count": 171
+      }
+    },
+    {
+      "id": "VEC-GET-PORTFOLIO-PARTIAL-SCAN",
+      "method": "GET",
+      "path": "/portfolio?scope=owner&view=all",
+      "coverage_mode": "partial_scan",
+      "expected_http_status": 200,
+      "expected_assertions": {
+        "coverage_completeness": "partial",
+        "coverage_count": 40,
+        "coverage_total_known": 172
+      }
+    },
+    {
+      "id": "VEC-GET-PORTFOLIO-ZERO-COVERAGE",
+      "method": "GET",
+      "path": "/portfolio?scope=owner&view=all",
+      "coverage_mode": "zero_coverage",
+      "expected_http_status": 200,
+      "expected_assertions": {
+        "coverage_completeness": "zero",
+        "coverage_count": 0,
+        "coverage_total_known": 172,
+        "attention_count": 0
+      }
+    },
+    {
+      "id": "VEC-GET-PORTFOLIO-CANARY-IDOR-DENIED",
+      "method": "GET",
+      "path": "/portfolio/projects/prj_canary_restricted_001?scope=assistant",
+      "coverage_mode": "default",
+      "expected_http_status": 403,
+      "expected_assertions": {
+        "forbids_substring": "CANARY-RESTRICTED-OPS-PREVIEW-991"
+      }
+    },
+    {
+      "id": "VEC-GET-SESSIONS-OWNER",
+      "method": "GET",
+      "path": "/sessions?scope=owner",
+      "coverage_mode": "default",
+      "expected_http_status": 200,
+      "expected_assertions": {
+        "simulated_mixed_into_real": false,
+        "contains_observed_unknown_native_id": true
+      }
+    },
+    {
+      "id": "VEC-GET-SESSIONS-ASSISTANT-NO-CANARY",
+      "method": "GET",
+      "path": "/sessions?scope=assistant",
+      "coverage_mode": "default",
+      "expected_http_status": 200,
+      "expected_assertions": {
+        "forbids_session_uid": "ses_canary_restricted_001",
+        "simulated_mixed_into_real": false
+      }
+    },
+    {
+      "id": "VEC-GET-WORKERS",
+      "method": "GET",
+      "path": "/workers?scope=owner",
+      "coverage_mode": "default",
+      "expected_http_status": 200,
+      "expected_assertions": {
+        "worker_count": 7,
+        "rose_policy_excluded": true,
+        "lava_stale_unknown_resources": true,
+        "reservation_implied": false,
+        "quota_inferred_from_cpu_load": false
+      }
+    },
+    {
+      "id": "VEC-GET-DECISIONS",
+      "method": "GET",
+      "path": "/decisions?scope=owner",
+      "coverage_mode": "default",
+      "expected_http_status": 200,
+      "expected_assertions": {
+        "dec001_proposal_only": true,
+        "original_scientific_results_preserved": true
+      }
+    },
+    {
+      "id": "VEC-POST-REVIEW-ACCEPT-BOUNDED-OWNER",
+      "method": "POST",
+      "path": "/review-intents?scope=owner",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_req_rev_accept_001",
+        "brief_uid": "brf_rialu_w9_001",
+        "expected_revision": 1,
+        "evidence_ref": "evd_rialu_w9_report",
+        "disposition": "accept_bounded",
+        "note": "Conformance vector bounded preview acceptance."
+      },
+      "expected_http_status": 201,
+      "expected_assertions": {
+        "status": "recorded_demo",
+        "authority_conferred": 0,
+        "dispatch_performed": false,
+        "revision": 2,
+        "real_approval_granted": false
+      }
+    },
+    {
+      "id": "VEC-POST-REVIEW-BLOCKED-ACCEPT-DENIED",
+      "method": "POST",
+      "path": "/review-intents?scope=owner",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_req_rev_blocked_001",
+        "brief_uid": "brf_aire_scale_001",
+        "expected_revision": 1,
+        "evidence_ref": "evd_aire_scale_report",
+        "disposition": "accept_bounded"
+      },
+      "expected_http_status": 403,
+      "expected_assertions": {
+        "status": "denied",
+        "authority_conferred": 0,
+        "dispatch_performed": false
+      }
+    },
+    {
+      "id": "VEC-POST-REVIEW-FOLLOW-ON-ATOMIC",
+      "method": "POST",
+      "path": "/review-intents?scope=owner",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_req_rev_followon_001",
+        "brief_uid": "brf_aire_comp_001",
+        "expected_revision": 1,
+        "evidence_ref": "evd_aire_comp_report",
+        "disposition": "follow_on",
+        "note": "Create bounded comparator fix follow-on brief.",
+        "follow_on_intent": {
+          "instruction": "Isolate comparator fixture without mutating sealed gates.",
+          "coder": "auto",
+          "worker": "auto",
+          "permission_profile": "standard_coding"
+        }
+      },
+      "expected_http_status": 201,
+      "expected_assertions": {
+        "status": "recorded_demo",
+        "authority_conferred": 0,
+        "dispatch_performed": false,
+        "has_linked_intent_uid": true
+      }
+    },
+    {
+      "id": "VEC-POST-REVIEW-DEFER-WITH-REVISIT",
+      "method": "POST",
+      "path": "/review-intents?scope=owner",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_req_rev_defer_001",
+        "brief_uid": "brf_asm_core_001",
+        "expected_revision": 1,
+        "evidence_ref": "evd_asm_core_report",
+        "disposition": "defer",
+        "note": "Defer until next weekly review.",
+        "revisit_at": "2027-01-08T12:00:00.000Z"
+      },
+      "expected_http_status": 201,
+      "expected_assertions": {
+        "status": "recorded_demo",
+        "authority_conferred": 0,
+        "dispatch_performed": false
+      }
+    },
+    {
+      "id": "VEC-POST-REVIEW-CANARY-ASSISTANT-DENIED",
+      "method": "POST",
+      "path": "/review-intents?scope=assistant",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_req_rev_canary_001",
+        "brief_uid": "brf_canary_restricted_001",
+        "expected_revision": 1,
+        "evidence_ref": "evd_canary_restricted_report",
+        "disposition": "request_revision"
+      },
+      "expected_http_status": 403,
+      "expected_assertions": {
+        "status": "denied",
+        "authority_conferred": 0,
+        "dispatch_performed": false
+      }
+    },
+    {
+      "id": "VEC-POST-WORK-INTENT-CHAT-HANDOFF",
+      "method": "POST",
+      "path": "/work-intents?scope=owner",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_req_work_001",
+        "project_uid": "prj_aire_001",
+        "brief_uid": "brf_aire_edu_001",
+        "source_conversation_ref": "chat_synth_conv_001",
+        "instruction": "Prepare bounded evaluation script without touching live repos.",
+        "coder": "auto",
+        "worker": "auto",
+        "permission_profile": "standard_coding",
+        "source_evidence_refs": [
+          "evd_aire_edu_report"
+        ]
+      },
+      "expected_http_status": 201,
+      "expected_assertions": {
+        "status": "held",
+        "authority_conferred": 0,
+        "dispatch_performed": false
+      }
+    },
+    {
+      "id": "VEC-POST-SESSION-INTENT-MISSING-NATIVE-HELD",
+      "method": "POST",
+      "path": "/session-intents?scope=owner",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_req_ses_missing_001",
+        "session_uid": "ses_obs_aire_py_001",
+        "expected_revision": 1,
+        "operation": "resume",
+        "instruction": "Continue sweep."
+      },
+      "expected_http_status": 201,
+      "expected_assertions": {
+        "status": "held",
+        "binding_verified": false,
+        "fallback_to_latest_allowed": false,
+        "authority_conferred": 0,
+        "dispatch_performed": false
+      }
+    },
+    {
+      "id": "VEC-POST-SESSION-INTENT-CROSS-CODER-HANDOFF",
+      "method": "POST",
+      "path": "/session-intents?scope=owner",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_req_ses_handoff_001",
+        "session_uid": "ses_demo_cothu_001",
+        "expected_revision": 1,
+        "operation": "handoff",
+        "instruction": "Hand off from AGY on Poppy to Codex on Iris.",
+        "target_coder": "codex",
+        "target_worker": "wrk_iris"
+      },
+      "expected_http_status": 201,
+      "expected_assertions": {
+        "status": "held",
+        "original_session_preserved": true,
+        "has_linked_intent_uid": true,
+        "authority_conferred": 0,
+        "dispatch_performed": false
+      }
+    },
+    {
+      "id": "VEC-POST-AUTH-INTENT-PROVIDER",
+      "method": "POST",
+      "path": "/auth-intents?scope=owner",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_req_auth_001",
+        "worker_uid": "wrk_poppy",
+        "coder": "codex",
+        "account_ref": "acct_synth_poppy_codex",
+        "method": "provider_account"
+      },
+      "expected_http_status": 201,
+      "expected_assertions": {
+        "status": "held",
+        "real_challenge_url": null,
+        "real_device_code": null,
+        "credentials_logged": false,
+        "authority_conferred": 0,
+        "dispatch_performed": false
+      }
+    },
+    {
+      "id": "VEC-GET-W9-BRIDGE-EXPORT-CANARY-DENIED",
+      "method": "GET",
+      "path": "/workspace-bridge/export/inv_canary_restricted_001?scope=assistant&format=markdown",
+      "coverage_mode": "default",
+      "expected_http_status": 403,
+      "expected_assertions": {
+        "forbids_substring": "CANARY-RESTRICTED-OPS-PREVIEW-991"
+      }
+    },
+    {
+      "id": "VEC-OPS-REV-01-ASSISTANT-DECLINE-DENIED-403",
+      "method": "POST",
+      "path": "/review-intents?scope=assistant",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_ops_rev01_asst_decline",
+        "brief_uid": "brf_rialu_w9_001",
+        "expected_revision": 2,
+        "evidence_ref": "evd_rialu_w9_report",
+        "disposition": "decline",
+        "note": "Assistant attempting unauthorized decline."
+      },
+      "expected_http_status": 403,
+      "expected_assertions": {
+        "status": "denied",
+        "authority_conferred": 0,
+        "dispatch_performed": false
+      }
+    },
+    {
+      "id": "VEC-OPS-REV-01-ASSISTANT-RETAIN-BLOCK-DENIED-403",
+      "method": "POST",
+      "path": "/review-intents?scope=assistant",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_ops_rev01_asst_retain_block",
+        "brief_uid": "brf_aire_scale_001",
+        "expected_revision": 1,
+        "evidence_ref": "evd_aire_scale_report",
+        "disposition": "retain_block"
+      },
+      "expected_http_status": 403,
+      "expected_assertions": {
+        "status": "denied",
+        "authority_conferred": 0,
+        "dispatch_performed": false
+      }
+    },
+    {
+      "id": "VEC-OPS-REV-01-ASSISTANT-REOPEN-DENIED-403",
+      "method": "POST",
+      "path": "/review-intents?scope=assistant",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_ops_rev01_asst_reopen",
+        "brief_uid": "brf_rialu_w9_001",
+        "expected_revision": 2,
+        "evidence_ref": "evd_rialu_w9_report",
+        "disposition": "reopen"
+      },
+      "expected_http_status": 403,
+      "expected_assertions": {
+        "status": "denied",
+        "authority_conferred": 0,
+        "dispatch_performed": false
+      }
+    },
+    {
+      "id": "VEC-OPS-REV-01-ASSISTANT-FOLLOW-ON-DENIED-403",
+      "method": "POST",
+      "path": "/review-intents?scope=assistant",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_ops_rev01_asst_follow_on",
+        "brief_uid": "brf_aire_scale_001",
+        "expected_revision": 1,
+        "evidence_ref": "evd_aire_scale_report",
+        "disposition": "follow_on",
+        "follow_on_intent": {
+          "instruction": "Assistant attempting decision-level follow_on",
+          "coder": "agy",
+          "worker": "wrk_poppy"
+        }
+      },
+      "expected_http_status": 403,
+      "expected_assertions": {
+        "status": "denied",
+        "authority_conferred": 0,
+        "dispatch_performed": false
+      }
+    },
+    {
+      "id": "VEC-OPS-REV-01-ASSISTANT-WORK-INTENT-PROPOSAL-HELD-201",
+      "method": "POST",
+      "path": "/work-intents?scope=assistant",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_ops_rev01_asst_work_proposal",
+        "project_uid": "prj_aire_001",
+        "brief_uid": "brf_aire_edu_001",
+        "instruction": "Assistant held work proposal without mutating owner decisions.",
+        "coder": "codex",
+        "worker": "wrk_poppy",
+        "permission_profile": "read_only_review"
+      },
+      "expected_http_status": 201,
+      "expected_assertions": {
+        "status": "held",
+        "authority_conferred": 0,
+        "dispatch_performed": false
+      }
+    },
+    {
+      "id": "VEC-OPS-REV-03-EXTRA-FLAG-ESCALATION-DENIED-400",
+      "method": "POST",
+      "path": "/work-intents?scope=owner",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_ops_rev03_bad_flags",
+        "project_uid": "prj_aire_001",
+        "instruction": "Attempt bypass flag injection",
+        "coder": "codex",
+        "worker": "wrk_poppy",
+        "permission_profile": "read_only_review",
+        "extra_flags": [
+          "--sandbox=danger-full-access"
+        ]
+      },
+      "expected_http_status": 400,
+      "expected_assertions": {
+        "status": "denied",
+        "authority_conferred": 0,
+        "dispatch_performed": false
+      }
+    },
+    {
+      "id": "VEC-OPS-REV-04-BOOL-EXPECTED-GENERATION-DENIED-400",
+      "method": "POST",
+      "path": "/session-intents?scope=owner",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_ops_rev04_bool_gen",
+        "session_uid": "ses_demo_cothu_001",
+        "expected_revision": 2,
+        "operation": "resume",
+        "expected_generation": true
+      },
+      "expected_http_status": 400,
+      "expected_assertions": {
+        "status": "denied",
+        "authority_conferred": 0,
+        "dispatch_performed": false
+      }
+    },
+    {
+      "id": "VEC-CODER-REV-06-LEGACY-WORKER-UID-DENIED-400",
+      "method": "POST",
+      "path": "/auth-intents?scope=owner",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_coder_rev06_legacy_worker",
+        "worker_uid": "worker-poppy-01",
+        "coder": "agy",
+        "method": "provider_account"
+      },
+      "expected_http_status": 400,
+      "expected_assertions": {
+        "status": "denied",
+        "authority_conferred": 0,
+        "dispatch_performed": false
+      }
+    },
+    {
+      "id": "VEC-CODER-REV-06-AGY-VAULT-REF-TAISCE-HELD-201",
+      "method": "POST",
+      "path": "/auth-intents?scope=owner",
+      "coverage_mode": "default",
+      "request_body": {
+        "request_uid": "vec_coder_rev06_agy_vault",
+        "worker_uid": "wrk_poppy",
+        "coder": "agy",
+        "account_ref": "acct_synth_poppy_agy",
+        "taisce_ref": "taisce://ref/demo/poppy/agy/scoped-01",
+        "method": "vault_reference"
+      },
+      "expected_http_status": 201,
+      "expected_assertions": {
+        "status": "held",
+        "real_challenge_url": null,
+        "real_device_code": null,
+        "credentials_logged": false,
+        "authority_conferred": 0,
+        "dispatch_performed": false
+      }
+    }
+  ],
+  "w12_integration_vectors": [
+    {
+      "vector_id": "W12-VEC-01-PORTFOLIO-SCOPE-EXPLICIT",
+      "endpoint": "GET /api/ops/portfolio",
+      "owner_project_count": 172,
+      "owner_attention_count": 11,
+      "restricted_contributor_project_count": 171,
+      "restricted_contributor_attention_count": 10,
+      "restricted_contributor_scope": {
+        "selected": "assistant",
+        "requested": "restricted_contributor",
+        "ux_alias": "restricted_contributor",
+        "actor_id": "synth-restricted-contributor",
+        "actor_role": "restricted_contributor",
+        "allowed_classifications": [
+          "internal",
+          "public_safe"
+        ],
+        "can_view_restricted": false,
+        "can_record_demo_decision": false,
+        "can_submit_intents": true,
+        "implicit_role_grant": false,
+        "mapping_basis": "explicit_ux002_restricted_contributor_least_privilege",
+        "synthetic_identity": true,
+        "browser_security_boundary": false
+      },
+      "canary_absent_in_restricted": true
+    },
+    {
+      "vector_id": "W12-VEC-02-BLOCKED-ACCEPT-403",
+      "endpoint": "POST /api/ops/review-intents",
+      "http_status": 403,
+      "reason": "Scientific acceptance blocked for 'brf_aire_scale_001': Failed gate(s) intact: G2_SAVE_TRANSFER_PARITY.; Verdict 'WITHHELD' is not admissible for scientific acceptance. Use retain_block, request_revision, follow_on, or decline while keeping failed gates intact.",
+      "authority_conferred": 0
+    },
+    {
+      "vector_id": "W12-VEC-03-RESTRICTED-CONTRIBUTOR-NO-IMPLICIT-GRANT",
+      "endpoint": "POST /api/ops/review-intents",
+      "http_status": 403,
+      "reason": "Role 'assistant' cannot record decision event disposition='accept_bounded'; decision events are owner-only and hosted assistants may propose only via held work intents or drafts."
+    },
+    {
+      "vector_id": "W12-VEC-04-A1-ACCEPT-AND-REOPEN",
+      "endpoint": "POST /api/ops/review-intents",
+      "accept_http": 201,
+      "accept_receipt_uid": "rcpt_01a2d6aa1f9f0ebe4ad6ea7c6121",
+      "reopen_http": 201,
+      "reopen_receipt_uid": "rcpt_01a2d6aa1fa1c7b2142ec22ff4cc",
+      "final_revision": 3,
+      "authority_conferred": 0
+    },
+    {
+      "vector_id": "W12-VEC-05-A2-SESSIONS-SEPARATION",
+      "endpoint": "GET /api/ops/sessions",
+      "observed_count": 3,
+      "simulated_count": 2,
+      "simulated_mixed_into_real": false
+    },
+    {
+      "vector_id": "W12-VEC-06-A3-ATOMIC-FOLLOW-ON-AND-ROLLBACK",
+      "endpoint": "POST /api/ops/review-intents",
+      "http_status": 201,
+      "receipt_uid": "rcpt_01a2d6aa1fa56a7391159dc5f00c",
+      "linked_intent_uid": "wrkint_01a2d6aa1fa5c260f7ec5e46244d",
+      "linked_intent_receipt_uid": "rcpt_01a2d6aa1fa5f7d20cc7229891ad",
+      "revision_after_rollback_then_commit": 2
+    },
+    {
+      "vector_id": "W12-VEC-07-MCODE-HELD-AND-FAKE-EXECUTOR-REDACTION",
+      "mcode_resume_http": 201,
+      "mcode_binding_verified": false,
+      "mcode_status": "held",
+      "fake_executed": true,
+      "fake_outcome": "turn_completed",
+      "fake_event_count": 5,
+      "fake_total_redactions": 2,
+      "fake_child_cleanup_verified": true,
+      "fake_scientific_verdict": "not_assessed",
+      "authority_conferred": 0
+    },
+    {
+      "vector_id": "W12-VEC-08-CAS-409-AND-MALFORMED-400",
+      "stale_cas_http": 409,
+      "missing_revisit_http": 400
+    },
+    {
+      "vector_id": "W12-VEC-09-CANARY-IDOR-403",
+      "endpoint": "GET /api/ops/portfolio/briefs/brf_canary_restricted_001",
+      "http_status": 403
+    }
+  ],
+  "ops_preview_vector_count": 28,
+  "w12_integration_vector_count": 9,
+  "total_vector_count": 37
+}

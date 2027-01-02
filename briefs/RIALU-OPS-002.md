@@ -1,5 +1,5 @@
 # RIALU-OPS-002 — Operational security and boundary remediation
-**Status:** ready  
+**Status:** done (bounded offline OPS remediation; owner review and combined Wave 13 independent rerun pending)  
 **Date:** 2027-01-02  
 **Authority:** isolated CPU-only disposable qualification; no real providers, auth, dispatch, spend, production data, migrations, deployment or main merge.
 **Host:** Poppy  

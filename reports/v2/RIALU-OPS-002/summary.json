@@ -1,0 +1,218 @@
+{
+  "brief_id": "RIALU-OPS-002",
+  "date_utc": "2027-01-02",
+  "verdict": "PASS_ENGINEERING_BOUNDED_OPS_REMEDIATION",
+  "owner_acceptance": "PENDING",
+  "independent_non_author_rerun_on_combined_w13_tip": "REQUIRED_PENDING",
+  "host": "poppy",
+  "branch": "dev/v2.0-rialu-ops-002",
+  "worktree": "/home/Projects/rialu-wt-ops-002",
+  "runtime": {
+    "python": "3.12.3",
+    "pytest": "9.2.0",
+    "playwright_chromium": "160.0.8195.19",
+    "venv_python": "/tmp/rialu-w12-integration-001-venv/bin/python",
+    "env": {
+      "CUDA_VISIBLE_DEVICES": "",
+      "TZ": "UTC",
+      "RIALU_TEST": "1",
+      "unset_vars": ["RIALU_DB", "RIALU_DEMO_DB", "RIALU_WORKSPACE_DB", "RIALU_OPS_PREVIEW_DB", "RIALU_002_DB"]
+    }
+  },
+  "preflight_headroom": {
+    "cpu_cores": 24,
+    "mem_total": "62Gi",
+    "mem_available": "58Gi",
+    "disk_avail_projects": "2.3T",
+    "load_average": "0.26, 0.15, 0.10",
+    "sibling_worktrees_clean": true,
+    "sibling_worktree_count": 13
+  },
+  "pinned_inputs": {
+    "wave13_registration_ref": "origin/dev/v2.0-wave13-spec",
+    "wave13_registration_commit": "74d5801c18d4e26fc3887a842ba79a1f10c47692",
+    "wave13_registration_tree": "d5ff570a01d1a9ef1e58a8684d5c9ef60899bce1",
+    "w12_composition_report_commit": "1be7cec24ee45deec966194b55c534f53c6d5fe5",
+    "w12_composition_tested_commit": "c91824a0d9dcbfb7068138a1f86953a855c4daed",
+    "w12_composition_tested_tree": "15ad8e156cfdfe7d68f1a239ba29fb71ce56a911",
+    "w12_merge_commit": "5127136894015c552b2112466dd61ca9c994feea",
+    "w12_merge_tree": "564105c720cd66fe0f58bcc33e7a3d93828b8cf9",
+    "w12_merge_conflicts": 0,
+    "coder_002_review_commit": "b38269d6db4571f0b457f7196728d1ef5c0fd8d1",
+    "coder_002_tested_commit": "b56424eb5d5a86f4f119b0bfa07e0c641ac164ac",
+    "coder_002_tested_tree": "c0692a1da7f9cf56cfb9348c637341a6c3f4cdad",
+    "ops_001_report_commit": "db732d0c9b36adbe8906fa9f56bde5ce9cf28b64",
+    "ops_001_tree": "2945e73c0139c08a72d9c456a6a3f68f9a8d48cb"
+  },
+  "tested_provenance": {
+    "tested_commit": "c0a42556a6637f3197370a15d4bbecce1c12dbc8",
+    "tested_tree": "8ca17f933ae138d203130d4fd5763d5d976e4e16",
+    "post_test_drift": "report_and_brief_status_only",
+    "zero_drift_protected_paths": [
+      "v2_coder_preview/",
+      "tests/coder_preview/",
+      "ux/",
+      "tests/ux_006/",
+      "tests/ux_006_ops/",
+      "v2_records/",
+      "v2_ideas/",
+      "v2_observations/",
+      "v2_workspace/",
+      "main.py",
+      "db.py",
+      "routers/",
+      "mcp_server.py",
+      "ws_hub.py",
+      "poller.py"
+    ]
+  },
+  "frozen_coder002_test_hashes": {
+    "tests/w12_coder_review/__init__.py": {
+      "blob": "44d860cc8824f703cbd878923df6406f5588ffd6",
+      "sha256": "10c68ea7aca66adcbdffd7210e1916223f04cbb6501e46a943a90163df68fb44"
+    },
+    "tests/w12_coder_review/ops_ledger_green_verification.py": {
+      "blob": "6407e41a2dbec1df3c9f039aae94df01c68858d6",
+      "sha256": "7b4b5e664471c2641922f2bb71c64e68ea6bb8d0e04c51e4909fd167e8dd594c"
+    },
+    "tests/w12_coder_review/red_findings_coder_review.py": {
+      "blob": "e5ab05a9c47ba85701ea2e773ce53c4608bfac3e",
+      "sha256": "e8c332b94e3add76ba8051eb1058d0e00a4d51ed3cde7b73e3e72fb0bfc9512b"
+    },
+    "tests/w12_coder_review/red_findings_ops_review.py": {
+      "blob": "46c1516d361d179d46a27f3e88622f382ff5c97f",
+      "sha256": "4f7666732badeb30c630e11b444bb3d00cfe278622aa2459d80bdab942807f70"
+    },
+    "tests/w12_coder_review/test_coder_independent_regression.py": {
+      "blob": "a8c9bddb1d2db4f51ade8df39c51f7c962ff5e44",
+      "sha256": "c6ddd3e68eb01b5d9672ea5afa1282d30e5b719282daa66682c3d662587f9270"
+    }
+  },
+  "historical_baseline_reproduction": {
+    "pinned_ops_001_db732d0c_red_findings_ops_review": {"passed": 0, "failed": 7},
+    "w12_composition_1be7cec_red_findings_ops_review": {"passed": 0, "failed": 7},
+    "w12_composition_1be7cec_red_findings_coder_review": {"passed": 0, "failed": 17},
+    "w12_composition_1be7cec_ops_green_and_coder_regression": {"passed": 11, "failed": 0}
+  },
+  "finding_statuses": {
+    "OPS-REV-01": {"severity": "High", "owner": "Poppy", "status": "RESOLVED_OFFLINE", "frozen_probes_passed": 3, "frozen_probes_total": 3},
+    "OPS-REV-02": {"severity": "Medium", "owner": "Poppy", "status": "RESOLVED_OFFLINE", "frozen_probes_passed": 1, "frozen_probes_total": 1},
+    "OPS-REV-03": {"severity": "Medium", "owner": "Poppy", "status": "RESOLVED_OFFLINE", "frozen_probes_passed": 1, "frozen_probes_total": 1},
+    "OPS-REV-04": {"severity": "Low", "owner": "Poppy", "status": "RESOLVED_OFFLINE", "frozen_probes_passed": 1, "frozen_probes_total": 1},
+    "CODER-REV-06": {
+      "severity": "Medium",
+      "owner": "Poppy (OPS side) + Iris (CODER side)",
+      "status": "OPS_SIDE_RESOLVED_BLOCKED_ON_IRIS_FOR_CROSS_TRACK_PROBE",
+      "frozen_ops_cross_track_probe_passed": 0,
+      "frozen_ops_cross_track_probe_total": 1,
+      "blocking_dependency": "v2_coder_preview/vectors.py::build_synthetic_workers() (owned by Iris, RIALU-CODER-003) emits legacy worker-*-01 UIDs instead of canonical wrk_<flower>"
+    },
+    "CODER-REV-01_through_05_and_07": {
+      "owner": "Iris (RIALU-CODER-003)",
+      "status": "OUT_OF_POPPY_SCOPE_UNMODIFIED",
+      "frozen_probes_passed": 0,
+      "frozen_probes_total": 17
+    }
+  },
+  "test_results": {
+    "raw_unfiltered_pytest_tests": {
+      "command": "pytest -q tests/",
+      "exit_code": 2,
+      "collection_errors": 1,
+      "reason": "Pre-existing sys.modules['cdp_client'] collision between untouched tests/ux_006/cdp_client.py and tests/ux_006_ops/cdp_client.py (owned by Tulip)."
+    },
+    "applicable_suites": {
+      "applicable_main": {
+        "command": "pytest -v tests/ --ignore=tests/ux_006 --ignore=tests/ux_006_ops",
+        "exit_code": 0,
+        "passed": 881,
+        "failed": 0,
+        "skipped": 0,
+        "errors": 0,
+        "warnings": 12
+      },
+      "r3_neutral_invariants": {
+        "command": "pytest -v tests/r3_compare/r3_common_invariants_suite.py",
+        "exit_code": 0,
+        "passed": 33,
+        "failed": 0,
+        "skipped": 0,
+        "errors": 0
+      },
+      "w5_defect_probe": {
+        "command": "pytest -v tests/w5_integration/known_defect_probes_red.py",
+        "exit_code": 0,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "errors": 0
+      },
+      "ux002_preview_api": {
+        "command": "python -m unittest discover -s tests/ux_006_ops -p \"test_preview_api.py\" -v",
+        "exit_code": 0,
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "errors": 0
+      },
+      "w12_coder_review_ops_green": {
+        "command": "pytest -v tests/w12_coder_review/ops_ledger_green_verification.py",
+        "exit_code": 0,
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "errors": 0
+      },
+      "applicable_unique_passing_union": {
+        "passed": 927,
+        "total": 927
+      }
+    },
+    "explicit_frozen_review_probes": {
+      "w12_coder_review_ops_red_7": {
+        "command": "pytest -v tests/w12_coder_review/red_findings_ops_review.py",
+        "exit_code": 1,
+        "passed": 6,
+        "failed": 1,
+        "skipped": 0,
+        "errors": 0,
+        "note": "All 6 OPS-owned frozen probes GREEN unchanged; 1 cross-track probe blocked on Iris worker UID canonicalization in v2_coder_preview."
+      },
+      "w12_coder_review_coder_red_17_iris_owned": {
+        "command": "pytest -v tests/w12_coder_review/red_findings_coder_review.py",
+        "exit_code": 1,
+        "passed": 0,
+        "failed": 17,
+        "skipped": 0,
+        "errors": 0,
+        "note": "Owned by Iris (RIALU-CODER-003); v2_coder_preview untouched."
+      }
+    },
+    "historical_frozen_red_suites": {
+      "hist_r4_iris_frozen": {"exit_code": 1, "passed": 21, "failed": 1, "skipped": 0, "errors": 0},
+      "hist_w3_red": {"exit_code": 1, "passed": 1, "failed": 2, "skipped": 0, "errors": 0},
+      "hist_r2_red": {"exit_code": 1, "passed": 0, "failed": 20, "skipped": 0, "errors": 0},
+      "hist_cost_red": {"exit_code": 1, "passed": 0, "failed": 11, "skipped": 0, "errors": 0}
+    },
+    "total_unique_executed_nodeids": 1007
+  },
+  "preservation_invariants": {
+    "v1_active_tables": 23,
+    "v2_opt_in_tables": 51,
+    "v2_migration_checksums_exact": 6,
+    "v1_openapi_http_paths": 87,
+    "v1_ws_routes": 5,
+    "v1_mcp_tools": 7,
+    "w12_a1_a2_a3_preserved": true,
+    "ast_isolation_passed": true,
+    "live_execution_or_authority_granted": false,
+    "authority_conferred": 0,
+    "dispatch_performed": false
+  },
+  "conformance_vectors": {
+    "file": "reports/v2/RIALU-OPS-002/conformance-vectors.json",
+    "ops_preview_http_vectors": 28,
+    "w12_integration_vectors": 9,
+    "total_vectors": 37
+  }
+}
