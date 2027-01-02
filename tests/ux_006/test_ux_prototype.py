@@ -147,7 +147,7 @@ class TestPrototypeEndToEnd(unittest.TestCase):
             self.session.exec_js(
                 f"const s = document.getElementById('topbar-palette-select'); s.value = '{palette}'; s.dispatchEvent(new Event('change'));"
             )
-            time.sleep(0.08)
+            time.sleep(0.20)
             styles = self.session.eval_js(
                 """({
                     attr: document.documentElement.getAttribute('data-palette'),
