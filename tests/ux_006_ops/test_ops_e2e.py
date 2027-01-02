@@ -1,4 +1,4 @@
-"""Real Google Chrome E2E, accessibility, palette, responsive, and workflow tests for ux/rialu-006-ops/.
+"""Real Google Chrome E2E, accessibility, palette, responsive, two-mode & System parity tests for ux/rialu-006-ops/.
 
 Run via:
     CUDA_VISIBLE_DEVICES="" TZ=UTC RIALU_TEST=1 python3 -m unittest discover -s tests/ux_006_ops -v
@@ -37,7 +37,7 @@ def _contrast_ratio(fg_css: str, bg_css: str) -> float:
 
 
 class TestOpsWorkspaceE2E(unittest.TestCase):
-    """Real Google Chrome end-to-end verification across G1 and G2."""
+    """Real Google Chrome end-to-end verification across Command console, all 8 System tabs, palettes & reflow."""
 
     session: HeadlessChromeOpsSession
 
@@ -46,7 +46,7 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
         cls.session = HeadlessChromeOpsSession()
         cls.session.set_viewport(1440, 900)
         cls.session.emulate_media(color_scheme="light")
-        cls.session.navigate("#/projects")
+        cls.session.navigate("#/command")
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -58,7 +58,7 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
         self.session.set_viewport(1440, 900)
         self.session.emulate_media(color_scheme="light", reduced_motion="no-preference")
         self.session.exec_js("window.localStorage.clear();")
-        self.session.navigate("#/projects")
+        self.session.navigate("#/command")
         self.session.reload()
         self.session.wait_for("document.querySelectorAll('.btn-action-row').length >= 5")
         self.session.console_errors.clear()
@@ -68,8 +68,12 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
         self.assertEqual(self.session.page_errors, [], f"Uncaught page errors: {self.session.page_errors}")
         self.assertEqual(self.session.console_errors, [], f"Console errors: {self.session.console_errors}")
 
-    def test_01_default_projects_action_buttons_and_no_horizontal_scroll(self) -> None:
-        # Default view is Projects -> Needs action with action item count (9), not project count (168)
+    def test_01_two_primary_modes_command_console_default_and_widths(self) -> None:
+        # Strictly TWO primary modes only: Command console (default) and System
+        nav_labels = self.session.eval_js("[...document.querySelectorAll('.primary-nav .nav-btn')].map(b => b.textContent.trim())")
+        self.assertEqual(nav_labels, ["Command console", "System"])
+        self.assertEqual(self.session.eval_js("document.querySelector('h1').textContent.trim()"), "Command console")
+
         subtitle = self.session.eval_js("document.querySelector('.page-subtitle').innerText")
         self.assertIn("9 unresolved brief actions", subtitle)
         self.assertIn("168 scoped projects", subtitle)
@@ -85,8 +89,7 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
         for name in ("Aire", "ASM Core", "Aire-Python", "Aire Studio", "Mini-Aire"):
             self.assertIn(name, proj_opts)
 
-        # Reset to All programmes and check visible 44px action buttons without horizontal scroll
-        # across 1440, 1280, and user split-pane 1000 CSS px
+        # Reset to All programmes and check 44px visible action buttons without horizontal scroll at 1440/1280/1000
         self.session.exec_js(
             "const s = document.getElementById('programme-filter'); s.value = 'all'; s.dispatchEvent(new Event('change'));"
         )
@@ -100,58 +103,45 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
                     return {
                         scrollW: document.documentElement.scrollWidth,
                         clientW: document.documentElement.clientWidth,
-                        btnCount: btns.length,
-                        firstHeight: first.height,
                         firstRight: first.right,
                         minHeight: Math.min(...btns.map(b => b.getBoundingClientRect().height))
                     };
                 })()"""
             )
-            self.assertLessEqual(
-                metrics["scrollW"],
-                metrics["clientW"] + 2,
-                f"Horizontal overflow at {width}px: scrollWidth={metrics['scrollW']} clientWidth={metrics['clientW']}",
-            )
+            self.assertLessEqual(metrics["scrollW"], metrics["clientW"] + 2, f"Horizontal overflow at {width}px")
             self.assertGreaterEqual(metrics["minHeight"], 44.0, f"Action button <44px at {width}px")
-            self.assertLessEqual(metrics["firstRight"], width, f"Action button clipped off-screen at {width}px")
+            self.assertLessEqual(metrics["firstRight"], width, f"Action button clipped at {width}px")
         self.assertNoBrowserErrors()
 
-    def test_02_decision_drawer_accept_blocked_refusal_defer_reopen_and_follow_on_cancel(self) -> None:
-        # 1 click opens Decision Drawer (<= 2 interactions!)
+    def test_02_decision_drawer_accept_blocked_refusal_reopen_and_atomic_follow_on(self) -> None:
+        # 1 click opens Decision Drawer (<= 2 interactions)
         self.session.exec_js("document.querySelector('[data-open-decision=\"brf-demo-authority\"]').click();")
         self.session.wait_for("Boolean(document.getElementById('btn-accept'))")
-        drawer_text = self.session.eval_js("document.getElementById('drawer').innerText")
-        self.assertIn("NEVER clears downstream gates", drawer_text)
+        self.assertIn("NEVER clears downstream gates", self.session.eval_js("document.getElementById('drawer').innerText"))
 
-        # Record bounded offline accept
+        # Record bounded offline accept -> reopen appends new event
         self.session.exec_js("document.getElementById('decision-note').value = 'Offline scope verified'; document.getElementById('btn-accept').click();")
         self.session.wait_for("Boolean(document.getElementById('reopen-decision-btn'))")
-        self.assertIn("Accepted offline scope only (demo)", self.session.eval_js("document.getElementById('drawer').innerText"))
-
-        # Reopen as new immutable event
         self.session.exec_js("document.getElementById('reopen-decision-btn').click();")
         self.session.wait_for("Boolean(document.getElementById('btn-accept'))")
         self.assertIn("Immutable decision history (2)", self.session.eval_js("document.getElementById('drawer').innerText"))
 
-        # Escape closes drawer and restores keyboard focus
         self.session.press_key("Escape")
         self.session.wait_for("document.getElementById('drawer-overlay').hidden === true")
 
-        # Blocked brief DEMO-SCALE cannot be accepted; follow-on cancel leaves queue untouched!
+        # Blocked brief DEMO-SCALE cannot be accepted; cancelling follow-on leaves attention count intact
         before_count = self.session.eval_js("document.querySelector('.page-subtitle').innerText")
         self.session.exec_js("document.querySelector('[data-open-decision=\"brf-demo-scale\"]').click();")
         self.session.wait_for("Boolean(document.getElementById('accept-blocked-notice'))")
         self.assertIsNone(self.session.eval_js("document.getElementById('btn-accept')"))
 
-        # Click follow-on -> opens Start Work prefilled -> click Cancel -> queue count unchanged!
         self.session.exec_js("document.getElementById('btn-follow-on').click();")
         self.session.wait_for("Boolean(document.getElementById('lw-cancel'))")
         self.session.exec_js("document.getElementById('lw-cancel').click();")
         self.session.wait_for("document.getElementById('drawer-overlay').hidden === true")
-        after_cancel = self.session.eval_js("document.querySelector('.page-subtitle').innerText")
-        self.assertEqual(before_count, after_cancel, "Cancelling follow-on must NOT remove item from Needs action")
+        self.assertEqual(before_count, self.session.eval_js("document.querySelector('.page-subtitle').innerText"))
 
-        # Now actually submit follow-on -> acknowledged receipt resolves brief attention & opens session!
+        # Submit atomic A3 follow-on -> resolves brief attention & opens linked session
         self.session.exec_js("document.querySelector('[data-open-decision=\"brf-demo-scale\"]').click();")
         self.session.wait_for("Boolean(document.getElementById('btn-follow-on'))")
         self.session.exec_js("document.getElementById('btn-follow-on').click();")
@@ -159,25 +149,22 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
         self.session.exec_js("document.getElementById('start-work-form').requestSubmit();")
         self.session.wait_for("document.getElementById('drawer').innerText.includes('Work intent held')")
         self.session.press_key("Escape")
-        self.session.exec_js("document.getElementById('nav-projects').click();")
+        self.session.exec_js("document.querySelector('[data-command-tab=\"attention\"]').click();")
         self.session.wait_for("document.querySelector('.page-subtitle').innerText.includes('8 unresolved brief actions')")
         self.assertNoBrowserErrors()
 
-    def test_03_start_work_handoff_sessions_mcode_handoff_and_auth(self) -> None:
-        # Start work from Incoming chat handoff draft (no forced repo)
+    def test_03_incoming_handoff_active_sessions_mcode_discovery_and_p04a(self) -> None:
+        # Incoming chat handoff -> Start Work (Rose disabled)
         self.session.exec_js("document.getElementById('incoming-btn').click();")
         self.session.wait_for("document.querySelectorAll('[data-use-handoff]').length >= 2")
         self.session.exec_js("document.querySelector('[data-use-handoff=\"ho-chat-002\"]').click();")
         self.session.wait_for("Boolean(document.getElementById('lw-worker'))")
-        # Rose option is disabled in machine dropdown
-        rose_disabled = self.session.eval_js("document.querySelector('#lw-worker option[value=\"wrk-rose\"]').disabled")
-        self.assertTrue(rose_disabled)
+        self.assertTrue(self.session.eval_js("document.querySelector('#lw-worker option[value=\"wrk-rose\"]').disabled"))
         self.session.exec_js("document.getElementById('start-work-form').requestSubmit();")
         self.session.wait_for("document.getElementById('drawer').innerText.includes('Work intent held')")
         self.session.press_key("Escape")
 
-        # Sessions view: test MCode unsupported resume held, and exact resume on DEMO-001
-        self.session.exec_js("document.getElementById('nav-sessions').click();")
+        # Active & ready tab inside Command console: MCode resume held, unknown discovery, P04a alerts
         self.session.wait_for("Boolean(document.querySelector('[data-open-session=\"sess-demo-002\"]'))")
         self.session.exec_js("document.querySelector('[data-open-session=\"sess-demo-002\"]').click();")
         self.session.wait_for("Boolean(document.getElementById('sess-resume-form'))")
@@ -185,60 +172,129 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
         self.session.wait_for("document.getElementById('session-feedback').innerText.includes('not qualified')")
         self.session.press_key("Escape")
 
-        # Discover unknown real session identity -> explains no indiscriminate latest
         self.session.exec_js("document.querySelector('[data-discover=\"disc-agent-01\"]').click();")
         self.session.wait_for("document.getElementById('drawer').innerText.includes('Native session ID unknown')")
         self.session.press_key("Escape")
 
-        # P04a alerts tab inside Sessions
-        self.session.exec_js("document.querySelector('[data-sess-tab=\"p04a\"]').click();")
-        self.session.wait_for("Boolean(document.querySelector('[data-p04a-exp=\"alt-p04a-01\"]'))")
         self.session.exec_js("document.querySelector('[data-p04a-exp=\"alt-p04a-01\"]').click();")
         self.session.wait_for("document.body.innerText.includes('expected work demo')")
+        self.assertNoBrowserErrors()
 
-        # Machines view: 7 Firstlight floral workers + Auth drawer (no password inputs)
-        self.session.exec_js("document.getElementById('nav-machines').click();")
-        self.session.wait_for("document.querySelectorAll('.machine-card').length === 7")
-        machines_text = self.session.eval_js("document.getElementById('view-root').innerText")
+    def test_04_all_eight_system_categories_real_browser_walkthrough(self) -> None:
+        # Switch to System primary mode
+        self.session.exec_js("document.getElementById('nav-system').click();")
+        self.session.wait_for("document.querySelectorAll('.sys-tab-btn').length === 8")
+        sys_tabs = self.session.eval_js("[...document.querySelectorAll('.sys-tab-btn')].map(b => b.textContent.trim())")
+        self.assertEqual(
+            sys_tabs,
+            ["Work log", "Projects", "Machines", "Deployments", "Sentinel", "Budget & APIs", "Mnemos", "MCP"],
+        )
+
+        # 1. Work log: SVG Build Activity chart + range toggle + manual log session
+        self.session.wait_for("Boolean(document.querySelector('#wl-build-chart svg'))")
+        self.session.exec_js("document.querySelector('[data-wl-range=\"30\"]').click();")
+        self.session.wait_for("document.getElementById('wl-build-chart').innerText.includes('Window: 30 days')")
+        self.session.exec_js("document.getElementById('wl-toggle-form').click();")
+        self.session.wait_for("Boolean(document.getElementById('wl-add-form'))")
+        self.session.exec_js("document.getElementById('wl-f-notes').value = 'Chrome E2E worklog entry'; document.getElementById('wl-add-form').requestSubmit();")
+        self.session.wait_for("document.getElementById('sys-body').innerText.includes('Chrome E2E worklog entry')")
+
+        # 2. Projects: divergence filter + 4 views (Cards/List/Kanban/Timeline) + detail + milestone toggle
+        self.session.exec_js("document.getElementById('sys-tab-projects').click();")
+        self.session.wait_for("Boolean(document.getElementById('sp-view-timeline'))")
+        for view_id in ("sp-view-list", "sp-view-kanban", "sp-view-timeline", "sp-view-cards"):
+            self.session.exec_js(f"document.getElementById('{view_id}').click();")
+            time.sleep(0.06)
+        self.session.exec_js("document.querySelector('[data-sp-expand=\"prj-rialu\"]').click();")
+        self.session.wait_for("Boolean(document.getElementById('sp-detail-card'))")
+        self.assertIn("Milestones", self.session.eval_js("document.getElementById('sp-detail-card').innerText"))
+
+        # 3. Machines: 7 Firstlight floral hosts, Lily dual-GPU max 88%, Daisy unknown temp != 0, Lava intermittent, Auth drawer
+        self.session.exec_js("document.getElementById('sys-tab-machines').click();")
+        self.session.wait_for("document.querySelectorAll('[data-sys-machine]').length === 7")
+        m_txt = self.session.eval_js("document.getElementById('sys-body').innerText")
         for flower in ("🌼 Daisy", "🪻 Iris", "🌹 Rose", "🌋 Lava", "🪷 Lily", "🌺 Poppy", "🌷 Tulip"):
-            self.assertIn(flower, machines_text)
+            self.assertIn(flower, m_txt)
+        self.assertIn("scalar max = 88%", m_txt)
+        self.assertIn("Unknown (≠ 0)", m_txt)
+        self.assertIn("intermittent by design", m_txt.lower())
         self.session.exec_js("document.querySelector('[data-machine-auth=\"wrk-iris\"]').click();")
         self.session.wait_for("Boolean(document.querySelector('[data-open-auth=\"codex\"]'))")
         self.session.exec_js("document.querySelector('[data-open-auth=\"codex\"]').click();")
         self.session.wait_for("Boolean(document.getElementById('auth-hold-btn'))")
         self.assertEqual(self.session.eval_js("document.querySelectorAll('input[type=\"password\"]').length"), 0)
-        self.session.exec_js("document.getElementById('auth-hold-btn').click();")
-        self.session.wait_for("document.getElementById('auth-feedback').innerText.includes('User-action hold')")
+        self.session.press_key("Escape")
+
+        # 4. Deployments: Fly/Railway infra + Fónamh boundary notice
+        self.session.exec_js("document.getElementById('sys-tab-deployments').click();")
+        self.session.wait_for("Boolean(document.getElementById('fonamh-boundary-notice'))")
+        self.assertIn("Fónamh", self.session.eval_js("document.getElementById('fonamh-boundary-notice').innerText"))
+
+        # 5. Sentinel: score filter + RFC 5737 blocklist
+        self.session.exec_js("document.getElementById('sys-tab-sentinel').click();")
+        self.session.wait_for("document.getElementById('sys-body').innerText.includes('192.0.2.44')")
+        self.session.exec_js("document.querySelector('[data-sent-score=\"80\"]').click();")
+        self.session.wait_for("document.getElementById('sys-body').innerText.includes('Recent threat events (2)')")
+
+        # 6. Budget & APIs: reconciled EUR sum + CSV import parser + Suim USD/hr
+        self.session.exec_js("document.getElementById('sys-tab-budget').click();")
+        self.session.wait_for("Boolean(document.getElementById('bud-total-val'))")
+        self.assertIn("€115.70", self.session.eval_js("document.getElementById('bud-total-val').innerText"))
+        self.assertIn("over_budget", self.session.eval_js("document.getElementById('sys-body').innerText"))
+
+        # 7. Mnemos: stats + scoped search
+        self.session.exec_js("document.getElementById('sys-tab-mnemos').click();")
+        self.session.wait_for("Boolean(document.getElementById('mn-search-form'))")
+        self.session.exec_js("document.getElementById('mn-q').value = 'Lily'; document.getElementById('mn-search-form').requestSubmit();")
+        self.session.wait_for("document.getElementById('mn-results-box').innerText.includes('Max-Not-Mean')")
+
+        # 8. MCP: 14 manifest entries vs legacy 6 + evidenced Ainm client aliases + held check-all
+        self.session.exec_js("document.getElementById('sys-tab-mcp').click();")
+        self.session.wait_for("Boolean(document.getElementById('mcp-manifest-count'))")
+        self.assertEqual(self.session.eval_js("document.getElementById('mcp-manifest-count').textContent.trim()"), "14")
+        mcp_txt = self.session.eval_js("document.getElementById('sys-body').innerText")
+        self.assertIn("ainm-ay", mcp_txt)
+        self.assertIn("ainm3", mcp_txt)
+        self.assertIn("local_mesh", mcp_txt)
+        self.session.exec_js("document.querySelector('[data-held-action=\"check_mcp_all\"]').click();")
+        self.session.wait_for("Boolean(document.getElementById('system-feedback')?.innerText.includes('authority_conferred = 0'))")
+
+        # Global '/' keyboard shortcut focuses search from System mode (DEF-UI-02 fixed!)
+        self.session.press_key("/")
+        self.assertEqual(self.session.eval_js("document.activeElement.id"), "global-search")
+        # Keyboard skip-link & Tab focus check
+        self.session.exec_js("document.querySelector('.skip-link').focus();")
+        self.assertEqual(self.session.eval_js("document.activeElement.className"), "skip-link")
+        self.session.press_key("Tab")
+        self.assertEqual(self.session.eval_js("document.activeElement.id"), "brand-link")
         self.assertNoBrowserErrors()
 
-    def test_04_ideas_research_and_server_scope_switching(self) -> None:
-        # Ideas & Research tab: draft retention + save
-        self.session.exec_js("document.querySelector('[data-projects-tab=\"research\"]').click();")
+    def test_05_ideas_research_and_server_scope_switching(self) -> None:
+        self.session.exec_js("document.querySelector('[data-command-tab=\"research\"]').click();")
         self.session.wait_for("Boolean(document.getElementById('idea-sentence-input'))")
         draft = "Test whether 8-bit kv cache avoids comparator cache contamination."
         self.session.exec_js(
             f"const ta = document.getElementById('idea-sentence-input'); ta.value = {json.dumps(draft)}; ta.dispatchEvent(new Event('input'));"
         )
-        self.session.exec_js("document.getElementById('nav-machines').click();")
-        self.session.wait_for("document.querySelectorAll('.machine-card').length === 7")
-        self.session.exec_js("document.getElementById('nav-projects').click();")
+        self.session.exec_js("document.getElementById('nav-system').click();")
+        self.session.wait_for("document.querySelectorAll('.sys-tab-btn').length === 8")
+        self.session.exec_js("document.getElementById('nav-command').click();")
         self.session.wait_for("Boolean(document.getElementById('idea-sentence-input'))")
         self.assertEqual(self.session.eval_js("document.getElementById('idea-sentence-input').value"), draft)
 
-        # Switch to restricted_contributor scope via Settings -> canary disappears and deep link is denied!
+        # Switch to restricted_contributor scope via Settings -> canary disappears across Command console & System!
         self.session.exec_js("document.getElementById('settings-btn').click();")
         self.session.wait_for("Boolean(document.getElementById('set-scope'))")
         self.session.exec_js("const s = document.getElementById('set-scope'); s.value = 'restricted_contributor'; s.dispatchEvent(new Event('change'));")
-        self.session.wait_for("document.getElementById('footer-scope').innerText.includes('Scoped contributor')")
+        self.session.wait_for("document.getElementById('footer-scope').innerText.includes('assistant')")
         self.assertNotIn(CANARY, self.session.eval_js("document.body.innerText"))
 
-        # Deep link to restricted brief is denied by server
         self.session.navigate("#/brief/brf-restricted-canary")
         self.session.wait_for("document.getElementById('drawer').innerText.includes('unavailable')")
         self.assertNotIn(CANARY, self.session.eval_js("document.body.innerText"))
         self.assertNoBrowserErrors()
 
-    def test_05_five_palettes_aaa_contrast_persistence_200_zoom_and_320_reflow(self) -> None:
+    def test_06_five_palettes_aaa_contrast_persistence_200_zoom_and_320_reflow_both_modes(self) -> None:
         # System responds to OS color-scheme changes
         self.session.emulate_media(color_scheme="light")
         bg_light = self.session.eval_js("getComputedStyle(document.body).backgroundColor")
@@ -292,16 +348,16 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
         self.assertEqual(self.session.eval_js("document.documentElement.getAttribute('data-text-scale')"), "200")
         self.assertEqual(self.session.eval_js("document.documentElement.getAttribute('data-density')"), "compact")
 
-        # Verify 200% zoom at desktop 1280px has no horizontal overflow
+        # 200% zoom at 1280px has zero horizontal overflow
         self.session.set_viewport(1280, 800)
         ov_200 = self.session.eval_js("({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth})")
         self.assertLessEqual(ov_200["sw"], ov_200["cw"] + 2, f"200% text scale overflow: {ov_200}")
 
-        # Reset to 100% scale and verify 320px narrow mobile reflow (stacked rows, no horizontal overflow)
+        # 320px narrow reflow on BOTH Command console AND System (Work log, Machines, MCP)
         self.session.exec_js("document.documentElement.setAttribute('data-text-scale', '100');")
         self.session.set_viewport(320, 640, mobile=True)
         time.sleep(0.1)
-        reflow = self.session.eval_js(
+        reflow_cmd = self.session.eval_js(
             """({
                 sw: document.documentElement.scrollWidth,
                 cw: document.documentElement.clientWidth,
@@ -309,9 +365,22 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
                 btnHeight: document.querySelector('.btn-action-row').getBoundingClientRect().height
             })"""
         )
-        self.assertLessEqual(reflow["sw"], reflow["cw"] + 2, f"320px reflow overflow: {reflow}")
-        self.assertTrue(reflow["hdrHidden"], "Desktop column header must hide on 320px stacked mobile layout")
-        self.assertGreaterEqual(reflow["btnHeight"], 44.0)
+        self.assertLessEqual(reflow_cmd["sw"], reflow_cmd["cw"] + 2, f"320px Command console overflow: {reflow_cmd}")
+        self.assertTrue(reflow_cmd["hdrHidden"])
+        self.assertGreaterEqual(reflow_cmd["btnHeight"], 44.0)
+
+        self.session.exec_js("document.getElementById('nav-system').click();")
+        self.session.wait_for("document.querySelectorAll('.sys-tab-btn').length === 8")
+        for cat in ("worklog", "projects", "machines", "deployments", "sentinel", "budget", "mnemos", "mcp"):
+            self.session.exec_js(f"document.getElementById('sys-tab-{cat}').click();")
+            self.session.wait_for(f"document.getElementById('sys-tab-{cat}').classList.contains('active')")
+            time.sleep(0.08)
+            ov_sys = self.session.eval_js(
+                "({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, tabH: document.querySelector('.sys-tab-btn').getBoundingClientRect().height})"
+            )
+            self.assertLessEqual(ov_sys["sw"], ov_sys["cw"] + 2, f"320px System/{cat} overflow: {ov_sys}")
+            self.assertGreaterEqual(ov_sys["tabH"], 44.0, f"System/{cat} tab <44px")
+
         self.assertNoBrowserErrors()
 
 

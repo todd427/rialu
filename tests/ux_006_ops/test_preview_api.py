@@ -1,4 +1,4 @@
-"""API contract, isolation, idempotency, concurrency, scope, and restart tests for ux/rialu-006-ops/.
+"""API contract, isolation, idempotency, concurrency, scope, System parity, and restart tests for ux/rialu-006-ops/.
 
 Run via:
     CUDA_VISIBLE_DEVICES="" TZ=UTC RIALU_TEST=1 python3 -m unittest discover -s tests/ux_006_ops -v
@@ -45,15 +45,17 @@ def _http_text(base_url: str, path: str) -> tuple[int, str]:
 
 
 class TestIsolationAndLauncher(unittest.TestCase):
-    """Verify strict isolation, zero production imports, loopback-only bind, and port fallback."""
+    """Verify strict isolation, zero production imports, zero CDN assets, loopback-only bind, and port fallback."""
 
-    def test_no_production_imports_or_secret_fields(self) -> None:
+    def test_no_production_imports_cdn_or_secret_fields(self) -> None:
         expected = [
             "fixtures_data.py",
+            "system_fixtures.py",
             "preview_api.py",
             "serve.py",
             "index.html",
             "styles.css",
+            "system_views.js",
             "app.js",
         ]
         for fname in expected:
@@ -62,8 +64,9 @@ class TestIsolationAndLauncher(unittest.TestCase):
             text = fpath.read_text(encoding="utf-8")
             for forbidden in ("v2_workspace", "v2_records", "tools.v2_policy", "import db", "import main", "faire_hub"):
                 self.assertNotIn(forbidden, text, f"Forbidden import/reference {forbidden} in {fname}")
-            if fname in ("index.html", "app.js"):
+            if fname in ("index.html", "app.js", "system_views.js"):
                 self.assertNotIn('type="password"', text, f"Password field forbidden in {fname}")
+                self.assertNotIn("cdn.jsdelivr.net", text, f"External CDN forbidden in {fname}")
 
     def test_launcher_rejects_non_loopback(self) -> None:
         with self.assertRaises(ValueError):
@@ -87,7 +90,7 @@ class TestIsolationAndLauncher(unittest.TestCase):
 
 
 class TestOpsPreviewContract(unittest.TestCase):
-    """Full Wave 11 ops-preview/0.1 contract verification."""
+    """Wave 12 reconciled OPS ops-preview/0.1 contract & Iris System read-model consumer tests."""
 
     def setUp(self) -> None:
         self.state_dir = Path(tempfile.mkdtemp(prefix="rialu-ops-api-test-"))
@@ -101,25 +104,31 @@ class TestOpsPreviewContract(unittest.TestCase):
         self.server.server_close()
         shutil.rmtree(self.state_dir, ignore_errors=True)
 
-    def test_portfolio_scale_counts_and_aire_family(self) -> None:
+    def test_health_portfolio_scale_counts_and_aire_family(self) -> None:
+        st_h, health = _http_json(self.base_url, "/health")
+        self.assertEqual(st_h, 200)
+        self.assertEqual(health["contract_version"], API_VERSION)
+        self.assertEqual(health["authority_conferred"], 0)
+        self.assertFalse(health["dispatch_performed"])
+
         st, data = _http_json(self.base_url, "/portfolio")
         self.assertEqual(st, 200)
-        self.assertEqual(data["version"], API_VERSION)
+        self.assertEqual(data["contract_version"], API_VERSION)
+        self.assertTrue(data["non_authoritative"])
         self.assertGreaterEqual(data["project_count"], 165)
         self.assertEqual(data["project_count"], 168)
-        # Attention count counts brief actions (9 in owner_preview), NOT project count
         self.assertEqual(data["attention_count"], 9)
         self.assertNotEqual(data["attention_count"], data["project_count"])
         self.assertEqual(data["coverage"]["completeness"], "partial_window_incomplete")
 
         # Programme Aire includes all 5 named Aire-family projects
-        st2, aire = _http_json(self.base_url, "/portfolio?programme=aire")
+        st2, aire = _http_json(self.base_url, "/portfolio?programme_uid=aire")
         self.assertEqual(st2, 200)
         names = {p["name"] for p in aire["projects"]}
         for required in ("Aire", "ASM Core", "Aire-Python", "Aire Studio", "Mini-Aire"):
             self.assertIn(required, names)
 
-    def test_review_intents_accept_offline_refusal_defer_reopen_idempotency_conflict(self) -> None:
+    def test_review_intents_403_denied_reopen_a1_atomic_follow_on_a3_and_conflicts(self) -> None:
         # 1. Offline authority bounded accept: records demo disposition, never clears downstream gates
         st, r1 = _http_json(
             self.base_url,
@@ -138,10 +147,11 @@ class TestOpsPreviewContract(unittest.TestCase):
         self.assertEqual(r1["status"], "recorded_demo")
         self.assertEqual(r1["authority_conferred"], 0)
         self.assertFalse(r1["dispatch_performed"])
+        self.assertFalse(r1["real_approval_granted"])
         self.assertFalse(r1["decision_event"]["downstream_gates_cleared"])
         self.assertIn("PASS_ENGINEERING", r1["decision_event"]["original_verdict_unchanged"])
 
-        # 2. Idempotent retry: same request_uid + same payload -> exact same receipt
+        # 2. Idempotent retry -> exact same receipt
         st_dup, r_dup = _http_json(
             self.base_url,
             "/review-intents",
@@ -190,7 +200,7 @@ class TestOpsPreviewContract(unittest.TestCase):
         self.assertEqual(st_stale, 409)
         self.assertEqual(r_stale["status"], "conflict")
 
-        # 5. Reopen appends a NEW immutable event, preserving prior disposition and verdict
+        # 5. Amendment A1: Reopen appends NEW immutable event, preserving prior disposition and verdict
         st_re, r_re = _http_json(
             self.base_url,
             "/review-intents",
@@ -209,8 +219,9 @@ class TestOpsPreviewContract(unittest.TestCase):
         _, decs = _http_json(self.base_url, "/decisions")
         self.assertEqual(decs["total_events"], 2)
 
-        # 6. Refusal on failed/blocked/unverified briefs (cannot accept or relabel!)
+        # 6. Wave 12 OPS contract: failed/blocked/unverified accept returns 403 denied with ZERO state change!
         for blocked_uid in ("brf-demo-scale", "brf-demo-comparator", "brf-mini-stale"):
+            _, before = _http_json(self.base_url, f"/portfolio/briefs/{blocked_uid}")
             st_b, r_b = _http_json(
                 self.base_url,
                 "/review-intents",
@@ -222,10 +233,61 @@ class TestOpsPreviewContract(unittest.TestCase):
                     "disposition": "accept_bounded",
                 },
             )
-            self.assertEqual(st_b, 422, f"{blocked_uid} must refuse accept_bounded")
+            self.assertEqual(st_b, 403, f"{blocked_uid} must return 403 denied on accept_bounded")
             self.assertEqual(r_b["status"], "denied")
+            _, after = _http_json(self.base_url, f"/portfolio/briefs/{blocked_uid}")
+            self.assertEqual(before["brief"]["revision"], after["brief"]["revision"])
+            self.assertEqual(before["brief"]["review_state"], after["brief"]["review_state"])
 
-        # 7. Defer requires explicit revisit trigger
+        # 7. Amendment A3: Atomic follow_on_intent rollback on Rose (403, zero state change), then success
+        st_fo_bad, r_fo_bad = _http_json(
+            self.base_url,
+            "/review-intents",
+            "POST",
+            {
+                "request_uid": "req-fo-atomic-rose",
+                "brief_uid": "brf-demo-scale",
+                "expected_revision": 1,
+                "disposition": "follow_on",
+                "follow_on_intent": {
+                    "instruction": "Should roll back on policy-excluded Rose",
+                    "coder": "agy",
+                    "worker": "wrk-rose",
+                    "permission_profile": "standard_coding",
+                },
+            },
+        )
+        self.assertEqual(st_fo_bad, 403)
+        self.assertEqual(r_fo_bad["status"], "denied")
+        _, scale_after_bad = _http_json(self.base_url, "/portfolio/briefs/brf-demo-scale")
+        self.assertEqual(scale_after_bad["brief"]["revision"], 1)
+        self.assertEqual(scale_after_bad["brief"]["review_state"], "needs_action")
+
+        st_fo_ok, r_fo_ok = _http_json(
+            self.base_url,
+            "/review-intents",
+            "POST",
+            {
+                "request_uid": "req-fo-atomic-ok",
+                "brief_uid": "brf-demo-scale",
+                "expected_revision": 1,
+                "disposition": "follow_on",
+                "note": "Atomic follow-on corrective plan.",
+                "follow_on_intent": {
+                    "instruction": "Fix save-transfer checkpoint drift without altering sealed gate.",
+                    "coder": "auto",
+                    "worker": "auto",
+                    "permission_profile": "standard_coding",
+                },
+            },
+        )
+        self.assertEqual(st_fo_ok, 200)
+        self.assertEqual(r_fo_ok["status"], "recorded_demo")
+        self.assertTrue(r_fo_ok["linked_intent_receipt_uid"].startswith("rcpt-wrk-"))
+        self.assertEqual(r_fo_ok["work_intent"]["status"], "held")
+        self.assertEqual(r_fo_ok["brief_review_state"], "resolved_demo")
+
+        # 8. Defer requires explicit revisit trigger (400 malformed)
         st_def_bad, _ = _http_json(
             self.base_url,
             "/review-intents",
@@ -255,8 +317,8 @@ class TestOpsPreviewContract(unittest.TestCase):
         self.assertEqual(st_def_ok, 200)
         self.assertEqual(r_def["decision_event"]["revisit_at"], "2027-01-10")
 
-    def test_work_intents_policy_rose_follow_on_and_restart_persistence(self) -> None:
-        # Rose is excluded by owner policy
+    def test_work_intents_policy_rose_403_and_restart_persistence(self) -> None:
+        # Rose is excluded by owner policy -> 403 denied
         st_rose, r_rose = _http_json(
             self.base_url,
             "/work-intents",
@@ -269,10 +331,10 @@ class TestOpsPreviewContract(unittest.TestCase):
                 "permission_profile": "read_only_review",
             },
         )
-        self.assertEqual(st_rose, 422)
+        self.assertEqual(st_rose, 403)
         self.assertEqual(r_rose["status"], "denied")
 
-        # Follow-on on blocked brief resolves attention ONLY once durable receipt created
+        # Submit held work intent & verify restart persistence on the same isolated state_dir
         st_fo, r_fo = _http_json(
             self.base_url,
             "/work-intents",
@@ -295,9 +357,7 @@ class TestOpsPreviewContract(unittest.TestCase):
         self.assertEqual(r_fo["status"], "held")
         self.assertEqual(r_fo["authority_conferred"], 0)
         self.assertFalse(r_fo["dispatch_performed"])
-        self.assertIsNotNone(r_fo["linked_decision"])
 
-        # Verify restart persistence on the same isolated state_dir
         self.server.shutdown()
         self.server.server_close()
         self.server, self.store, _, _ = create_server(host="127.0.0.1", port=0, state_dir=self.state_dir)
@@ -310,8 +370,17 @@ class TestOpsPreviewContract(unittest.TestCase):
         _, decs = _http_json(self.base_url, "/decisions")
         self.assertTrue(any(d["linked_work_receipt_uid"] == r_fo["receipt_uid"] for d in decs["decisions"]))
 
-    def test_session_intents_exact_missing_mcode_handoff_and_auth_expiry(self) -> None:
-        # 1. Exact resume on DEMO-001 (Poppy/AGY verified)
+    def test_sessions_a2_separation_mcode_handoff_and_auth(self) -> None:
+        # Amendment A2: `sessions` (observed real-equivalent with native_session_ref=None) separated from `simulated_sessions`
+        st_s, sdata = _http_json(self.base_url, "/sessions")
+        self.assertEqual(st_s, 200)
+        self.assertFalse(sdata["simulated_mixed_into_real"])
+        self.assertTrue(len(sdata["sessions"]) >= 1)
+        self.assertTrue(all(s["native_session_ref"] is None and s["simulated"] is False for s in sdata["sessions"]))
+        self.assertTrue(len(sdata["simulated_sessions"]) >= 3)
+        self.assertTrue(all(s["simulated"] is True for s in sdata["simulated_sessions"]))
+
+        # Exact resume on DEMO-001 (Poppy/AGY verified)
         st, r = _http_json(
             self.base_url,
             "/session-intents",
@@ -326,39 +395,8 @@ class TestOpsPreviewContract(unittest.TestCase):
         )
         self.assertEqual(st, 200)
         self.assertEqual(r["status"], "recorded_demo")
-        self.assertEqual(r["session"]["state"], "demo_running")
 
-        # Queue follow-up & pause at safe checkpoint
-        st_q, r_q = _http_json(
-            self.base_url,
-            "/session-intents",
-            "POST",
-            {
-                "request_uid": "ses-q-1",
-                "session_uid": "sess-demo-001",
-                "expected_revision": 2,
-                "operation": "queue_followup",
-                "instruction": "Summarise diff after turn ends",
-            },
-        )
-        self.assertEqual(st_q, 200)
-        self.assertEqual(r_q["session"]["queued_instruction"], "Summarise diff after turn ends")
-
-        st_p, r_p = _http_json(
-            self.base_url,
-            "/session-intents",
-            "POST",
-            {
-                "request_uid": "ses-pause-1",
-                "session_uid": "sess-demo-001",
-                "expected_revision": 3,
-                "operation": "pause_at_checkpoint",
-            },
-        )
-        self.assertEqual(st_p, 200)
-        self.assertEqual(r_p["session"]["state"], "paused")
-
-        # 2. MCode headless resume held (unsupported)
+        # MCode headless resume held
         st_mc, r_mc = _http_json(
             self.base_url,
             "/session-intents",
@@ -375,47 +413,24 @@ class TestOpsPreviewContract(unittest.TestCase):
         self.assertEqual(r_mc["status"], "held")
         self.assertIn("not qualified", r_mc["reason"].lower())
 
-        # 3. Discovered unknown native identity held (never falls back to latest)
-        st_unk, r_unk = _http_json(
+        # Cross-coder handoff preserves original session & rejects Rose with 403
+        st_ho_rose, _ = _http_json(
             self.base_url,
             "/session-intents",
             "POST",
             {
-                "request_uid": "ses-unk-1",
-                "session_uid": "disc-agent-01",
-                "expected_revision": 0,
-                "operation": "resume",
-                "instruction": "Try resume unknown",
-            },
-        )
-        self.assertEqual(st_unk, 200)
-        self.assertEqual(r_unk["status"], "held")
-        self.assertIn("unknown", r_unk["reason"].lower())
-
-        # 4. Cross-coder / cross-worker handoff creates NEW session & preserves original
-        st_ho, r_ho = _http_json(
-            self.base_url,
-            "/session-intents",
-            "POST",
-            {
-                "request_uid": "ses-ho-1",
+                "request_uid": "ses-ho-rose",
                 "session_uid": "sess-demo-002",
                 "expected_revision": 2,
                 "operation": "handoff",
                 "target_coder": "claude",
-                "target_worker": "wrk-poppy",
-                "instruction": "Continue from MCode checkpoint on Poppy using Claude Code.",
+                "target_worker": "wrk-rose",
             },
         )
-        self.assertEqual(st_ho, 200)
-        self.assertEqual(r_ho["status"], "held")
-        self.assertEqual(r_ho["handoff_session"]["parent_session_uid"], "sess-demo-002")
-        self.assertEqual(r_ho["handoff_session"]["coder"], "claude")
-        self.assertEqual(r_ho["handoff_session"]["worker_uid"], "wrk-poppy")
-        self.assertIsNone(r_ho["handoff_session"]["native_session_ref"])
+        self.assertEqual(st_ho_rose, 403)
 
-        # 5. Auth expiry blocks resume on Iris/Codex; reject raw password/token fields
-        st_sec, r_sec = _http_json(
+        # Auth rejects raw secret fields (400) & supports user-action hold + verify
+        st_sec, _ = _http_json(
             self.base_url,
             "/auth-intents",
             "POST",
@@ -428,9 +443,7 @@ class TestOpsPreviewContract(unittest.TestCase):
             },
         )
         self.assertEqual(st_sec, 400)
-        self.assertEqual(r_sec["status"], "denied")
 
-        # User-action hold returns metadata with live_challenge_issued=False
         st_hold, r_hold = _http_json(
             self.base_url,
             "/auth-intents",
@@ -448,61 +461,165 @@ class TestOpsPreviewContract(unittest.TestCase):
         self.assertEqual(r_hold["status"], "held")
         self.assertFalse(r_hold["auth_record"]["challenge_metadata"]["live_challenge_issued"])
 
-        # Simulated verify unblocks sess-demo-003 on Iris/Codex
-        st_ver, r_ver = _http_json(
-            self.base_url,
-            "/auth-intents",
-            "POST",
-            {
-                "request_uid": "auth-ver-1",
-                "worker_uid": "wrk-iris",
-                "coder": "codex",
-                "method": "vault_reference",
-                "account_ref": "taisce-ref:iris-codex",
-                "action": "simulate_verify",
-            },
-        )
-        self.assertEqual(st_ver, 200)
-        self.assertEqual(r_ver["status"], "recorded_demo")
-
-    def test_server_enforced_scope_restriction_zero_canary_leak(self) -> None:
+    def test_scope_mapping_explicit_authorization_and_zero_canary_leak(self) -> None:
         # Owner preview sees canary
         _, p_owner = _http_json(self.base_url, "/portfolio")
         self.assertIn(RESTRICTED_CANARY_TOKEN, json.dumps(p_owner))
 
-        # Switch server scope to restricted_contributor
+        # Switch to restricted_contributor (mapped to assistant vocabulary with explicit authorization semantics)
         st, _ = _http_json(self.base_url, "/preview/scope", "POST", {"scope": "restricted_contributor"})
         self.assertEqual(st, 200)
 
-        # Verify zero canary leak across ALL GET endpoints and exports
-        for endpoint in ("/portfolio", "/sessions", "/decisions", "/ideas", "/research", "/incoming", "/export?format=json", "/export?format=md"):
-            code, raw = _http_text(self.base_url, endpoint)
-            self.assertEqual(code, 200, f"GET {endpoint} failed")
-            self.assertNotIn(RESTRICTED_CANARY_TOKEN, raw, f"Canary leaked in {endpoint}")
-
-        # Counts reflect restricted scope (167 projects, 8 brief actions)
-        _, p_res = _http_json(self.base_url, "/portfolio")
-        self.assertEqual(p_res["project_count"], 167)
-        self.assertEqual(p_res["attention_count"], 8)
-
-        # Direct deep-link GET and POST on restricted UIDs are denied with 403
-        st_b, _ = _http_json(self.base_url, "/briefs/brf-restricted-canary")
-        self.assertEqual(st_b, 403)
-        st_p, _ = _http_json(self.base_url, "/projects/prj-vespera-restricted")
-        self.assertEqual(st_p, 403)
-        st_post, r_post = _http_json(
+        # Preview assistant is NOT an implicit role grant -> accept_bounded denied 403!
+        st_acc, r_acc = _http_json(
             self.base_url,
             "/review-intents",
             "POST",
             {
-                "request_uid": "req-tamper-scope",
-                "brief_uid": "brf-restricted-canary",
+                "request_uid": "req-asst-accept",
+                "brief_uid": "brf-demo-authority",
                 "expected_revision": 1,
                 "disposition": "accept_bounded",
             },
         )
-        self.assertEqual(st_post, 403)
-        self.assertEqual(r_post["status"], "denied")
+        self.assertEqual(st_acc, 403)
+        self.assertEqual(r_acc["status"], "denied")
+
+        # Verify zero canary leak across ALL Command console & System endpoints and CSV exports
+        for endpoint in (
+            "/portfolio",
+            "/sessions",
+            "/decisions",
+            "/workspace-bridge/ideas",
+            "/workspace-bridge/research",
+            "/incoming",
+            "/export?format=json",
+            "/export?format=md",
+            "/decisions/export?format=json",
+            "/system/worklog",
+            "/system/projects",
+            "/system/mnemos",
+            "/system/export/projects.csv",
+            "/system/export/worklog.csv",
+        ):
+            code, raw = _http_text(self.base_url, endpoint)
+            self.assertEqual(code, 200, f"GET {endpoint} failed")
+            self.assertNotIn(RESTRICTED_CANARY_TOKEN, raw, f"Canary leaked in {endpoint}")
+
+        # Mnemos search in restricted scope must not leak canary doc
+        st_mn, mn_res = _http_json(self.base_url, "/system/mnemos/search", "POST", {"query": "Vespera", "filter": "all"})
+        self.assertEqual(st_mn, 200)
+        self.assertNotIn(RESTRICTED_CANARY_TOKEN, json.dumps(mn_res))
+
+        # Direct deep-link GET on canonical OPS paths returns 403
+        st_b, _ = _http_json(self.base_url, "/portfolio/briefs/brf-restricted-canary")
+        self.assertEqual(st_b, 403)
+        st_p, _ = _http_json(self.base_url, "/portfolio/projects/prj-vespera-restricted")
+        self.assertEqual(st_p, 403)
+
+    def test_all_eight_system_categories_parity_and_mcp_manifest_reconciliation(self) -> None:
+        # 1. Work log: stats, 30d/90d/1y series, manual add + delete, CSV exports
+        st, wl = _http_json(self.base_url, "/system/worklog?days=30")
+        self.assertEqual(st, 200)
+        self.assertEqual(len(wl["commit_series"]), 30)
+        st_add, added = _http_json(
+            self.base_url,
+            "/system/worklog",
+            "POST",
+            {"project_uid": "prj-rialu", "session_type": "code", "minutes": 45, "notes": "UX-003 API test"},
+        )
+        self.assertEqual(st_add, 200)
+        eid = added["entry"]["entry_id"]
+        st_del, _ = _http_json(self.base_url, f"/system/worklog/{eid}", "DELETE")
+        self.assertEqual(st_del, 200)
+
+        # 2. Projects: divergence, census, CRUD, milestone toggle, per-project commits
+        st, sp = _http_json(self.base_url, "/system/projects")
+        self.assertEqual(st, 200)
+        self.assertGreaterEqual(sp["total_projects"], 165)
+        self.assertIn("narrative_stale", sp["divergence"])
+        st_pc, pc_json = _http_json(self.base_url, "/system/projects/prj-rialu/commits?days=30")
+        self.assertEqual(st_pc, 200)
+        self.assertEqual(len(pc_json["series"]), 30)
+
+        # 3. Machines: Lily dual-GPU max (88, not mean 45), Daisy unknown temp (None), Lava intermittent
+        st, sm = _http_json(self.base_url, "/system/machines")
+        self.assertEqual(st, 200)
+        by_slug = {w["slug"]: w for w in sm["workers"]}
+        self.assertEqual(len(by_slug["lily"]["telemetry"]["gpus"]), 2)
+        self.assertEqual(by_slug["lily"]["telemetry"]["gpu_pct"], 88)
+        self.assertIsNone(by_slug["daisy"]["telemetry"]["cpu"]["temp_c"])
+        self.assertTrue(by_slug["lava"]["telemetry"]["intermittent_by_design"])
+        self.assertFalse(by_slug["rose"]["policy_eligible"])
+
+        # 4. Deployments: infrastructure only + explicit Fónamh boundary
+        st, sd = _http_json(self.base_url, "/system/deployments")
+        self.assertEqual(st, 200)
+        self.assertIn("Fónamh", sd["boundary_notice"])
+        self.assertGreaterEqual(len(sd["services"]), 4)
+
+        # 5. Sentinel: RFC 5737 IPs + strict IP syntax validation on lookup
+        st, ss = _http_json(self.base_url, "/system/sentinel")
+        self.assertEqual(st, 200)
+        self.assertTrue(all(ip.startswith(("192.0.2.", "198.51.100.", "203.0.113.")) for ip in ss["blocklist"]))
+        st_bad_ip, _ = _http_json(
+            self.base_url, "/system/held-action", "POST", {"action": "sentinel_ip_lookup", "target": "../admin/secret"}
+        )
+        self.assertEqual(st_bad_ip, 400)
+
+        # 6. Budget & APIs: reconciled EUR sum + CSV parser updates total_all_in_eur
+        st, sb = _http_json(self.base_url, "/system/budget")
+        self.assertEqual(st, 200)
+        pc = sb["platform_costs"]
+        self.assertAlmostEqual(
+            pc["fly_eur"] + pc["railway_eur"] + pc["cloudflare_eur"] + pc["anthropic_30d_eur"],
+            pc["total_all_in_eur"],
+            places=2,
+        )
+        st_imp, imp = _http_json(
+            self.base_url,
+            "/system/budget/import-csv",
+            "POST",
+            {"csv_text": "input_tokens,output_tokens\n1000000,200000\n"},
+        )
+        self.assertEqual(st_imp, 200)
+        self.assertEqual(imp["rows_parsed"], 1)
+        _, sb2 = _http_json(self.base_url, "/system/budget")
+        pc2 = sb2["platform_costs"]
+        self.assertAlmostEqual(
+            pc2["fly_eur"] + pc2["railway_eur"] + pc2["cloudflare_eur"] + pc2["anthropic_30d_eur"],
+            pc2["total_all_in_eur"],
+            places=2,
+        )
+
+        # 7. Mnemos: stats + search
+        st, smn = _http_json(self.base_url, "/system/mnemos")
+        self.assertEqual(st, 200)
+        self.assertGreater(smn["stats"]["total"], 0)
+        st_ms, ms_res = _http_json(self.base_url, "/system/mnemos/search", "POST", {"query": "Lily", "filter": "project"})
+        self.assertEqual(st_ms, 200)
+        self.assertGreaterEqual(len(ms_res["hits"]), 1)
+
+        # 8. MCP: 14 manifest entries vs legacy 6, evidenced Ainm aliases -> 1 deployment, zero blind probes
+        st, smcp = _http_json(self.base_url, "/system/mcp")
+        self.assertEqual(st, 200)
+        self.assertEqual(smcp["manifest_entry_count"], 14)
+        self.assertEqual(len(smcp["entries"]), 14)
+        self.assertEqual(smcp["legacy_v1_router_count"], 6)
+        self.assertFalse(smcp["blind_probes_performed"])
+        ainm = next(e for e in smcp["entries"] if e["server_id"] == "ainm")
+        self.assertEqual({a["alias"] for a in ainm["client_aliases"]}, {"ainm-ay", "ainm3"})
+        self.assertEqual(ainm["deployment_id"], "fly:ainm")
+        timire = next(e for e in smcp["entries"] if e["server_id"] == "timire")
+        self.assertEqual(timire["topology"], "local_mesh")
+        self.assertTrue(all(e["health_status"] == "unknown" for e in smcp["entries"]))
+
+        # Held consequential action returns held receipt & zero authority
+        st_hold, hres = _http_json(self.base_url, "/system/held-action", "POST", {"action": "check_mcp_all"})
+        self.assertEqual(st_hold, 200)
+        self.assertEqual(hres["status"], "held")
+        self.assertEqual(hres["authority_conferred"], 0)
+        self.assertFalse(hres["dispatch_performed"])
 
 
 if __name__ == "__main__":

@@ -14,9 +14,10 @@
   };
 
   const state = {
-    mode: "projects", // projects | sessions | machines
-    projectsTab: "attention", // attention | all | running | index | decisions | research
-    sessionsTab: "sessions", // sessions | p04a
+    mode: "command", // command | system (ONLY two primary modes)
+    commandTab: "attention", // attention | active | all | decisions | research
+    systemCategory: "worklog", // worklog | projects | machines | deployments | sentinel | budget | mnemos | mcp
+    systemData: {},
     programme: "all",
     projectFilter: "all",
     search: "",
@@ -37,6 +38,16 @@
     reqSeq: 1,
     activeWorkDraft: null,
   };
+
+  function getSimulatedSessions() {
+    if (!state.sessionsData) return [];
+    return state.sessionsData.simulated_sessions || [];
+  }
+
+  function getObservedUnknownSessions() {
+    if (!state.sessionsData) return [];
+    return state.sessionsData.discovered_unknown_work || state.sessionsData.sessions || [];
+  }
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -208,9 +219,9 @@
       apiGet("/sessions"),
       apiGet(`/workers?profile=${encodeURIComponent(state.recProfile)}`),
       apiGet("/decisions"),
-      apiGet("/ideas"),
-      apiGet("/research"),
-      apiGet("/operations/alerts"),
+      apiGet("/workspace-bridge/ideas"),
+      apiGet("/workspace-bridge/research"),
+      apiGet("/workspace-bridge/p04a"),
       apiGet("/incoming"),
     ]);
     state.portfolio = port.data;
@@ -224,7 +235,7 @@
     state.activeScope = port.data.scope;
 
     $("#incoming-count").textContent = String(inc.data.handoffs.length);
-    $("#footer-scope").textContent = `Scope: ${port.data.scope_meta.label} · ${port.data.version}`;
+    $("#footer-scope").textContent = `Scope: ${port.data.scope_meta.label} (${port.data.ops_scope || port.data.scope}) · ${port.data.contract_version || port.data.version}`;
   }
 
   async function refreshAndRender() {
@@ -266,7 +277,7 @@
     announce("Closed panel");
   }
 
-  // --- Render dispatcher ---
+  // --- Render dispatcher (strictly two primary modes: Command console | System) ---
   function render() {
     $$(".nav-btn").forEach((btn) => {
       const isActive = btn.dataset.nav === state.mode;
@@ -275,17 +286,161 @@
       else btn.removeAttribute("aria-current");
     });
 
-    if (state.mode === "projects") renderProjectsView();
-    else if (state.mode === "sessions") renderSessionsView();
-    else renderMachinesView();
+    if (state.mode === "system") {
+      window.RialuSystemViews.renderSystemMode($("#view-root"), {
+        state,
+        apiGet,
+        apiPost,
+        announce,
+        render,
+        openMachineAuthDrawer,
+      });
+    } else {
+      renderCommandConsoleView();
+    }
   }
 
-  // --- Projects View ---
-  function renderProjectsView() {
+  // --- Active & Ready Sub-Tab inside Command Console ---
+  function renderActiveAndReadyHtml(runningProjects) {
+    const simSessions = getSimulatedSessions();
+    const observedUnknown = getObservedUnknownSessions();
+    const heldIntents = state.sessionsData?.held_work_intents || [];
+    const p04a = state.p04aData;
+    const cov = p04a.coverage_summary;
+
+    const runningGroupsHtml = runningProjects.map((p) => {
+      const visibleBriefs = p.briefs.filter((b) => !b.archive && (b.source_state === "reported_running" || b.source_state === "ready"));
+      return renderProjectGroupHtml(p, visibleBriefs);
+    }).join("");
+
+    return `
+      <div class="section-label">
+        <span>In-progress &amp; ready briefs</span>
+        <span>Deployment &amp; execution host tracked separately</span>
+      </div>
+      ${runningGroupsHtml ? `
+        <div class="grid-hdr" aria-hidden="true">
+          <div>Project / brief</div><div>Work &amp; evidence</div><div>Execution host</div><div>Status / action</div>
+        </div>
+        ${runningGroupsHtml}
+      ` : '<div class="empty-box">No in-progress or ready briefs in current filter.</div>'}
+
+      <div class="section-label">
+        <span>Simulated preview sessions (${simSessions.length}) · exact coder, native ID, worker &amp; worktree</span>
+        <span>simulated_mixed_into_real = false · MCode headless resume held</span>
+      </div>
+      <div class="data-hdr" aria-hidden="true">
+        <div>Project / brief</div><div>Coder &amp; machine</div><div>Session state &amp; auth</div><div>Action</div>
+      </div>
+      ${simSessions.map((s) => `
+        <div class="data-row" data-session-uid="${esc(s.session_uid)}">
+          <div>
+            <button type="button" class="link-btn" data-open-session="${esc(s.session_uid)}">${esc(s.brief_code)}</button>
+            <div class="cell-sub">${esc(s.project_name)} · ${esc(s.display_id)} · Native: ${esc(s.native_session_ref || "Not created")}</div>
+          </div>
+          <div>
+            <div>${esc(formatCoder(s.coder))} · ${esc(formatWorker(s.worker_uid))}</div>
+            <div class="cell-sub">Profile: ${esc(s.permission_profile)} · Rev ${s.revision}</div>
+          </div>
+          <div>
+            ${sessionStateBadge(s.state)}
+            <div class="cell-sub">Auth: ${esc(authLabel(s.auth_state))}</div>
+          </div>
+          <div>
+            <button type="button" class="btn btn-primary btn-action-row" data-open-session="${esc(s.session_uid)}">
+              ${s.state === "auth_required" ? "Sign in →" : s.state === "waiting_instruction" || s.state === "paused" ? "Resume / inspect →" : s.state === "ready_demo" ? "Launch demo →" : "Open session →"}
+            </button>
+          </div>
+        </div>
+      `).join("")}
+
+      <div class="section-label">
+        <span>Observed existing work (${observedUnknown.length}) · real native session identity unknown</span>
+        <span>Never mixed with simulated IDs (A2)</span>
+      </div>
+      ${observedUnknown.map((d) => `
+        <div class="data-row">
+          <div>
+            <strong>${esc(d.brief_code)}</strong>
+            <div class="cell-sub">${esc(d.project_name)} · Observed ${esc(d.observed_at)}</div>
+          </div>
+          <div>
+            <div>Coder: Unknown · ${esc(formatWorker(d.worker_uid))}</div>
+            <div class="cell-sub">Native session ID: null (unknown)</div>
+          </div>
+          <div>
+            <span class="status-pill tone-muted"><span aria-hidden="true">?</span> Real identity unavailable</span>
+          </div>
+          <div>
+            <button type="button" class="btn btn-secondary" data-discover="${esc(d.discovery_uid || d.session_uid)}">Discover session</button>
+          </div>
+        </div>
+      `).join("")}
+
+      <div class="section-label">
+        <span>Held work intents &amp; audit receipts (${heldIntents.length})</span>
+        <span>authority_conferred = 0 · dispatch_performed = false</span>
+      </div>
+      ${heldIntents.length ? heldIntents.map((wi) => `
+        <div class="data-row">
+          <div>
+            <strong>${esc(wi.brief_code)}</strong>
+            <div class="cell-sub">${esc(wi.receipt_uid)} · ${esc(wi.project_name)}</div>
+          </div>
+          <div>
+            <div>${esc(formatCoder(wi.proposed_coder))} · ${esc(formatWorker(wi.proposed_worker_uid))}</div>
+            <div class="cell-sub">${esc(wi.permission_profile)}</div>
+          </div>
+          <div>
+            <span class="status-pill tone-held"><span aria-hidden="true">◆</span> Held</span>
+            <div class="cell-sub">${esc(wi.hold_reasons[0] || "")}</div>
+          </div>
+          <div>
+            <button type="button" class="btn btn-secondary" data-open-session="${esc(wi.linked_session_uid)}">Inspect session</button>
+          </div>
+        </div>
+      `).join("") : '<div class="empty-box">No new work intents submitted yet. Use + Start work or a brief follow-on to preview a held work intent.</div>'}
+
+      <div class="section-label">
+        <span>P04a potentially abandoned workloads (${p04a.unresolved_count} unresolved · observation-only)</span>
+        <span>Coverage: ${cov.fresh_hosts.length} fresh · Lava stale · Rose excluded · zero cleanup exposed</span>
+      </div>
+      ${p04a.alerts.map((a) => `
+        <div class="data-row">
+          <div>
+            <strong>${esc(a.title)}</strong>
+            <div class="cell-sub">${esc(a.project_name)} · ${esc(a.workload_type)} · ${esc(a.coverage_note)}</div>
+          </div>
+          <div>
+            <div>${esc(formatWorker(a.worker_uid))}</div>
+            <div class="cell-sub">RAM: ${a.resources.ram_gb} GB · Children: ${a.resources.child_processes} (1 finding)</div>
+          </div>
+          <div>
+            <span class="status-pill ${a.review_state === "unresolved" ? "tone-warn" : "tone-ok"}">
+              ${esc(a.review_state.replaceAll("_", " "))}
+            </span>
+            <div class="cell-sub">${a.expected_until ? `Expected until ${esc(a.expected_until)}` : `Observed ${esc(a.observed_at)}`}</div>
+          </div>
+          <div class="action-cell">
+            ${a.review_state === "unresolved" ? `
+              <button type="button" class="btn btn-secondary" data-p04a-ack="${esc(a.alert_uid)}">Acknowledge (demo)</button>
+              <button type="button" class="btn btn-secondary" data-p04a-exp="${esc(a.alert_uid)}">Expected work (24h)</button>
+            ` : `
+              <button type="button" class="btn btn-secondary" data-p04a-reopen="${esc(a.alert_uid)}">Reopen finding</button>
+            `}
+          </div>
+        </div>
+      `).join("")}
+    `;
+  }
+
+  // --- Command Console View (Default Primary Mode) ---
+  function renderCommandConsoleView() {
     const port = state.portfolio;
     const dec = state.decisionsData;
     const ideas = state.ideasData;
     const research = state.researchData;
+    const simSessions = getSimulatedSessions();
     const root = $("#view-root");
 
     const projects = port.projects || [];
@@ -297,17 +452,21 @@
       p.briefs.some((b) => !b.archive && b.review_state === "needs_action")
     );
     const runningProjects = projects.filter((p) =>
-      p.briefs.some((b) => !b.archive && b.source_state === "reported_running")
+      p.briefs.some((b) => !b.archive && (b.source_state === "reported_running" || b.source_state === "ready"))
     );
     const archivedBriefs = projects.flatMap((p) =>
       p.briefs.filter((b) => b.archive).map((b) => ({ project: p, brief: b }))
     );
 
+    const runningCount = runningProjects.reduce(
+      (acc, p) => acc + p.briefs.filter((b) => !b.archive && (b.source_state === "reported_running" || b.source_state === "ready")).length,
+      0
+    );
+
     const tabItems = [
-      ["attention", "Needs action", port.filtered_attention_count],
-      ["all", "All projects", port.filtered_project_count],
-      ["running", "Reported running", runningProjects.reduce((acc, p) => acc + p.briefs.filter((b) => !b.archive && b.source_state === "reported_running").length, 0)],
-      ["index", "Brief index", archivedBriefs.length],
+      ["attention", "Action queue", port.filtered_attention_count],
+      ["active", "Active & ready", runningCount + simSessions.length],
+      ["all", "All work", port.filtered_project_count],
       ["decisions", "Decisions", dec.total_events],
       ["research", "Ideas & Research", ideas.ideas.length + research.notebooks.length],
     ];
@@ -315,28 +474,15 @@
     const cov = port.coverage;
     let bodyHtml = "";
 
-    if (state.projectsTab === "decisions") {
+    if (state.commandTab === "decisions") {
       bodyHtml = renderDecisionsTabHtml();
-    } else if (state.projectsTab === "research") {
+    } else if (state.commandTab === "research") {
       bodyHtml = renderIdeasResearchTabHtml();
-    } else if (state.projectsTab === "index") {
-      bodyHtml = `
-        <div class="section-label">
-          <span>Historical brief index · ${archivedBriefs.length} archived document(s) · not active runs</span>
-          <span>Immutable provenance retained</span>
-        </div>
-        <div class="grid-hdr" aria-hidden="true">
-          <div>Project / brief</div><div>Work &amp; evidence</div><div>Execution host</div><div>Status</div>
-        </div>
-        ${archivedBriefs.length
-          ? archivedBriefs.map(({ project, brief }) => renderBriefRowHtml(project, brief)).join("")
-          : '<div class="empty-box">No archived briefs in current filter.</div>'}
-      `;
+    } else if (state.commandTab === "active") {
+      bodyHtml = renderActiveAndReadyHtml(runningProjects);
     } else {
-      let chosen = state.projectsTab === "attention"
+      let chosen = state.commandTab === "attention"
         ? attentionProjects
-        : state.projectsTab === "running"
-        ? runningProjects
         : [...projects].sort((a, b) => {
             const aAtt = a.briefs.some((x) => !x.archive && x.review_state === "needs_action") ? 1 : 0;
             const bAtt = b.briefs.some((x) => !x.archive && x.review_state === "needs_action") ? 1 : 0;
@@ -348,7 +494,7 @@
           });
 
       const totalChosen = chosen.length;
-      const truncated = state.projectsTab === "all" && totalChosen > state.allProjectsPageLimit;
+      const truncated = state.commandTab === "all" && totalChosen > state.allProjectsPageLimit;
       if (truncated) {
         chosen = chosen.slice(0, state.allProjectsPageLimit);
       }
@@ -356,12 +502,19 @@
       const groupsHtml = chosen.map((p) => {
         const visibleBriefs = p.briefs.filter((b) => {
           if (b.archive) return false;
-          if (state.projectsTab === "attention") return b.review_state === "needs_action";
-          if (state.projectsTab === "running") return b.source_state === "reported_running";
+          if (state.commandTab === "attention") return b.review_state === "needs_action";
           return true;
         });
         return renderProjectGroupHtml(p, visibleBriefs);
       }).join("");
+
+      const archiveBlock = state.commandTab === "all" && archivedBriefs.length ? `
+        <div class="section-label">
+          <span>Historical brief index · ${archivedBriefs.length} archived document(s) · not active runs</span>
+          <span>Immutable provenance retained</span>
+        </div>
+        ${archivedBriefs.map(({ project, brief }) => renderBriefRowHtml(project, brief)).join("")}
+      ` : "";
 
       bodyHtml = `
         <div class="grid-hdr" aria-hidden="true">
@@ -370,7 +523,7 @@
           <div>Execution host</div>
           <div>Status / action</div>
         </div>
-        ${groupsHtml || '<div class="empty-box">No matching items in this view. Try switching to All projects or clearing filters.</div>'}
+        ${groupsHtml || '<div class="empty-box">No matching items in this view. Try switching to All work or clearing filters.</div>'}
         ${truncated ? `
           <div class="panel-footer">
             <span>Showing ${chosen.length} of ${totalChosen} scoped projects (unscanned projects marked unknown, never fake inactive).</span>
@@ -380,13 +533,14 @@
             </div>
           </div>
         ` : ""}
+        ${archiveBlock}
       `;
     }
 
     root.innerHTML = `
       <div class="page-heading">
         <div>
-          <h1>Projects</h1>
+          <h1>Command console</h1>
           <p class="page-subtitle">
             <strong>${port.attention_count}</strong> unresolved brief action${port.attention_count === 1 ? "" : "s"}
             · ${port.project_count} scoped projects
@@ -413,18 +567,18 @@
           <strong>Data coverage:</strong> ${cov.verified_projects} verified · ${cov.stale_projects} stale · ${cov.unscanned_projects} unscanned in window
           (incomplete scan — unknown status is not assumed inactive).
         </span>
-        <span><strong>Preview contract:</strong> ${esc(port.version)} · synthetic fixtures</span>
+        <span><strong>Contract:</strong> ${esc(port.contract_version || port.version)} · synthetic fixtures · <button type="button" class="link-btn" id="jump-system-link">Open System registers →</button></span>
       </div>
 
-      <section class="panel" aria-label="Projects workspace">
-        <div class="tabs" role="tablist" aria-label="Project views">
+      <section class="panel" aria-label="Command console workspace">
+        <div class="tabs" role="tablist" aria-label="Command console views">
           ${tabItems.map(([id, label, count]) => `
             <button
               type="button"
               role="tab"
-              aria-selected="${state.projectsTab === id ? "true" : "false"}"
-              class="tab-btn${state.projectsTab === id ? " on" : ""}"
-              data-projects-tab="${id}"
+              aria-selected="${state.commandTab === id ? "true" : "false"}"
+              class="tab-btn${state.commandTab === id ? " on" : ""}"
+              data-command-tab="${id}"
             >
               ${esc(label)} <span class="badge-count">${count}</span>
             </button>
@@ -439,12 +593,15 @@
     `;
 
     // Bind events
+    $("#jump-system-link", root)?.addEventListener("click", () => {
+      state.mode = "system";
+      window.location.hash = `#/system/${state.systemCategory}`;
+      render();
+    });
+
     $("#programme-filter", root).addEventListener("change", async (e) => {
       state.programme = e.target.value;
       state.projectFilter = "all";
-      if (state.programme !== "all" && state.projectsTab === "attention") {
-        // Stay on attention if items exist, otherwise show all
-      }
       await refreshAndRender();
       announce(`Filtered to programme ${state.programme}`);
     });
@@ -453,15 +610,15 @@
       state.projectFilter = e.target.value;
       if (state.projectFilter !== "all") {
         state.openedGroups.add(state.projectFilter);
-        state.projectsTab = "all";
+        state.commandTab = "all";
       }
       await refreshAndRender();
       announce("Updated project filter");
     });
 
-    $$("[data-projects-tab]", root).forEach((btn) => {
+    $$("[data-command-tab]", root).forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.projectsTab = btn.dataset.projectsTab;
+        state.commandTab = btn.dataset.commandTab;
         render();
         announce(`Switched to ${btn.textContent.trim()}`);
       });
@@ -483,6 +640,36 @@
     });
     $$("[data-open-project]", root).forEach((btn) => {
       btn.addEventListener("click", () => openProjectDrawer(btn.dataset.openProject));
+    });
+    $$("[data-open-session]", root).forEach((btn) => {
+      btn.addEventListener("click", () => openSessionDrawer(btn.dataset.openSession));
+    });
+    $$("[data-discover]", root).forEach((btn) => {
+      btn.addEventListener("click", () => openDiscoveryDrawer(btn.dataset.discover));
+    });
+    $$("[data-p04a-ack]", root).forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        await apiPost(`/operations/alerts/${encodeURIComponent(btn.dataset.p04aAck)}/review`, { disposition: "acknowledge" });
+        await refreshAndRender();
+        announce("P04a finding acknowledged in demo preview");
+      });
+    });
+    $$("[data-p04a-exp]", root).forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        await apiPost(`/operations/alerts/${encodeURIComponent(btn.dataset.p04aExp)}/review`, {
+          disposition: "expected_work",
+          expected_until: "2027-01-02T12:00:00Z",
+        });
+        await refreshAndRender();
+        announce("P04a finding marked expected work for 24h in demo preview");
+      });
+    });
+    $$("[data-p04a-reopen]", root).forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        await apiPost(`/operations/alerts/${encodeURIComponent(btn.dataset.p04aReopen)}/review`, { disposition: "reopen" });
+        await refreshAndRender();
+        announce("P04a finding reopened");
+      });
     });
 
     const loadMore = $("#load-more-projects", root);
@@ -754,305 +941,9 @@
     });
   }
 
-  // --- Sessions & Operations/P04a View ---
-  function renderSessionsView() {
-    const root = $("#view-root");
-    const sess = state.sessionsData;
-    const p04a = state.p04aData;
-
-    const tabsHtml = `
-      <div class="tabs" role="tablist" aria-label="Sessions and operations">
-        <button type="button" role="tab" aria-selected="${state.sessionsTab === "sessions"}" class="tab-btn${state.sessionsTab === "sessions" ? " on" : ""}" data-sess-tab="sessions">
-          Sessions <span class="badge-count">${sess.sessions.length}</span>
-        </button>
-        <button type="button" role="tab" aria-selected="${state.sessionsTab === "p04a"}" class="tab-btn${state.sessionsTab === "p04a" ? " on" : ""}" data-sess-tab="p04a">
-          Operations &amp; P04a alerts <span class="badge-count">${p04a.unresolved_count}</span>
-        </button>
-      </div>
-    `;
-
-    let bodyHtml = "";
-    if (state.sessionsTab === "p04a") {
-      const cov = p04a.coverage_summary;
-      bodyHtml = `
-        <div class="section-label">
-          <span>P04a potentially abandoned workloads (observation-only · zero cleanup actions exposed)</span>
-          <span>Coverage: ${cov.fresh_hosts.length} fresh · Lava stale · Rose excluded</span>
-        </div>
-        ${p04a.alerts.map((a) => `
-          <div class="data-row">
-            <div>
-              <strong>${esc(a.title)}</strong>
-              <div class="cell-sub">${esc(a.project_name)} · ${esc(a.workload_type)} · ${esc(a.coverage_note)}</div>
-            </div>
-            <div>
-              <div>${esc(formatWorker(a.worker_uid))}</div>
-              <div class="cell-sub">RAM: ${a.resources.ram_gb} GB · Children: ${a.resources.child_processes} (1 finding)</div>
-            </div>
-            <div>
-              <span class="status-pill ${a.review_state === "unresolved" ? "tone-warn" : "tone-ok"}">
-                ${esc(a.review_state.replaceAll("_", " "))}
-              </span>
-              <div class="cell-sub">${a.expected_until ? `Expected until ${esc(a.expected_until)}` : `Observed ${esc(a.observed_at)}`}</div>
-            </div>
-            <div class="action-cell">
-              ${a.review_state === "unresolved" ? `
-                <button type="button" class="btn btn-secondary" data-p04a-ack="${esc(a.alert_uid)}">Acknowledge (demo)</button>
-                <button type="button" class="btn btn-secondary" data-p04a-exp="${esc(a.alert_uid)}">Expected work (24h)</button>
-              ` : `
-                <button type="button" class="btn btn-secondary" data-p04a-reopen="${esc(a.alert_uid)}">Reopen finding</button>
-              `}
-            </div>
-          </div>
-        `).join("")}
-      `;
-    } else {
-      bodyHtml = `
-        <div class="section-label">
-          <span>Simulated demo sessions · bound to exact coder, native session ID, worker &amp; worktree</span>
-          <span>No real processes executed</span>
-        </div>
-        <div class="data-hdr" aria-hidden="true">
-          <div>Project / brief</div><div>Coder &amp; machine</div><div>Session state &amp; auth</div><div>Action</div>
-        </div>
-        ${sess.sessions.map((s) => `
-          <div class="data-row" data-session-uid="${esc(s.session_uid)}">
-            <div>
-              <button type="button" class="link-btn" data-open-session="${esc(s.session_uid)}">${esc(s.brief_code)}</button>
-              <div class="cell-sub">${esc(s.project_name)} · ${esc(s.display_id)} · Native: ${esc(s.native_session_ref || "Not created")}</div>
-            </div>
-            <div>
-              <div>${esc(formatCoder(s.coder))} · ${esc(formatWorker(s.worker_uid))}</div>
-              <div class="cell-sub">Profile: ${esc(s.permission_profile)} · Rev ${s.revision}</div>
-            </div>
-            <div>
-              ${sessionStateBadge(s.state)}
-              <div class="cell-sub">Auth: ${esc(authLabel(s.auth_state))}</div>
-            </div>
-            <div>
-              <button type="button" class="btn btn-primary" data-open-session="${esc(s.session_uid)}">
-                ${s.state === "auth_required" ? "Sign in" : s.state === "waiting_instruction" || s.state === "paused" ? "Resume / inspect" : s.state === "ready_demo" ? "Launch demo" : "Open session"}
-              </button>
-            </div>
-          </div>
-        `).join("")}
-
-        <div class="section-label">
-          <span>Reported existing work · real native session identity unavailable / unknown</span>
-          <span>Never mixed with simulated IDs</span>
-        </div>
-        ${sess.discovered_unknown_work.map((d) => `
-          <div class="data-row">
-            <div>
-              <strong>${esc(d.brief_code)}</strong>
-              <div class="cell-sub">${esc(d.project_name)} · Observed ${esc(d.observed_at)}</div>
-            </div>
-            <div>
-              <div>Coder: Unknown · ${esc(formatWorker(d.worker_uid))}</div>
-              <div class="cell-sub">Native session ID: Unknown</div>
-            </div>
-            <div>
-              <span class="status-pill tone-muted"><span aria-hidden="true">?</span> Real identity unavailable</span>
-            </div>
-            <div>
-              <button type="button" class="btn btn-secondary" data-discover="${esc(d.discovery_uid)}">Discover session</button>
-            </div>
-          </div>
-        `).join("")}
-
-        <div class="section-label">
-          <span>Held work intents &amp; audit receipts (${sess.held_work_intents.length})</span>
-          <span>authority_conferred = 0 · dispatch_performed = false</span>
-        </div>
-        ${sess.held_work_intents.length ? sess.held_work_intents.map((wi) => `
-          <div class="data-row">
-            <div>
-              <strong>${esc(wi.brief_code)}</strong>
-              <div class="cell-sub">${esc(wi.receipt_uid)} · ${esc(wi.project_name)}</div>
-            </div>
-            <div>
-              <div>${esc(formatCoder(wi.proposed_coder))} · ${esc(formatWorker(wi.proposed_worker_uid))}</div>
-              <div class="cell-sub">${esc(wi.permission_profile)}</div>
-            </div>
-            <div>
-              <span class="status-pill tone-held"><span aria-hidden="true">◆</span> Held</span>
-              <div class="cell-sub">${esc(wi.hold_reasons[0] || "")}</div>
-            </div>
-            <div>
-              <button type="button" class="btn btn-secondary" data-open-session="${esc(wi.linked_session_uid)}">Inspect session</button>
-            </div>
-          </div>
-        `).join("") : '<div class="empty-box">No new work intents submitted yet. Use + Start work or a brief follow-on to preview a held work intent.</div>'}
-      `;
-    }
-
-    root.innerHTML = `
-      <div class="page-heading">
-        <div>
-          <h1>Sessions &amp; Operations</h1>
-          <p class="page-subtitle">Launch, exact-identity resume, checkpoint pause, handoff, and P04a alerts · simulated preview only</p>
-        </div>
-      </div>
-
-      <div class="held-banner" role="note">
-        <strong>Control boundary:</strong> Working controls below execute strictly against the local disposable demo seam (<code>ops-preview/0.1</code>).
-        <strong>Real production controls</strong> (live worker claim, live process dispatch, live container cleanup) remain <strong>HELD</strong> pending independent authority (<code>RIALU-000-R5</code> / <code>RIALU-008</code>).
-      </div>
-
-      <section class="panel" aria-label="Sessions workspace">
-        ${tabsHtml}
-        ${bodyHtml}
-      </section>
-    `;
-
-    $$("[data-sess-tab]", root).forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.sessionsTab = btn.dataset.sessTab;
-        render();
-      });
-    });
-    $$("[data-open-session]", root).forEach((btn) => {
-      btn.addEventListener("click", () => openSessionDrawer(btn.dataset.openSession));
-    });
-    $$("[data-discover]", root).forEach((btn) => {
-      btn.addEventListener("click", () => openDiscoveryDrawer(btn.dataset.discover));
-    });
-    $$("[data-p04a-ack]", root).forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        await apiPost(`/operations/alerts/${encodeURIComponent(btn.dataset.p04aAck)}/review`, { disposition: "acknowledge" });
-        await refreshAndRender();
-        announce("P04a finding acknowledged in demo preview");
-      });
-    });
-    $$("[data-p04a-exp]", root).forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        await apiPost(`/operations/alerts/${encodeURIComponent(btn.dataset.p04aExp)}/review`, {
-          disposition: "expected_work",
-          expected_until: "2027-01-02T12:00:00Z",
-        });
-        await refreshAndRender();
-        announce("P04a finding marked expected work for 24h in demo preview");
-      });
-    });
-    $$("[data-p04a-reopen]", root).forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        await apiPost(`/operations/alerts/${encodeURIComponent(btn.dataset.p04aReopen)}/review`, { disposition: "reopen" });
-        await refreshAndRender();
-        announce("P04a finding reopened");
-      });
-    });
-  }
-
-  // --- Machines View ---
-  function renderMachinesView() {
-    const root = $("#view-root");
-    const wd = state.workersData;
-    const rec = wd.recommendation;
-
-    root.innerHTML = `
-      <div class="page-heading">
-        <div>
-          <h1>Machines</h1>
-          <p class="page-subtitle">Firstlight floral fleet · per-worker coder capabilities, auth status, unknown vs zero telemetry, and P06a recommendations</p>
-        </div>
-      </div>
-
-      <section class="panel" aria-label="Machines and placement recommendations">
-        <div class="rec-panel">
-          <div class="page-heading" style="margin-bottom:0.5rem;">
-            <div>
-              <h2 style="margin:0;font-size:1.15rem;">Where can this run and why? (P06a recommendation preview)</h2>
-              <p class="cell-sub">${esc(rec.note)}</p>
-            </div>
-            <div>
-              <label class="sr-only" for="rec-profile-select">Recommendation profile</label>
-              <select id="rec-profile-select" class="scope-select" aria-label="Recommendation profile">
-                <option value="standard_coding"${state.recProfile === "standard_coding" ? " selected" : ""}>Standard coding</option>
-                <option value="read_only_review"${state.recProfile === "read_only_review" ? " selected" : ""}>Read-only review</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="rec-grid">
-            <div class="rec-card">
-              <div><strong>Top recommendation: ${esc(rec.recommended.icon)} ${esc(rec.recommended.name)}</strong></div>
-              <ul>${rec.recommended.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
-              ${rec.recommended.constraints.length ? `<div class="cell-sub">Constraints: ${rec.recommended.constraints.map(esc).join("; ")}</div>` : ""}
-            </div>
-            <div class="rec-card">
-              <div><strong>Other ranked eligible hosts</strong></div>
-              <ul>
-                ${rec.ranked_eligible.slice(1).map((c) => `
-                  <li>${esc(c.icon)} ${esc(c.name)} — ${esc(c.constraints[0] || c.reasons[0] || "Eligible")}</li>
-                `).join("")}
-              </ul>
-            </div>
-            <div class="rec-card">
-              <div><strong>Excluded from Auto</strong></div>
-              <ul>
-                ${rec.excluded.map((x) => `<li>${esc(x.icon)} ${esc(x.name)} — ${esc(x.reason)}</li>`).join("")}
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        <div class="fleet-grid">
-          ${wd.workers.map((w) => {
-            const res = w.resources;
-            const freshBadge = !w.policy_eligible
-              ? '<span class="status-pill tone-err"><span aria-hidden="true">×</span> Excluded by policy</span>'
-              : w.freshness === "stale_unknown"
-              ? '<span class="status-pill tone-warn"><span aria-hidden="true">⚠</span> Stale heartbeat (unknown)</span>'
-              : '<span class="status-pill tone-ok"><span aria-hidden="true">●</span> Fresh fixture</span>';
-            const verifiedCount = Object.values(w.coders).filter((c) => c.auth_status === "verified_demo").length;
-            const expiredCount = Object.values(w.coders).filter((c) => c.auth_status === "expired").length;
-
-            return `
-              <article class="machine-card" data-worker-uid="${esc(w.worker_uid)}">
-                <div class="machine-card-head">
-                  <h2>${esc(w.icon)} ${esc(w.name)}</h2>
-                  ${freshBadge}
-                </div>
-                <p class="machine-kv">${esc(w.policy_note)}</p>
-                <p class="machine-kv"><strong>Load 1m:</strong> ${res.cpu_load_1m != null ? res.cpu_load_1m.toFixed(2) : "Unknown"} · <strong>Thermal:</strong> ${res.thermal_c != null ? `${res.thermal_c} °C` : "Unknown"}</p>
-                <p class="machine-kv"><strong>GPU VRAM free:</strong> ${res.gpu_count === 0 ? "CPU-only host" : res.gpu_vram_free_gb != null ? `${res.gpu_vram_free_gb} / ${res.gpu_vram_total_gb} GB` : "Unknown (not zero)"}</p>
-                <p class="machine-kv"><strong>Quota policy:</strong> ${esc(res.quota_policy)}</p>
-                ${w.reservations.length ? `<p class="machine-kv"><strong>Reservations:</strong> ${esc(w.reservations[0].label)}</p>` : ""}
-                <p class="machine-kv"><strong>Coders:</strong> ${verifiedCount} demo verified${expiredCount ? `, ${expiredCount} expired` : ""} · CLI versions unknown</p>
-                ${w.p04a_alert_count ? `<p class="machine-kv"><span class="status-pill tone-warn">⚠ ${w.p04a_alert_count} P04a finding</span></p>` : ""}
-                <div class="machine-card-actions">
-                  <button type="button" class="btn btn-secondary" data-machine-auth="${esc(w.worker_uid)}"${!w.policy_eligible ? " disabled" : ""}>
-                    ${w.policy_eligible ? "Coders & sign-ins" : "Policy excluded"}
-                  </button>
-                  ${w.p04a_alert_count ? `<button type="button" class="btn btn-secondary" data-jump-p04a="1">View P04a</button>` : ""}
-                </div>
-              </article>
-            `;
-          }).join("")}
-        </div>
-      </section>
-    `;
-
-    $("#rec-profile-select", root).addEventListener("change", async (e) => {
-      state.recProfile = e.target.value;
-      await refreshAndRender();
-      announce(`Updated recommendation profile to ${state.recProfile}`);
-    });
-    $$("[data-machine-auth]", root).forEach((btn) => {
-      btn.addEventListener("click", () => openMachineAuthDrawer(btn.dataset.machineAuth));
-    });
-    $$("[data-jump-p04a]", root).forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.mode = "sessions";
-        state.sessionsTab = "p04a";
-        render();
-      });
-    });
-  }
-
   // --- Decision Drawer ---
   async function openDecisionDrawer(briefUid) {
-    const res = await apiGet(`/briefs/${encodeURIComponent(briefUid)}`);
+    const res = await apiGet(`/portfolio/briefs/${encodeURIComponent(briefUid)}`);
     if (!res.ok) {
       openDrawer(`
         <div class="drawer-top">
@@ -1195,7 +1086,7 @@
 
   // --- Brief Details Drawer ---
   async function openBriefDrawer(briefUid) {
-    const res = await apiGet(`/briefs/${encodeURIComponent(briefUid)}`);
+    const res = await apiGet(`/portfolio/briefs/${encodeURIComponent(briefUid)}`);
     if (!res.ok) {
       openDrawer(`
         <div class="drawer-top">
@@ -1259,7 +1150,7 @@
 
   // --- Project Details Drawer ---
   async function openProjectDrawer(projectUid) {
-    const res = await apiGet(`/projects/${encodeURIComponent(projectUid)}`);
+    const res = await apiGet(`/portfolio/projects/${encodeURIComponent(projectUid)}`);
     if (!res.ok) {
       openDrawer(`
         <div class="drawer-top">
@@ -1482,37 +1373,68 @@
 
     $("#start-work-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const payload = {
-        request_uid: nextReqUid("wrk"),
-        project_uid: $("#lw-project").value || null,
-        brief_uid: d.brief_uid || null,
-        brief_title: $("#lw-title").value.trim(),
-        source_conversation_ref: d.source_conversation_ref || null,
-        instruction: $("#lw-instruction").value.trim(),
-        coder: $("#lw-coder").value,
-        worker: $("#lw-worker").value,
-        permission_profile: $("#lw-profile").value,
-        source_evidence_refs: d.source_evidence_refs || [],
-        expected_revision: d.expected_revision,
-        resolve_brief_follow_on: Boolean(d.resolve_brief_follow_on),
-      };
-      const r = await apiPost("/work-intents", payload);
+      const instruction = $("#lw-instruction").value.trim();
+      const coder = $("#lw-coder").value;
+      const worker = $("#lw-worker").value;
+      const permission_profile = $("#lw-profile").value;
+
+      let r;
+      if (d.resolve_brief_follow_on && d.brief_uid) {
+        // Amendment A3: atomic follow-on linked intent via POST /review-intents
+        r = await apiPost("/review-intents", {
+          request_uid: nextReqUid("rev-fo"),
+          brief_uid: d.brief_uid,
+          expected_revision: d.expected_revision,
+          evidence_ref: (d.source_evidence_refs || [])[0] || "",
+          disposition: "follow_on",
+          note: instruction,
+          follow_on_intent: {
+            instruction,
+            coder,
+            worker,
+            permission_profile,
+          },
+        });
+      } else {
+        const payload = {
+          request_uid: nextReqUid("wrk"),
+          project_uid: $("#lw-project").value || null,
+          brief_uid: d.brief_uid || null,
+          brief_title: $("#lw-title").value.trim(),
+          source_conversation_ref: d.source_conversation_ref || null,
+          instruction,
+          coder,
+          worker,
+          permission_profile,
+          source_evidence_refs: d.source_evidence_refs || [],
+          expected_revision: d.expected_revision,
+          resolve_brief_follow_on: false,
+        };
+        r = await apiPost("/work-intents", payload);
+      }
+
       if (!r.ok) {
         $("#launch-feedback").innerHTML = `<div class="error-box">${esc(r.data.reason || r.data.error || "Work intent refused")}</div>`;
         return;
       }
       await refreshAndRender();
-      announce(`Work intent ${r.data.receipt_uid} held; demo session created`);
-      state.mode = "sessions";
-      state.sessionsTab = "sessions";
+      const receiptId = r.data.linked_intent_receipt_uid || r.data.receipt_uid;
+      announce(`Work intent ${receiptId} held; demo session created`);
+      state.mode = "command";
+      state.commandTab = "active";
       render();
-      openSessionDrawer(r.data.demo_session.session_uid, r.data);
+      if (r.data.demo_session?.session_uid) {
+        openSessionDrawer(r.data.demo_session.session_uid, {
+          receipt_uid: receiptId,
+          reason: r.data.reason,
+        });
+      }
     });
   }
 
   // --- Session Detail Drawer ---
   function openSessionDrawer(sessionUid, receiptContext = null) {
-    const s = state.sessionsData?.sessions.find((x) => x.session_uid === sessionUid);
+    const s = getSimulatedSessions().find((x) => x.session_uid === sessionUid);
     if (!s) return;
     const coderMeta = state.sessionsData.coders[s.coder];
     const argvPreview = s.native_session_ref ? coderMeta.resume_argv_template : coderMeta.start_argv_template;
@@ -1697,7 +1619,7 @@
 
   // --- Discovery Drawer (missing/unknown real identity) ---
   function openDiscoveryDrawer(discoveryUid) {
-    const d = state.sessionsData?.discovered_unknown_work.find((x) => x.discovery_uid === discoveryUid);
+    const d = getObservedUnknownSessions().find((x) => (x.discovery_uid || x.session_uid) === discoveryUid);
     if (!d) return;
     openDrawer(`
       <div class="drawer-top">
@@ -1853,6 +1775,7 @@
         account_ref: $("#auth-account-ref").value.trim() || undefined,
         action,
       });
+      delete state.systemData.machines;
       await refreshAndRender();
       if (action === "simulate_verify" && returnSessionUid) {
         announce(`Demo auth verified for ${meta.label} on ${w.name}`);
@@ -1934,8 +1857,9 @@
       <h3>Real production controls (visibly held)</h3>
       <div class="kv-list">
         <div class="kv-item"><span class="status-pill tone-held">◆ HELD</span> <strong>Real owner approval &amp; policy grant</strong> — Requires independent RIALU-000-R5 / RIALU-008 authority.</div>
-        <div class="kv-item"><span class="status-pill tone-held">◆ HELD</span> <strong>Live worker claim &amp; coder dispatch</strong> — Fake/demo adapter seam only in Wave 11.</div>
-        <div class="kv-item"><span class="status-pill tone-held">◆ HELD</span> <strong>Live process/container cleanup (P04a)</strong> — Observation-only; no termination controls exposed.</div>
+        <div class="kv-item"><span class="status-pill tone-held">◆ HELD</span> <strong>Live worker claim, coder dispatch &amp; remote shells</strong> — Fake/demo adapter seam only; PTY shells &amp; send-keys held per REM-03 / RIALU-008.</div>
+        <div class="kv-item"><span class="status-pill tone-held">◆ HELD</span> <strong>Live process/container cleanup (P04a) &amp; blind MCP probes</strong> — Observation-only; no termination or live external probes.</div>
+        <div class="kv-item"><span class="status-pill tone-held">◆ HELD</span> <strong>Customer &amp; production release operations</strong> — Exclusively owned by Fónamh (separate repo &amp; authority; zero coupling).</div>
         <div class="kv-item"><span class="status-pill tone-held">◆ HELD</span> <strong>Production DB migration &amp; release</strong> — Existing v1 service untouched; parent RIALU-006 remains gated.</div>
       </div>
 
@@ -1950,56 +1874,69 @@
     $("#set-scope").addEventListener("change", async (e) => {
       await apiPost("/preview/scope", { scope: e.target.value });
       state.projectFilter = "all";
+      state.systemData = {};
+      window.RialuSystemViews.resetLocalState();
       await refreshAndRender();
       announce(`Preview scope switched to ${e.target.value}`);
       closeDrawer();
     });
     $("#set-reset-btn").addEventListener("click", async () => {
       await apiPost("/preview/reset", {});
+      state.systemData = {};
+      window.RialuSystemViews.resetLocalState();
       await refreshAndRender();
       announce("Disposable demo state reset");
       closeDrawer();
     });
   }
 
-  // --- Hash routing (deep links) ---
+  // --- Hash routing (deep links — two primary modes + legacy deep-link compatibility) ---
   async function handleHashRoute() {
-    const raw = window.location.hash || "#/projects";
+    const raw = window.location.hash || "#/command";
     const parts = raw.replace(/^#\/?/, "").split("/").filter(Boolean);
-    const head = parts[0] || "projects";
+    const head = parts[0] || "command";
     const arg = parts[1] ? decodeURIComponent(parts[1]) : null;
+    const validSysCats = new Set(["worklog", "projects", "machines", "deployments", "sentinel", "budget", "mnemos", "mcp"]);
 
-    if (head === "sessions") {
-      state.mode = "sessions";
-      state.sessionsTab = arg === "p04a" ? "p04a" : "sessions";
+    if (head === "system") {
+      state.mode = "system";
+      if (arg && validSysCats.has(arg)) state.systemCategory = arg;
       render();
-      if (arg && arg !== "p04a") openSessionDrawer(arg);
     } else if (head === "machines") {
-      state.mode = "machines";
+      state.mode = "system";
+      state.systemCategory = "machines";
       render();
       if (arg) openMachineAuthDrawer(arg);
+    } else if (head === "sessions") {
+      state.mode = "command";
+      state.commandTab = "active";
+      render();
+      if (arg && arg !== "p04a") openSessionDrawer(arg);
     } else if (head === "decisions") {
-      state.mode = "projects";
-      state.projectsTab = "decisions";
+      state.mode = "command";
+      state.commandTab = "decisions";
       render();
     } else if (head === "research" || head === "ideas") {
-      state.mode = "projects";
-      state.projectsTab = "research";
+      state.mode = "command";
+      state.commandTab = "research";
       render();
     } else if (head === "brief" && arg) {
-      state.mode = "projects";
+      state.mode = "command";
       render();
       await openBriefDrawer(arg);
     } else if (head === "decision" && arg) {
-      state.mode = "projects";
+      state.mode = "command";
       render();
       await openDecisionDrawer(arg);
     } else if (head === "project" && arg) {
-      state.mode = "projects";
+      state.mode = "command";
       render();
       await openProjectDrawer(arg);
     } else {
-      state.mode = "projects";
+      state.mode = "command";
+      if (head === "command" && arg && ["attention", "active", "all", "decisions", "research"].includes(arg)) {
+        state.commandTab = arg;
+      }
       render();
     }
   }
@@ -2011,20 +1948,20 @@
     $$(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.mode = btn.dataset.nav;
-        window.location.hash = `#/${state.mode}`;
+        window.location.hash = state.mode === "system" ? `#/system/${state.systemCategory}` : "#/command";
         render();
       });
     });
 
     $("#brand-link").addEventListener("click", (e) => {
       e.preventDefault();
-      state.mode = "projects";
-      state.projectsTab = "attention";
+      state.mode = "command";
+      state.commandTab = "attention";
       state.programme = "all";
       state.projectFilter = "all";
       state.search = "";
       $("#global-search").value = "";
-      window.location.hash = "#/projects";
+      window.location.hash = "#/command";
       refreshAndRender();
     });
 
@@ -2033,9 +1970,12 @@
       state.search = e.target.value;
       window.clearTimeout(searchTimer);
       searchTimer = window.setTimeout(async () => {
-        state.mode = "projects";
-        if (state.search.trim()) state.projectsTab = "all";
-        await refreshAndRender();
+        if (state.mode === "command") {
+          if (state.search.trim()) state.commandTab = "all";
+          await refreshAndRender();
+        } else {
+          render();
+        }
       }, 120);
     });
 
@@ -2047,7 +1987,21 @@
       if (e.target.id === "drawer-overlay") closeDrawer();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && state.drawerOpen) closeDrawer();
+      if (e.key === "Escape" && state.drawerOpen) {
+        closeDrawer();
+        return;
+      }
+      // Fixed DEF-UI-02: global '/' and Ctrl/Cmd+K shortcut works from ANY mode/tab
+      const tag = (document.activeElement?.tagName || "").toLowerCase();
+      const inField = ["input", "textarea", "select"].includes(tag);
+      if ((e.key === "/" && !inField && !e.metaKey && !e.ctrlKey) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) {
+        e.preventDefault();
+        const searchEl = $("#global-search");
+        if (searchEl) {
+          searchEl.focus();
+          searchEl.select();
+        }
+      }
     });
     window.addEventListener("hashchange", handleHashRoute);
 
