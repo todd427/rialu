@@ -1,5 +1,5 @@
 # RIALU-CODER-001 — Headless coder adapters, session lifecycle and authentication qualification (offline)
-**Status:** ready
+**Status:** done
 **Authored:** 2027-01-01
 **Host:** Iris (CPU-only)
 **Execution branch:** research/rialu-coder-001
