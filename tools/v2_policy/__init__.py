@@ -1,4 +1,4 @@
-"""Offline executable security policy model for Rialú v2.0 (RIALU-000-R1).
+"""Offline executable security policy model for Rialú v2.0 (RIALU-000-R2).
 
 This package is a dependency-light reference specification (Python standard
 library only). It uses synthetic identities, fake time, and thread-safe
@@ -17,6 +17,7 @@ from .models import (
     FakeClock,
     Grant,
     OutstandingOrder,
+    OwnerConfirmation,
     PersistenceWriteError,
     PolicyCompatibilityError,
     Principal,
@@ -46,6 +47,7 @@ __all__ = [
     "FakeClock",
     "Grant",
     "OutstandingOrder",
+    "OwnerConfirmation",
     "PersistenceWriteError",
     "PolicyCompatibilityError",
     "PolicyEvaluator",

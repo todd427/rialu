@@ -1,5 +1,5 @@
 # RIALU-COST-001-PREP — Billing baseline and frozen synthetic regression fixtures
-**Status:** ready
+**Status:** done
 **Priority:** P1 parallel preparation
 **Authored:** 2026-12-30
 **Scope:** G0/G0a only of RIALU-COST-001; all G1–G6 implementation held.

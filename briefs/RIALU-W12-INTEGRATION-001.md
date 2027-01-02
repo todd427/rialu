@@ -1,6 +1,6 @@
 # RIALU-W12-INTEGRATION-001 — Canonical operations composition
 
-**Status:** ready  
+**Status:** done  
 **Date:** 2027-01-02  
 **Host:** Poppy  
 **Branch:** integration/rialu-w12-integration-001  

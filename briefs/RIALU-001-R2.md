@@ -1,5 +1,5 @@
 # RIALU-001-R2 — Temporal alias integrity and unambiguous resolution
-**Status:** ready
+**Status:** done
 **Priority:** P0
 **Authored:** 2026-12-30
 **Execution:** Iris CPU-only, isolated dev/v2.0-rialu-001-r2; follow docs/v2/wave5-execution.md and pin accepted 001-R1 tip ee6bb4517a64d441fdbfd00ccb4bc54e22395267, tested a87461615a9ce4d078f7f162d197737b4aecc02d. Scope only alias/history integrity. No external rename or live migrations.

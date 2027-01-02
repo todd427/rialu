@@ -1,7 +1,7 @@
 # Rialú v2.0 — Authority Matrix and Permission Policy
 
-**Brief:** RIALU-000 (Gate G2) · Revised by RIALU-000-R1 (G1–G5)
-**Status:** Proposed — Pending Owner Review (`schema_version: 2.1.0`, `policy_revision: RIALU-000-R1`)
+**Brief:** RIALU-000 (Gate G2) · Revised by RIALU-000-R1 & RIALU-000-R2
+**Status:** Proposed — Pending Independent Review & Owner Acceptance (`schema_version: 2.2.0`, `policy_revision: RIALU-000-R2`)
 **Machine-Readable Policy:** [docs/v2/contracts/policy-v2.json](contracts/policy-v2.json)
 **JSON Schema:** [docs/v2/contracts/policy-schema-v2.json](contracts/policy-schema-v2.json)
 **Offline Reference Evaluator:** [tools/v2_policy/evaluator.py](../../tools/v2_policy/evaluator.py)
@@ -21,8 +21,9 @@
    - `machine_heartbeat` (worker HMAC heartbeat / telemetry stream)
 3. **Independent confirmation on a trusted surface:** Owner approvals (`authorise`) MUST be displayed and confirmed on an independently trusted private surface (`private_control`) with separate user + enrolled non-revoked device authentication. Untrusted proposal metadata from `hosted_public` is stripped and ignored.
 4. **No hosted terminal:** `interact` is prohibited on `hosted_public`. It is allowed only on `private_control` with separate user+device auth, a dedicated time-bounded `interact` grant (`max_interact_ttl_seconds = 900`), and full audit attribution.
-5. **Exact field binding & mandatory Timire claim (R1):** Every bound grant pins all 13 required fields (`approval_epoch` added in R1, plus `recovery_scope` / `budget_approval_id` where applicable); **any material edit** (including proposal `action` or `target`) invalidates approval immediately. Worker execution (`execute` for both `worker` and `coding_agent`) strictly requires an authoritative persisted Timire `ClaimRecord`, explicit unambiguous worker identity mapping, and a fresh trusted per-machine capacity profile — no direct execution shortcut or caller-supplied claim flag is accepted.
-6. **Policy version compatibility (R1):** The evaluator enforces `schema_version: 2.1.x` (`policy_revision: RIALU-000-R1`) and explicitly rejects incompatible `2.0.0` or malformed policy files with `PolicyCompatibilityError`.
+5. **Exact field binding, executor role, & mandatory Timire claim (R2):** Every bound grant pins all 15 required fields (`approval_epoch`, `executor_role`, and `publication_epoch` enforced in R2, plus `recovery_scope`, `budget_approval_id`, `immutable_extract_digest`, and optional `bound_run_id`); **any material edit** (including proposal `action`, `target`, or `executor_role`) invalidates approval immediately. Empty-string request fields never skip binding checks. Worker execution (`execute` for both `worker` and `coding_agent`) strictly requires an authoritative persisted Timire `ClaimRecord`, explicit unambiguous worker identity mapping, matching `executor_role`, unique collision-free `run_id`, fresh worker sync (`last_auth_sync_ts > 0.0` and `<= 60s`), matching `last_revocation_epoch`, and a fresh trusted per-machine capacity profile — no direct execution shortcut or caller-supplied claim flag is accepted.
+6. **Non-authority signals & trust-surface flags (R2):** `non_authority_signals` are denied for `owner` anywhere, for all privileged/export actions (including `export`), and on all non-`hosted_public` surfaces (`private_control`, `worker_direct_emergency`, `publisher_isolated`). All four surface trust flags (`trusted_for_owner_approval`, `trusted_for_execution_authority`, `trusted_for_terminal`, `trusted_for_admin`) are enforced at runtime.
+7. **Policy version compatibility (R2):** The evaluator enforces `schema_version: 2.2.x` (`policy_revision: RIALU-000-R2`), validates every normative policy section without raw `KeyError`, and explicitly rejects incompatible `2.0.0`, `2.1.0`, or malformed policy files with `PolicyCompatibilityError`.
 
 ---
 
@@ -50,9 +51,9 @@ Legend:
 | **`worker`** | ALLOW (P) | DENY | DENY | DENY | **ALLOW (P+G+C)** | ALLOW (P/E) | DENY | ALLOW (P/E)*** | ALLOW (P/E)*** | DENY | DENY | DENY | DENY |
 | **`publication_reviewer`** | ALLOW (Pub/P) | DENY | DENY | DENY | DENY | ALLOW (Pub) | DENY | DENY | DENY | DENY | DENY | **ALLOW (Pub+G)** | **ALLOW (Pub+G)** |
 
-\* `private_verifier.authorise` mints grants strictly in response to verified `owner` + enrolled `device` confirmation on `private_control`; it never self-approves untrusted proposals.
-\*\* `private_verifier.quarantine` / `revoke` records and enforces policy-mandated fail-closed containment (e.g., auto-quarantine on reconnect under lockdown) and owner-initiated revocations.
-\*\*\* `worker.stop` / `quarantine` applies local enforcement on owned processes in response to verified owner emergency commands, local safety interlocks, or reconnect-under-lockdown policy.
+\* `private_verifier.authorise` (`requires_owner_confirmation: true`) mints grants/budgets/interlocks strictly with an independently verified `OwnerConfirmation` (owner + enrolled non-revoked device bound to exact operation identity and freshness); without it, every call is denied (`OWNER_CONFIRMATION_REQUIRED`).
+\*\* `private_verifier.quarantine` / `revoke` (`requires_owner_confirmation: true`) requires verified `OwnerConfirmation` on all public paths; internal policy-mandated fail-closed quarantine is strictly scoped to `worker_reconnect`.
+\*\*\* `worker.stop` / `quarantine` (`self_only_local_containment: true`) is strictly limited to local self-containment on the worker's own bound `worker_alias` (pre-approved local safety interlock or reconnect self-quarantine). A `worker` can NEVER clear `reconciliation_required`, freeze publication, lock down the fleet, or stop/quarantine peer workers.
 
 ### Why `owner.publish` and `owner.execute` Are `DENY` (Separation of Duties)
 
@@ -64,7 +65,7 @@ Legend:
 
 ## 3. Required Grant Bindings and Material-Edit Invalidation
 
-Every grant minted for `execute`, `interact`, `resume`, `export` (publisher), `stop` (scheduler), or `publish` MUST bind all 13 core fields specified in `policy-v2.json` (plus `recovery_scope` for `resume`, `budget_approval_id` for positive spend, and `immutable_extract_digest` for `publish`):
+Every grant minted for `execute`, `interact`, `resume`, `export` (publisher), `stop` (scheduler), or `publish` MUST bind all 15 core fields specified in `policy-v2.json` (`required_grant_bindings`, enforced at runtime by `_verify_grant`) plus `recovery_scope` for `resume`, `budget_approval_id` for positive spend across any action, `immutable_extract_digest` for `publish` and publisher `export`, and optional `bound_run_id`:
 
 | Field | Purpose | Invalidation Trigger |
 | --- | --- | --- |
@@ -80,9 +81,11 @@ Every grant minted for `execute`, `interact`, `resume`, `export` (publisher), `s
 | `limits` | `runtime_seconds`, `cost_eur`, `gpus`, `cpu_cores`, `memory_gb`, `arbitrary_shell=false` | Exceeding policy ceilings or editing any limit after approval (`RESOURCE_*_EXCEEDED`, `ARBITRARY_SHELL_DENIED`, `GRANT_BINDING_MISMATCH`). |
 | `allowed_resources` | Explicit allowlisted worktrees, datasets, or paths | Adding/changing resource paths after approval (`GRANT_BINDING_MISMATCH`). |
 | `expires_at` | Bounded UTC expiration timestamp (`<= 900s` for grants and interactive sessions; half-open `[issued_at, expires_at)`) | Clock at or past expiry (`now >= expires_at` -> `GRANT_EXPIRED`), rollback (`CLOCK_ROLLBACK_DETECTED`), or TTL above ceiling (`GRANT_TTL_EXCEEDS_POLICY`). |
-| `approval_epoch` | Authoritative monotonic epoch incremented on fleet emergency lockdown | Pre-emergency grant or claim invalidated by emergency (`GRANT_INVALIDATED` / `APPROVAL_EPOCH_MISMATCH` / `CLAIM_EPOCH_MISMATCH`). |
-| `recovery_scope` *(resume only)* | Distinct recovery scope: `worker_resume`, `fleet_lockdown_release`, or `publication_unfreeze` | Missing/invalid scope (`INVALID_RECOVERY_SCOPE`), cross-scope misuse (`RECOVERY_SCOPE_MISMATCH`), or caller-flag widening (`SCOPE_WIDENING_DENIED`). |
-| `budget_approval_id` *(positive spend only)* | Authoritative independently approved `BudgetApproval` bound to project, subject, and EUR cap | Missing (`BUDGET_APPROVAL_REQUIRED`), wrong scope (`BUDGET_SCOPE_MISMATCH`), exceeded (`RESOURCE_COST_EXCEEDED`), expired, or revoked. |
+| `approval_epoch` | Authoritative monotonic epoch incremented on fleet emergency lockdown | Pre-emergency grant or claim (including `resume`, `export`, `stop`) invalidated by emergency (`GRANT_INVALIDATED` / `APPROVAL_EPOCH_MISMATCH` / `CLAIM_EPOCH_MISMATCH`). |
+| `executor_role` | Exact role permitted to consume/execute the grant (`worker` vs `coding_agent` for `execute`; `owner` for `interact`/`resume`; `publication_reviewer` for `publish`/publisher `export`; `scheduler` for `stop`) | Cross-role execution misuse (`GRANT_EXECUTOR_ROLE_MISMATCH`). |
+| `publication_epoch` | Authoritative monotonic epoch incremented on publication freeze | Pre-freeze `publish`, publisher `export`, or `publication_unfreeze` grant invalidated by freeze (`GRANT_INVALIDATED` / `PUBLICATION_EPOCH_MISMATCH`). |
+| `recovery_scope` *(resume only)* | Distinct recovery scope: `worker_resume`, `fleet_lockdown_release`, or `publication_unfreeze` | Missing/invalid scope (`INVALID_RECOVERY_SCOPE`), cross-scope misuse (`RECOVERY_SCOPE_MISMATCH`), or caller-flag widening (`SCOPE_WIDENING_DENIED`). Enforced on direct `evaluate()` as well as helper methods. |
+| `budget_approval_id` *(positive spend on any action)* | Authoritative immutable independently approved `BudgetApproval` with cumulative spend accounting | Missing (`BUDGET_APPROVAL_REQUIRED`), duplicate overwrite (`DUPLICATE_BUDGET_APPROVAL_ID`), wrong scope (`BUDGET_SCOPE_MISMATCH`), cumulative cap exceeded (`RESOURCE_COST_EXCEEDED`), expired, or revoked. |
 
 In the offline reference model, all bound fields are canonicalised into a SHA-256 `binding_digest`, persisted in authoritative `store.issued_grants`, and re-checked field-by-field (including proposal `action` and `target`) against the immutable dispatch at both scheduler claim (`consume`) and worker pre-launch (`execute`).
 
@@ -121,19 +124,20 @@ These revised R1 defaults remain proposed offline contract settings pending owne
    - `fleet_lockdown_release`: clears `global_lockdown` only (`target = "fleet"`); cannot clear worker quarantine or unfreeze publication.
    - `publication_unfreeze`: clears `publication_frozen` only (`target = "publisher-isolated"`); cannot authorise publication.
    - Each recovery requires its own fresh, single-use, independently approved grant. Both orders of worker and fleet recovery are supported; pre-emergency approvals and claims remain permanently invalidated, ordinary approvals during lockdown are blocked (`LOCKDOWN_ACTIVE`), proposals remain `held`, and post-recovery execution requires a fresh approval, fresh Timire claim, and worker recheck.
-4. **Independent publication freeze check:**
-   - `publication_reviewer` checks `store.publication_frozen` and single-use extract grant validity immediately before `publish`. Unfreeze alone never authorises publication.
+4. **Independent publication freeze & extract check (R2):**
+   - Both `publication_reviewer.publish` AND `publication_reviewer.export` independently verify `store.publication_frozen == false` and a matching single-use owner-approved `immutable_extract_digest` grant.
+   - Activating publication freeze (`set_publication_freeze(frozen=True)`) increments `publication_epoch` and invalidates all pre-freeze `publish`, publisher `export`, and `publication_unfreeze` grants. Unfreeze alone never authorises publication; post-unfreeze release requires a fresh extract approval.
 
 ---
 
-## 6. Audit Receipt Specification and Offline Persistence Limits (R1)
+## 6. Audit Receipt Specification and Offline Persistence Limits (R2)
 
 Every allow and deny decision emits a structured receipt persisted independently of hosted Rialú:
 
 - **Required PRD fields:** `receipt_id`, `actor_id`, `actor_role`, `target_alias`, `request_id`, `action`, `decision`, `reason_code`, `utc_timestamp`, `disposition`.
-- **R1 continuity & linkage fields:** `attempt_id`, `receipt_seq` (persisted monotonic store counter surviving evaluator recreation & restarts), `grant_id`, `claim_id`, `run_id`, `approval_epoch`, `public_evidence` (strictly filtered through `public_evidence_allowlist`).
+- **R2 continuity & linkage fields:** `attempt_id`, `receipt_seq` (persisted monotonic store counter surviving evaluator recreation & file-backed restarts), `_unpersisted_receipt_seq` (monotonic in-process counter preventing same-second collisions on rolled-back persistence failures), `grant_id`, `claim_id`, `run_id`, `approval_epoch`, `public_evidence` (strictly filtered through `public_evidence_allowlist`, including `confirmed_by_owner_id`/`confirmed_by_device_id` when `private_verifier` acts under `OwnerConfirmation`).
 - **Secret hygiene & redaction:** Forbidden keys (`secret`, `token`, `password`, `api_key`, `private_key`, `raw_prompt`, `raw_transcript`, `raw_proposal`, `env_dump`, `cookie`) are excluded from receipts and store state; diagnostic redaction views replace them with synthetic sentinel `"[REDACTED]"`.
-- **No provisional success receipts:** All approval invariants (TTL, limits, budget, capacity, lockdown, recovery scope) are validated before emitting a single authoritative receipt matching the final decision.
-- **Deduplication, conflict rejection & equal-timestamp ordering:** Identical redelivery deduplicates cleanly; conflicting content under an existing `receipt_id` raises `ReceiptConflictError` without overwriting history; `chronological_receipts()` orders deterministically by `(occurrence_ts, receipt_seq, receipt_id)`.
-- **Degraded persistence semantics:** A failed durable write rolls back and blocks authority-increasing actions (preventing simulated starts). Emergency restrictions still take local effect, buffer unsaved audit events, withhold durable acknowledgement (`durable_ack = false`, `confirmed = false`), and require explicit owner reconciliation (`reconcile_persistence`) before reopening dispatch.
-- **Offline persistence limits:** The reference store uses in-process `threading.RLock` transactions with JSON snapshot/restore (and optional disposable temp-file + `os.replace` writes). It proves in-process multi-threaded atomicity and snapshot restart continuity only — NOT distributed consensus, cross-process locking, or OS/power-loss filesystem crash durability.
+- **No provisional success receipts:** All approval invariants (TTL, limits, cumulative budget, capacity, lockdown, recovery scope, extract digest, executor role) are validated before emitting a single authoritative receipt matching the final decision.
+- **Deduplication, conflict rejection, equal-timestamp & terminal run ordering:** Identical redelivery deduplicates cleanly; conflicting content under an existing `receipt_id` raises `ReceiptConflictError` without overwriting history; `chronological_receipts()` orders deterministically by `(occurrence_ts, receipt_seq, receipt_id)`; older terminal run events never overwrite newer terminal states.
+- **Degraded persistence semantics & atomic buffering:** A failed durable write rolls back and blocks authority-increasing actions (including grant-gated `scheduler.stop`). Direct emergency restrictions (`stop`, `quarantine`, `revoke`, safety interlock, `worker_reconnect`) still take local effect, buffer pending audit receipts **atomically inside `store.transaction()` while `_lock` is held** (eliminating races with `reconcile_persistence()`), withhold durable acknowledgement (`durable_ack = false`, `confirmed = false` for both allow and deny outcomes), and require explicit owner+device reconciliation (`reconcile_persistence`) before reopening dispatch.
+- **Offline persistence limits (simulated vs production):** The reference store uses in-process `threading.RLock` transactions with JSON snapshot/restore (and optional disposable temp-file + `os.replace` writes) plus monotonic in-process unpersisted receipt counters. It proves in-process multi-threaded atomicity and snapshot restart continuity only — NOT asymmetric wire cryptography, distributed consensus, cross-process SQLite WAL locking, distributed UUIDv7 receipt IDs, or OS/power-loss filesystem crash durability (all explicitly deferred to `RIALU-008`, `RIALU-SEC-001`, and `TIMIRE-SEC-001`).

@@ -1,5 +1,5 @@
 # RIALU-006-UX-002 — Action-first operational workspace implementation candidate
-**Status:** ready
+**Status:** done
 **Authored:** 2027-01-01
 **Host:** Tulip (CPU-only)
 **Execution branch:** research/rialu-006-ux-002

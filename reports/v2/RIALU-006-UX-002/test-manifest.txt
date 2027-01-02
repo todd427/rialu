@@ -1,0 +1,334 @@
+# RIALU-006-UX-002 Test Manifest
+Tested Commit SHA: b90ff6d16d812d82ad491844fa39da4ef02d7ee0
+Tested Tree SHA:   13252e64e61b282aa1b531e27424fbfd187f8492
+Date UTC: 2027-01-01T13:45:51Z
+Host: tulip
+Kernel: Linux 7.0.0-43-generic x86_64 GNU/Linux
+Python: Python 3.12.3
+Chrome: Google Chrome 156.0.8078.47 
+Env: CUDA_VISIBLE_DEVICES='' TZ=UTC RIALU_TEST=1 (RIALU_DB/RIALU_DEMO_DB/RIALU_WORKSPACE_DB unset)
+
+=== Suite 1: tests/ux_006_ops (new candidate) ===
+Command: python3 -m unittest discover -s tests/ux_006_ops -v
+[rialu-ux-006-ops] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+test_01_default_projects_action_buttons_and_no_horizontal_scroll (test_ops_e2e.TestOpsWorkspaceE2E.test_01_default_projects_action_buttons_and_no_horizontal_scroll) ... [rialu-ux-006-ops] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=aire&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+ok
+test_02_decision_drawer_accept_blocked_refusal_defer_reopen_and_follow_on_cancel (test_ops_e2e.TestOpsWorkspaceE2E.test_02_decision_drawer_accept_blocked_refusal_defer_reopen_and_follow_on_cancel) ... [rialu-ux-006-ops] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /briefs/brf-demo-authority HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /briefs/brf-demo-authority HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /briefs/brf-demo-authority HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /briefs/brf-demo-scale HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding&worker=auto HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /briefs/brf-demo-scale HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding&worker=auto HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /work-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+ok
+test_03_start_work_handoff_sessions_mcode_handoff_and_auth (test_ops_e2e.TestOpsWorkspaceE2E.test_03_start_work_handoff_sessions_mcode_handoff_and_auth) ... [rialu-ux-006-ops] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=read_only_review&worker=wrk-tulip HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /work-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /session-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /operations/alerts/alt-p04a-01/review HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /auth-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+ok
+test_04_ideas_research_and_server_scope_switching (test_ops_e2e.TestOpsWorkspaceE2E.test_04_ideas_research_and_server_scope_switching) ... [rialu-ux-006-ops] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /preview/scope HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /briefs/brf-restricted-canary HTTP/1.1" 403 -
+ok
+test_05_five_palettes_aaa_contrast_persistence_200_zoom_and_320_reflow (test_ops_e2e.TestOpsWorkspaceE2E.test_05_five_palettes_aaa_contrast_persistence_200_zoom_and_320_reflow) ... [rialu-ux-006-ops] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /operations/alerts HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+ok
+test_launcher_port_fallback_avoids_collision (test_preview_api.TestIsolationAndLauncher.test_launcher_port_fallback_avoids_collision) ... ok
+test_launcher_rejects_non_loopback (test_preview_api.TestIsolationAndLauncher.test_launcher_rejects_non_loopback) ... ok
+test_no_production_imports_or_secret_fields (test_preview_api.TestIsolationAndLauncher.test_no_production_imports_or_secret_fields) ... ok
+test_portfolio_scale_counts_and_aire_family (test_preview_api.TestOpsPreviewContract.test_portfolio_scale_counts_and_aire_family) ... [rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=aire HTTP/1.1" 200 -
+ok
+test_review_intents_accept_offline_refusal_defer_reopen_idempotency_conflict (test_preview_api.TestOpsPreviewContract.test_review_intents_accept_offline_refusal_defer_reopen_idempotency_conflict) ... [rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 409 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 409 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 422 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 422 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 422 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 400 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 200 -
+ok
+test_server_enforced_scope_restriction_zero_canary_leak (test_preview_api.TestOpsPreviewContract.test_server_enforced_scope_restriction_zero_canary_leak) ... [rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /preview/scope HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /export?format=json HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /export?format=md HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /briefs/brf-restricted-canary HTTP/1.1" 403 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /projects/prj-vespera-restricted HTTP/1.1" 403 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 403 -
+ok
+test_session_intents_exact_missing_mcode_handoff_and_auth_expiry (test_preview_api.TestOpsPreviewContract.test_session_intents_exact_missing_mcode_handoff_and_auth_expiry) ... [rialu-ux-006-ops] 127.0.0.1 - "POST /session-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /session-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /session-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /session-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /session-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /session-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /auth-intents HTTP/1.1" 400 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /auth-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /auth-intents HTTP/1.1" 200 -
+ok
+test_work_intents_policy_rose_follow_on_and_restart_persistence (test_preview_api.TestOpsPreviewContract.test_work_intents_policy_rose_follow_on_and_restart_persistence) ... [rialu-ux-006-ops] 127.0.0.1 - "POST /work-intents HTTP/1.1" 422 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /work-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 11.657s
+
+OK
+
+=== Suite 2: tests/ux_006 (preserved UX-001 run separately) ===
+Command: python3 -m unittest discover -s tests/ux_006 -v
+[rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+test_01_all_routes_and_clean_copy (test_ux_prototype.TestPrototypeEndToEnd.test_01_all_routes_and_clean_copy) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_02_five_palettes_system_outcomes_contrast_and_persistence (test_ux_prototype.TestPrototypeEndToEnd.test_02_five_palettes_system_outcomes_contrast_and_persistence) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_03_ideas_capture_draft_retention_and_reopen (test_ux_prototype.TestPrototypeEndToEnd.test_03_ideas_capture_draft_retention_and_reopen) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_04_projects_filters_deep_link_and_back_navigation (test_ux_prototype.TestPrototypeEndToEnd.test_04_projects_filters_deep_link_and_back_navigation) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_05_research_notebook_contradictions_proposal_and_scoped_exports (test_ux_prototype.TestPrototypeEndToEnd.test_05_research_notebook_contradictions_proposal_and_scoped_exports) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+ok
+test_06_operations_alerts_ack_and_viewer_readonly_enforcement (test_ux_prototype.TestPrototypeEndToEnd.test_06_operations_alerts_ack_and_viewer_readonly_enforcement) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+ok
+test_07_machines_unknown_vs_zero_and_placement_recommendation (test_ux_prototype.TestPrototypeEndToEnd.test_07_machines_unknown_vs_zero_and_placement_recommendation) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_08_scope_isolation_search_canary_and_direct_deep_link (test_ux_prototype.TestPrototypeEndToEnd.test_08_scope_isolation_search_canary_and_direct_deep_link) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_09_edge_states_and_reset_demo_data (test_ux_prototype.TestPrototypeEndToEnd.test_09_edge_states_and_reset_demo_data) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_10_accessibility_landmarks_labels_focus_touch_targets_and_reflow (test_ux_prototype.TestPrototypeEndToEnd.test_10_accessibility_landmarks_labels_focus_touch_targets_and_reflow) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+ok
+test_11_scripted_task_interaction_counts (test_ux_prototype.TestPrototypeEndToEnd.test_11_scripted_task_interaction_counts)
+Verify scripted interaction-count targets (NOT human timings). ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_launcher_rejects_non_loopback_bind (test_ux_prototype.TestStaticIsolationAndLauncher.test_launcher_rejects_non_loopback_bind) ... ok
+test_no_remote_dependencies_or_production_imports (test_ux_prototype.TestStaticIsolationAndLauncher.test_no_remote_dependencies_or_production_imports) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 30.264s
+
+OK
+
+=== UX-001 Byte-for-Byte Preservation Check ===
+PASS: 0 bytes diff in ux/rialu-006 and tests/ux_006
