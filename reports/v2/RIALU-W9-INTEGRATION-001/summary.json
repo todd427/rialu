@@ -1,0 +1,206 @@
+{
+  "brief": "briefs/RIALU-W9-INTEGRATION-001.md",
+  "brief_id": "RIALU-W9-INTEGRATION-001",
+  "date_utc": "2026-12-31",
+  "verdict": "PASS_ENGINEERING",
+  "verdict_note": "PASS_ENGINEERING certifies bounded synthetic offline integration across G0-G3 on Poppy for exact tested commit c39bd418765a274297e791a80ddbb9e7cb4a64e1. Does NOT constitute owner acceptance, UX redesign replacement, R5/authority acceptance, RIALU-003/004/006/009 completion, live migration, production/commercial release, or main merge.",
+  "host": {
+    "hostname": "poppy",
+    "kernel": "Linux-7.0.0-42-generic-x86_64-with-glibc2.39",
+    "cpu_cores": 24,
+    "ram_total_gib": 62,
+    "ram_available_gib": 59,
+    "disk_avail": "2.3T",
+    "python": "3.12.3",
+    "sqlite": "3.45.1",
+    "pytest": "9.2.0",
+    "venv": "/tmp/rialu-w5-integration-001-venv/bin/python",
+    "env": {
+      "CUDA_VISIBLE_DEVICES": "",
+      "TZ": "UTC",
+      "RIALU_TEST": "1",
+      "RIALU_DB": "unset",
+      "RIALU_DEMO_DB": "unset",
+      "RIALU_WORKSPACE_DB": "unset"
+    },
+    "cpu_only": true
+  },
+  "provenance": {
+    "authority_docs": [
+      "docs/v2/owner-disposition-wave9-2026-12-31.md",
+      "docs/v2/wave10-execution.md"
+    ],
+    "execution_branch": "integration/rialu-w9-integration-001",
+    "worktree": "/home/Projects/rialu-wt-w9-integration-001",
+    "registration_branch": "origin/dev/v2.0-wave10-spec",
+    "registration_commit": "6c25ffe8a7b2952a6db50dd522d47a268be8f05c",
+    "registration_tree": "e0b2d20c8c5a574bcf7d3f6111dac1daf9c71c99",
+    "registration_parent": "7cc4470c3a04ff2273d4ac0c87db21c946bdc024",
+    "pinned_w7_report_ref": "origin/integration/rialu-w7-integration-001",
+    "pinned_w7_report_commit": "3e8f5b72e6a70c9c137204ead5ff60abde19a671",
+    "pinned_w7_tested_commit": "7c604ea64c4861433bda0fc3cfec3d0439e17388",
+    "pinned_w7_tested_tree": "277ba5217562c3d3c93d0411402084b5ae3d14f4",
+    "w7_post_test_source_drift": false,
+    "pinned_r4_report_ref": "origin/dev/v2.0-rialu-001-r4",
+    "pinned_r4_report_commit": "11e83aeec9f6a1824ba338c6ec4b881a6ab1e915",
+    "pinned_r4_tested_commit": "b3122ec6f25f111fc41e184ea62f4732aa86ac30",
+    "pinned_r4_tested_tree": "81ce45912b123831f4af0e04deb7beece3024ae5",
+    "r4_post_test_source_drift": false,
+    "common_w5_report_ref": "origin/integration/rialu-w5-integration-001",
+    "common_w5_report_commit": "8a93f5e0dce6c6b426371d5b3f1e981f4ef6fb4b",
+    "common_w5_tested_commit": "8b9fc59c4e8dfecc254e9e7e46a498cf1187beff",
+    "common_w5_tested_tree": "206978abfeb9779adbfe43b459611369b1b4532a",
+    "merge_m1_w7_commit": "1e3e231e9a67c0de30d462a8c41aea3f6f5e78df",
+    "merge_m1_w7_tree": "979edb1644adc69490e7afe6e606069b418644f8",
+    "merge_m1_conflicts": 0,
+    "merge_m2_r4_commit": "016383318526c38f37d140f8a4c922e0d5ef3b58",
+    "merge_m2_r4_tree": "16e59f3f59773fe5d5c48bfe5f6d478d7f0a6b3a",
+    "merge_m2_conflicts": 0,
+    "source_file_intersection_w7_vs_r4": [],
+    "frozen_tested_commit": "c39bd418765a274297e791a80ddbb9e7cb4a64e1",
+    "frozen_tested_tree": "1832a4e6765308c3ea685d64dc868a56e70c6d68",
+    "sibling_worktrees_clean_and_preserved": true,
+    "r5_or_ux_merged": false
+  },
+  "g0_detached_reproductions": {
+    "w7_tested_7c604ea6": {
+      "passed": 654,
+      "failed": 0,
+      "warnings": 12,
+      "duration_s": 30.46,
+      "detached_worktree_cleaned": true
+    },
+    "r4_tested_b3122ec6": {
+      "passed": 663,
+      "failed": 0,
+      "warnings": 12,
+      "duration_s": 25.49,
+      "detached_worktree_cleaned": true
+    },
+    "m2_combined_pre_g1_01638331": {
+      "passed": 715,
+      "failed": 0,
+      "warnings": 12,
+      "duration_s": 29.61,
+      "hypothesis_formula": "602 (W5) + 52 (W7) + 61 (R4) = 715"
+    }
+  },
+  "source_diff": {
+    "authored_files_in_tested_commit": [
+      "v2_workspace/__init__.py",
+      "v2_workspace/app.py",
+      "tests/w9_integration/__init__.py",
+      "tests/w9_integration/test_g1_launch_and_port_reliability.py",
+      "tests/w9_integration/test_g1_g2_reconciled_composition_and_invariants.py"
+    ],
+    "report_only_files_in_final_commit": [
+      "briefs/RIALU-W9-INTEGRATION-001.md",
+      "reports/v2/RIALU-W9-INTEGRATION-001/launch-guide.md",
+      "reports/v2/RIALU-W9-INTEGRATION-001/report.md",
+      "reports/v2/RIALU-W9-INTEGRATION-001/summary.json",
+      "reports/v2/RIALU-W9-INTEGRATION-001/test-manifest.txt"
+    ],
+    "frozen_files_modified": [],
+    "ui_redesigned": false,
+    "new_dependencies_added": []
+  },
+  "file_hashes_sha256": {
+    "v2_workspace/__init__.py": "62d11e1ff60761e0de962987be49c76e8e90dd84d91fbf7a91a5c4193ae97bca",
+    "v2_workspace/app.py": "f6aa38cd48565ca1dcd825091682860982d690a25f4180a8d4a60351bd27d8b0",
+    "v2_workspace/fixtures.py": "75589668ffec0e9e56c166766417c986f0348fd403a0c0381ba27222a0328148",
+    "v2_workspace/workspace_ui.html": "8ef53124876618ea20ca79e0e6a991a132afc7274aaca4729181492229565788",
+    "v2_records/schema.py": "41374c2acb4ff5ae15e834dec1286818411a74ab2a21f5cec65e79db76979044",
+    "docs/v2/data-model.md": "239d7d0ff85a1ce10334f93fc3fe3e044e81088725369ef13af9f45d2589f299",
+    "tests/w9_integration/__init__.py": "e4e34e978117fd0e5514ac10657a38b554629b58deeb1b5a5f59d7a0ec7d6b44",
+    "tests/w9_integration/test_g1_launch_and_port_reliability.py": "417697dc8eb475c17ef1b91399ab8e201221fcd4691e9fd5f3c8710ff0d8a71c",
+    "tests/w9_integration/test_g1_g2_reconciled_composition_and_invariants.py": "040b01e1ef301e4b61088806c9c2ff7dee84702172c07d85ffb07c30b9f698c9",
+    "tests/r3_compare/r3_common_invariants_suite.py": "ac5a95b268a85d9735b48dd7cca008d6aef2673566ac7c577a6b3e02baa7068c",
+    "tests/r4_backfill/iris_frozen_r3_backfill_idempotency.py": "b186ba5678eff9ac56006c6cc6e2e0d00d4ee59d48fcbaae1f01cb883b57a144",
+    "tests/w5_integration/known_defect_probes_red.py": "e3975d6ad6261e1414aa486378e4cc9f29f5aa35de1fad269df2364a7facc71d"
+  },
+  "g2_qualification_on_tested_commit": {
+    "unfiltered_full_suite": {
+      "passed": 730,
+      "failed": 0,
+      "skipped": 0,
+      "xfailed": 0,
+      "unique_nodeids": 730,
+      "warnings": 12,
+      "duration_s": 30.60
+    },
+    "explicit_applicable_suites": {
+      "r4_neutral_33": {"passed": 33, "failed": 0, "duration_s": 1.69},
+      "w5_probe_1": {"passed": 1, "failed": 0, "duration_s": 0.07}
+    },
+    "applicable_unique_union": {
+      "total": 764,
+      "passed": 764,
+      "failed": 0
+    },
+    "named_component_suites_included_in_unfiltered": {
+      "r4_new_12": {"passed": 12, "failed": 0, "duration_s": 0.46},
+      "tulip_27": {"passed": 27, "failed": 0, "duration_s": 1.07},
+      "iris_applicable_22": {"passed": 22, "failed": 0, "duration_s": 1.04},
+      "w7_safeguards_16": {"passed": 16, "failed": 0, "duration_s": 1.66},
+      "rialu_002_20": {"passed": 20, "failed": 0, "duration_s": 1.44},
+      "rialu_005_16": {"passed": 16, "failed": 0, "duration_s": 0.59},
+      "w9_new_15": {"passed": 15, "failed": 0, "duration_s": 2.54}
+    },
+    "historical_frozen_iris_cross_test": {
+      "passed": 21,
+      "failed": 1,
+      "duration_s": 1.07,
+      "classification": "documented_count_only_incompatibility",
+      "failed_nodeid": "tests/r4_backfill/iris_frozen_r3_backfill_idempotency.py::test_r3_repeat_backfill_after_single_and_multiple_renames_with_exact_half_open_boundaries"
+    },
+    "intentionally_unresolved_red_probes_not_green": {
+      "w3_probes": {"passed": 1, "failed": 2, "status": "INTENTIONALLY_UNRESOLVED"},
+      "r2_authority_findings": {"passed": 0, "failed": 20, "status": "INTENTIONALLY_UNRESOLVED"},
+      "cost_desired_invariants": {"passed": 0, "failed": 11, "status": "INTENTIONALLY_UNRESOLVED"}
+    },
+    "total_unique_nodeids_executed": 820,
+    "concurrency_schedules_verified": 5
+  },
+  "boundary_invariants": {
+    "v1_default_tables": 23,
+    "v2_opt_in_tables": 51,
+    "six_migration_checksums_verified": {
+      "v1_baseline_029": "sha256:dad17b3749570c52963fa60bf4d6d218c096c3c0141723185e3e185c3c825810",
+      "v2_001_slug_history_and_aliases": "sha256:4346aa9f196dc1501029f012879372c4455c70c3c4808d4f34209b8679bb8425",
+      "v2_002_unified_portfolio_and_execution": "sha256:7c295683029e043b9e6f9f19753b51418c84cc374828bb51e3099f7a2efbb1c3",
+      "v2_003_events_corrections_outbox": "sha256:d8c88c56997b9235e615c5cafbd7652833f8cf73edff9755afdb7aed4f9865d9",
+      "v2_004_dec001_decision_seam": "sha256:cefcbb6737a10cba1126c791daf38d7f38651dd0ac1171d903870c1b25847636",
+      "v2_005_legacy_v1_backfill": "sha256:61c7049ee29f1e67c22f63e9675cbb6f635ec3019f1664e21b8b5627e86e1fc6"
+    },
+    "v1_http_openapi_paths": 87,
+    "v1_websocket_routes": 5,
+    "v1_mcp_tools": 7,
+    "runtime_tools_v2_policy_imports": 0,
+    "v1_workspace_or_static_mounts": 0,
+    "dec001_proposal_only": true,
+    "held_jobs_authority_conferred": 0
+  },
+  "real_loopback_session": {
+    "bound_url": "http://127.0.0.1:45923",
+    "views_verified_200_ok": [
+      "/",
+      "/api/workspace/overview?scope=owner",
+      "/api/workspace/overview?scope=assistant",
+      "/api/workspace/ideas?scope=owner",
+      "/api/workspace/research?scope=owner",
+      "/api/workspace/export/<uid>?scope=owner&format=markdown",
+      "/api/workspace/operations?scope=owner",
+      "/api/workspace/machines?scope=owner"
+    ],
+    "sigint_exit_code": 0,
+    "stderr_empty": true,
+    "disposable_tempdir_cleaned": true
+  },
+  "disclosed_limits": [
+    "Fully erased v2_projects + v2_entity_aliases history vs legitimate first import remains indistinguishable (inherited R4 migration risk; no live migration clearance).",
+    "No WCAG 2.2 AAA claim: automated semantic/contrast checks pass across 5 palettes, but manual screen-reader and assistive-technology testing are not performed here.",
+    "Strictly synthetic offline workspace: zero live host telemetry, SSH/PTY, Mnemos, Git, Fly, or provider wiring.",
+    "Pre-existing 12 pytest warnings (venv pytest.console_main, pytest-asyncio loop scope, starlette httpx2, foxxe_mcp validate_token_resource, legacy agent os.fork); zero runpy/v2_workspace warnings.",
+    "Intentionally unresolved red probe suites (W3 1P/2F, R2 authority 20F, COST 11F) and frozen Iris count-only mismatch (21/22) remain separate and non-green."
+  ]
+}
