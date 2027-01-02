@@ -1,6 +1,6 @@
 # RIALU-PORTFOLIO-001 — Source-aware portfolio and System read models
 
-**Status:** ready  
+**Status:** done  
 **Date:** 2027-01-02  
 **Host:** Iris  
 **Branch:** dev/v2.0-rialu-portfolio-001  

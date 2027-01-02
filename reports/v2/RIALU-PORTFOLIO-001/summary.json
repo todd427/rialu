@@ -1,0 +1,65 @@
+{
+  "brief": "RIALU-PORTFOLIO-001",
+  "title": "Source-aware portfolio and System read models",
+  "date": "2027-01-02",
+  "host": "Iris",
+  "branch": "dev/v2.0-rialu-portfolio-001",
+  "worktree": "/home/Projects/rialu-wt-portfolio-001",
+  "engineering_verdict": "PASS_ENGINEERING_BOUNDED",
+  "owner_review_status": "PENDING",
+  "live_data_connected": false,
+  "full_165_projects_imported": false,
+  "pins": {
+    "wave12_registration": "a16c8267f136d8531f6ec63bb149ac4e01a37402",
+    "tested_commit": "dc980432f9098858b0b0f09c9a2d2594a300f275",
+    "tested_tree": "7b9f0d4804142bef0225d380eb8f0c4c7bd47ead",
+    "rialu_main": "8ca353fc3fbabf50e3c4757283767caea7bfabb8",
+    "w9_report_tip": "434be95f833526407f2ec0fe7a8ddd10cf254e94",
+    "ops_001_report_tip": "db732d0c9b36adbe8906fa9f56bde5ce9cf28b64",
+    "ux_002_report_tip": "127d8d2f3a437e6dd365f307198517a5dd1ea76a",
+    "foxxe_mcp_manifest": "3e6912074d9519ff23e57801714e8de8b5129e34",
+    "firstlight_flowers": "a9a894f71edb7106581f4c74410fa154482c9919"
+  },
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS"
+  },
+  "tests": {
+    "new_suite_path": "tests/portfolio_read/",
+    "new_passed": 23,
+    "new_failed": 0,
+    "scoped_coverage_pct": 95,
+    "full_raw_passed": 500,
+    "full_raw_failed": 0,
+    "full_raw_warnings": 12,
+    "baseline_preserved": 477
+  },
+  "reconciliation": {
+    "mcp_manifest_servers": 14,
+    "mcp_legacy_static_servers": 6,
+    "mcp_matched": 6,
+    "mcp_missing_from_legacy": 8,
+    "mcp_cloud_fly_manifest": 13,
+    "mcp_local_mesh_manifest": 1,
+    "mcp_distinct_deployments_with_ainm_trial": 15,
+    "ainm_evidenced_aliases": [
+      "ainm",
+      "ainm-ay"
+    ],
+    "ainm3_evidence_status": "unevidenced_not_counted_as_deployment",
+    "conformance_vectors_count": 16,
+    "system_tabs_covered": 8
+  },
+  "boundaries_preserved": {
+    "v1_routers_modified": false,
+    "v1_db_schema_migrated": false,
+    "foxxe_mcp_modified": false,
+    "live_probes_executed": 0,
+    "live_db_accessed": false,
+    "credentials_accessed": false,
+    "sibling_worktrees_preserved": true,
+    "post_test_source_drift": false
+  }
+}

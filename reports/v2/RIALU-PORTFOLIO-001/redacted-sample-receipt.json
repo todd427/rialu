@@ -1,0 +1,53 @@
+{
+  "contract_versions": {
+    "mcp": "mcp-reconcile/0.1",
+    "portfolio": "ops-preview/0.1",
+    "system": "system-read/0.1"
+  },
+  "credentials_present": false,
+  "generated_at": "2027-01-02T12:00:00.000Z",
+  "live_db_accessed": false,
+  "live_probes_executed": 0,
+  "read_only": true,
+  "receipt_sha256": "sha256:f6767f8a087bd6e163ceb54c96d2f7b64327da9380c6a428ecfa26b45f23cc92",
+  "receipt_type": "portfolio_read_qualification_receipt",
+  "scope": {
+    "actor_id": "synth-assistant-alpha",
+    "allowed_classifications": [
+      "internal",
+      "public_safe"
+    ],
+    "allowed_programme_uids": [
+      "prg_aire",
+      "prg_infra",
+      "prg_research",
+      "prg_robotics"
+    ],
+    "authority_conferred": 0,
+    "can_export_full_records": false,
+    "can_view_sensitive_system_details": false,
+    "canonical_role": "assistant",
+    "read_only": true,
+    "selected": "assistant"
+  },
+  "source_adapters": {
+    "external_snapshots": "external_cached_snapshots_fixture",
+    "git_evidence": "git_evidence_fixture",
+    "mcp_manifest_commit": "3e6912074d9519ff23e57801714e8de8b5129e34",
+    "registry": "synthetic_fixture_registry",
+    "worker_telemetry": "worker_telemetry_fixture"
+  },
+  "synthetic_only": true,
+  "totals_snapshot": {
+    "active_projects_total": 6,
+    "archived_projects_total": 1,
+    "attention_count": 4,
+    "mcp_distinct_deployments": 15,
+    "mcp_evidenced_aliases": 4,
+    "mcp_legacy_static_servers": 6,
+    "mcp_manifest_servers": 14,
+    "mcp_missing_from_legacy": 8,
+    "register_projects_total": 7
+  },
+  "writes_performed": 0
+}
