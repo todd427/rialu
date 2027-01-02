@@ -492,6 +492,8 @@ class OpsIntegrationComposition:
         data["coder_manifests"] = self.coder_bridge.manifests_dict()
         data["work_intents"] = self.ledger.list_work_intents(
             allowed_classifications=scope.allowed_classifications,
+            allowed_programmes=scope.allowed_programme_uids,
+            caller_actor_id=scope.actor_id,
         )
         return self._enrich_envelope_scope(data, scope)
 
@@ -569,6 +571,11 @@ class OpsIntegrationComposition:
     ) -> dict[str, Any]:
         scope = self.resolve_scope(scope_name)
         data = self.backend.handle_get_decisions_export(scope.ops_scope, brief_uid=brief_uid)
+        return self._enrich_envelope_scope(data, scope)
+
+    def get_receipt(self, scope_name: Optional[str], receipt_uid: str) -> dict[str, Any]:
+        scope = self.resolve_scope(scope_name)
+        data = self.backend.handle_get_receipt(scope.ops_scope, receipt_uid)
         return self._enrich_envelope_scope(data, scope)
 
     # ── Canonical OPS `ops-preview/0.1` POST / Mutation Endpoints ────────────
@@ -960,23 +967,29 @@ class OpsIntegrationComposition:
         coder = str(body.get("coder") or "").strip()
         method = str(body.get("method") or "provider_account").strip()
         raw_acct = body.get("account_ref")
+        raw_taisce = body.get("taisce_ref")
         short_worker = worker_uid.removeprefix("wrk_")
         default_acct = f"acct_synth_{short_worker}_{coder}"
         acct_str = str(raw_acct).strip() if isinstance(raw_acct, str) and raw_acct.strip() else default_acct
         taisce_ref: Optional[str] = None
         if method == "vault_reference":
-            if acct_str.startswith("taisce://ref/"):
+            if isinstance(raw_taisce, str) and raw_taisce.strip():
+                taisce_ref = raw_taisce.strip()
+            elif acct_str.startswith("taisce://ref/"):
                 taisce_ref = acct_str
                 acct_str = str(body.get("account_label") or default_acct).strip()
             else:
                 taisce_ref = f"taisce://ref/{short_worker}-{coder}-01"
+        elif raw_taisce is not None:
+            raise OpsPreviewValidationError("taisce_ref is only valid when method='vault_reference'.")
 
         ops_body = {
             "request_uid": body.get("request_uid"),
             "worker_uid": worker_uid,
             "coder": coder,
             "method": method,
-            "account_ref": taisce_ref if method == "vault_reference" else acct_str,
+            "account_ref": taisce_ref if (method == "vault_reference" and raw_taisce is None) else acct_str,
+            **({"taisce_ref": taisce_ref} if raw_taisce is not None else {}),
         }
         code, resp = self.backend.handle_post_auth_intent(scope.ops_scope, ops_body)
 
@@ -1186,15 +1199,15 @@ class OpsIntegrationComposition:
                 "dispatch_performed": False,
             }
 
-        # Map fake outcome -> simulated session state in SQLite
+        # Map fake outcome -> simulated session state in SQLite (preserve unknown_uncertain explicitly!)
         outcome_to_state = {
             "turn_completed": "waiting_instruction",
             "permission_prompt": "paused",
             "auth_expired": "auth_required",
             "quota_exhausted": "paused",
             "cancelled": "cancelled",
-            "failed": "paused",
-            "unknown_uncertain": "paused",
+            "failed": "failed",
+            "unknown_uncertain": "unknown_uncertain",
         }
         next_state = outcome_to_state.get(fake_res.outcome, "waiting_instruction")
 
@@ -1391,8 +1404,11 @@ class OpsIntegrationComposition:
         scope = self.resolve_scope(scope_name)
         reject_client_authority_escalation(body)
         assert_no_secrets(body)
-        if not scope.can_submit_intents:
-            raise OpsPreviewAccessDeniedError(f"Scope {scope.requested!r} cannot review P04a alerts.")
+        if not scope.can_record_demo_decision:
+            raise OpsPreviewAccessDeniedError(
+                f"Scope {scope.requested!r} ({scope.actor_role}) cannot record P04a alert review decisions; "
+                "review decisions are owner-only."
+            )
         # Verify finding is in scope
         current = self.get_p04a_alerts(scope.requested)
         if not any(a["alert_uid"] == alert_uid for a in current["alerts"]):

@@ -155,16 +155,29 @@ def test_malformed_and_unknown_inputs_fail_cleanly(tmp_path: Path):
                 "method": "provider_account",
             },
         )
+    # Invalid auth method rejected (400); vault_reference on agy is supported as held (CODER-REV-06)
     with pytest.raises(OpsPreviewValidationError):
         backend.handle_post_auth_intent(
             "owner",
             {
-                "request_uid": "req_agy_vault_unsupported",
+                "request_uid": "req_agy_invalid_method",
                 "worker_uid": "wrk_poppy",
                 "coder": "agy",
-                "method": "vault_reference",
+                "method": "raw_api_key",
             },
         )
+    c_agy_v, r_agy_v = backend.handle_post_auth_intent(
+        "owner",
+        {
+            "request_uid": "req_agy_vault_held",
+            "worker_uid": "wrk_poppy",
+            "coder": "agy",
+            "account_ref": "acct_synth_poppy_agy",
+            "taisce_ref": "taisce://ref/demo/poppy/agy/01",
+            "method": "vault_reference",
+        },
+    )
+    assert c_agy_v == 201 and r_agy_v["status"] == "held" and r_agy_v["authority_conferred"] == 0
     with pytest.raises(OpsPreviewValidationError):
         backend.handle_post_work_intent(
             "owner",
@@ -203,8 +216,17 @@ def test_session_exact_resume_queue_followup_cancel_and_idempotency_conflicts(tm
     assert r1["status"] == "held"
     assert r1["binding"]["binding_verified"] is True
     assert r1["staged_argv"]["argv"] == [
-        "agy", "--conversation", "demo-agy-cothu-001", "-p", "Continue from checkpoint."
+        "agy",
+        "--conversation",
+        "demo-agy-cothu-001",
+        "-p",
+        "--output-format",
+        "stream-json",
+        "--approval-mode",
+        "workspace-write",
     ]
+    assert r1["staged_argv"]["prompt_delivery"] == "stdin"
+    assert "Continue from checkpoint." not in r1["staged_argv"]["argv"]
     assert r1["authority_conferred"] == 0
     assert r1["dispatch_performed"] is False
 

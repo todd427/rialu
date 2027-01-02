@@ -44,6 +44,15 @@ FIRSTLIGHT_BY_UID: dict[str, dict[str, Any]] = {
     entry["worker_uid"]: entry for entry in FIRSTLIGHT_FLOWERS
 }
 
+FIRSTLIGHT_BY_SLUG: dict[str, dict[str, Any]] = {
+    entry["slug"]: entry for entry in FIRSTLIGHT_FLOWERS
+}
+
+CANONICAL_WORKER_UIDS: frozenset[str] = frozenset(FIRSTLIGHT_BY_UID.keys())
+
+# Legacy non-canonical worker UID format emitted by CODER-001 (rejected at OPS boundary)
+_LEGACY_WORKER_UID_RE = re.compile(r"^worker-[a-z0-9_-]+$", re.IGNORECASE)
+
 # Contract enums (docs/v2/wave11-operations-contract.md)
 REVIEW_DISPOSITIONS = frozenset({
     "accept_bounded",
@@ -63,6 +72,11 @@ CONTRACT_REVIEW_DISPOSITIONS = frozenset({
     "decline",
     "retain_block",
 })
+
+# All review-intent decision events (including reopen, decline, retain_block, follow_on,
+# request_revision, defer, accept_bounded) are owner-only; hosted assistants propose via
+# held work intents or drafts only and never record decision events or suppress attention.
+OWNER_ONLY_REVIEW_DISPOSITIONS = REVIEW_DISPOSITIONS
 
 WORK_INTENT_CODERS = frozenset({"auto", "agy", "codex", "claude", "mcode"})
 CONCRETE_CODERS = frozenset({"agy", "codex", "claude", "mcode"})
@@ -124,8 +138,11 @@ FORBIDDEN_SECRET_KEY_SUBSTRINGS = (
 )
 
 _SECRET_VALUE_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(r"\b(?:sk|pk|ghp|gho|ghu|ghs|xoxb|xoxp|AKIA)[A-Za-z0-9_\-]{6,}\b"),
+    re.compile(r"\b(?:(?:sk|pk)[-_]|gh[pous]_|xox[bp]-|AKIA)[A-Za-z0-9_\-]{6,}\b"),
     re.compile(r"\bBearer\s+[A-Za-z0-9._\-+/=]{6,}", re.IGNORECASE),
+    re.compile(r"\bBasic\s+[A-Za-z0-9+/=]{8,}", re.IGNORECASE),
+    re.compile(r"\b(?:Set-)?Cookie\s*:\s*[^;\r\n]{4,}", re.IGNORECASE),
+    re.compile(r"https?://[^/\s:@]+:[^/\s@]+@[^\s/]+", re.IGNORECASE),
     re.compile(
         r"\b(?:password|passwd|secret|token|api_key|apikey|login_code)\s*[:=]\s*\S+",
         re.IGNORECASE,
@@ -134,6 +151,17 @@ _SECRET_VALUE_PATTERNS: tuple[re.Pattern[str], ...] = (
 )
 
 _UID_SAFE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{1,127}$")
+_OPAQUE_REF_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{1,127}$")
+_TAISCE_REF_RE = re.compile(r"^taisce://ref/[A-Za-z0-9][A-Za-z0-9._/-]{2,127}$")
+_IMPLICIT_LATEST_ALIASES = frozenset({
+    "last",
+    "latest",
+    "continue",
+    "--last",
+    "--latest",
+    "--continue",
+    "-c",
+})
 
 
 class OpsPreviewError(ValueError):
@@ -297,6 +325,76 @@ def validate_uid(value: Any, *, field_name: str) -> str:
             f"Invalid {field_name}: expected safe opaque identifier string."
         )
     return value.strip()
+
+
+def validate_positive_int_strict(value: Any, *, field_name: str) -> int:
+    """Strictly validate a positive integer, explicitly rejecting booleans and non-ints."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise OpsPreviewValidationError(
+            f"{field_name} must be a positive integer (boolean/non-integer values rejected)."
+        )
+    return value
+
+
+def validate_opaque_ref(
+    value: Any,
+    *,
+    field_name: str,
+    forbid_implicit_latest: bool = False,
+) -> str:
+    """Validate an opaque non-flag, non-path-traversal identifier (e.g. session/worktree ref)."""
+    if not isinstance(value, str) or not value.strip():
+        raise OpsPreviewValidationError(f"Invalid {field_name}: expected non-empty opaque identifier string.")
+    cleaned = value.strip()
+    if cleaned.startswith("-"):
+        raise OpsPreviewValidationError(
+            f"Invalid {field_name}: flag-like identifier {cleaned!r} is strictly forbidden."
+        )
+    if ".." in cleaned or "/" in cleaned or "\\" in cleaned or "\x00" in cleaned:
+        raise OpsPreviewValidationError(
+            f"Invalid {field_name}: path separators or traversal sequences are forbidden."
+        )
+    if any(ch.isspace() for ch in cleaned):
+        raise OpsPreviewValidationError(f"Invalid {field_name}: whitespace is forbidden.")
+    if forbid_implicit_latest and cleaned.lower() in _IMPLICIT_LATEST_ALIASES:
+        raise OpsPreviewValidationError(
+            f"Invalid {field_name}: implicit latest/continue reference {cleaned!r} is strictly forbidden."
+        )
+    if not _OPAQUE_REF_RE.match(cleaned):
+        raise OpsPreviewValidationError(
+            f"Invalid {field_name}: expected safe opaque identifier string."
+        )
+    return cleaned
+
+
+def validate_taisce_ref(value: Any, *, field_name: str = "taisce_ref") -> str:
+    """Validate an opaque Taisce credential reference URI (`taisce://ref/...`)."""
+    if not isinstance(value, str) or not value.strip():
+        raise OpsPreviewValidationError(f"Invalid {field_name}: expected opaque 'taisce://ref/...' URI.")
+    cleaned = value.strip()
+    assert_no_secrets({field_name: cleaned})
+    if ".." in cleaned or "\\" in cleaned or "//" in cleaned.removeprefix("taisce://"):
+        raise OpsPreviewValidationError(
+            f"Invalid {field_name}: path traversal or malformed segments are forbidden."
+        )
+    if not _TAISCE_REF_RE.match(cleaned):
+        raise OpsPreviewValidationError(
+            f"Invalid {field_name}: expected opaque 'taisce://ref/...' reference."
+        )
+    return cleaned
+
+
+def validate_canonical_worker_uid(value: Any, *, field_name: str = "worker_uid") -> str:
+    """Validate canonical Firstlight `wrk_<flower>` worker UID (rejecting legacy aliases)."""
+    cleaned = validate_uid(value, field_name=field_name)
+    if cleaned not in FIRSTLIGHT_BY_UID:
+        if _LEGACY_WORKER_UID_RE.match(cleaned):
+            raise OpsPreviewValidationError(
+                f"Non-canonical worker UID {cleaned!r}; ops-preview/0.1 requires canonical "
+                f"Firstlight wrk_<flower> IDs ({sorted(CANONICAL_WORKER_UIDS)})."
+            )
+        raise OpsPreviewValidationError(f"Unknown {field_name} {cleaned!r}.")
+    return cleaned
 
 
 def assert_no_secrets(payload: Any, *, path: str = "$") -> None:

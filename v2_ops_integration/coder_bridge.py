@@ -39,6 +39,8 @@ from v2_coder_preview import (
     WorkerCoderState,
     WorkerSnapshot,
 )
+from v2_ops_preview.adapter_seam import _validate_extra_flags_allowlist
+from v2_ops_preview.contracts import validate_canonical_worker_uid, validate_opaque_ref
 
 # Deterministic allowlisted fake coder script template (pure Python stdlib).
 # Emits provider-shaped NDJSON events to stdout for StreamEventParser qualification.
@@ -382,18 +384,41 @@ class CoderAdapterBridge:
         account_ref: Optional[str] = None,
         extra_flags: tuple[str, ...] = (),
     ) -> PlanDecision:
-        """Run the real `CoderAdapterPlanner.plan()` over live worker snapshots."""
+        """Run the real `CoderAdapterPlanner.plan()` over live worker snapshots
+        with fail-closed OPS-side transport hardening (allowlisted extra_flags,
+        opaque worktree/session refs, canonical wrk_<flower> worker UID)."""
+        clean_worktree = validate_opaque_ref(worktree_ref, field_name="worktree_ref")
+        clean_native = (
+            validate_opaque_ref(
+                native_session_ref,
+                field_name="native_session_ref",
+                forbid_implicit_latest=True,
+            )
+            if native_session_ref is not None
+            else None
+        )
+        clean_worker = (
+            validate_canonical_worker_uid(worker, field_name="worker")
+            if worker != "auto"
+            else "auto"
+        )
+        if coder != "auto":
+            _validate_extra_flags_allowlist(coder, extra_flags)
+        elif extra_flags:
+            for c_id in SUPPORTED_CODERS:
+                _validate_extra_flags_allowlist(c_id, extra_flags)
+
         snapshots = self.build_worker_snapshots(ops_workers, persisted_auth)
         req = PlanRequest(
             request_uid=request_uid,
             instruction=instruction,
             coder=coder,
-            worker=worker,
+            worker=clean_worker,
             operation=operation,
             permission_profile=permission_profile,
-            worktree_ref=worktree_ref,
+            worktree_ref=clean_worktree,
             session_uid=session_uid,
-            native_session_ref=native_session_ref,
+            native_session_ref=clean_native,
             session_generation=session_generation,
             account_ref=account_ref,
             extra_flags=extra_flags,

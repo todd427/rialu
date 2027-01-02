@@ -40,7 +40,11 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from v2_ops_integration.composition import OpsIntegrationComposition
 from v2_ops_integration.read_model_seam import PortfolioReadModelProvider
-from v2_ops_integration.scope import INTEGRATION_CONTRACT_VERSION, resolve_integration_scope
+from v2_ops_integration.scope import (
+    INTEGRATION_CONTRACT_VERSION,
+    reject_client_authority_escalation,
+    resolve_integration_scope,
+)
 from v2_ops_integration.ux002_adapter import (
     UX002_CONTRACT_DELTAS,
     UX002_STATIC_FILES,
@@ -359,6 +363,10 @@ def create_ops_integration_server(
                                 ),
                             )
                             return
+                        if sub.startswith("/receipts/"):
+                            rcpt_uid = unquote(sub.removeprefix("/receipts/"))
+                            self._send_json(HTTPStatus.OK, comp.get_receipt(canon_scope, rcpt_uid))
+                            return
                         if sub == "/workspace-bridge/p04a":
                             sc = comp.resolve_scope(canon_scope)
                             self._send_json(HTTPStatus.OK, comp.backend.handle_get_w9_p04a(sc.ops_scope))
@@ -523,6 +531,7 @@ def create_ops_integration_server(
                             return
                         if sub == "/drafts":
                             sc = comp.resolve_scope(canon_scope)
+                            reject_client_authority_escalation(body)
                             code, payload = comp.backend.handle_post_draft(sc.ops_scope, body)
                             self._send_json(code, payload, adapter_tag=tag)
                             return

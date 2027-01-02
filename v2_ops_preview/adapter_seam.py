@@ -14,16 +14,20 @@ BOUNDARY CONTRACT:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+import hashlib
+from typing import Any, Optional, Sequence
 
 from v2_ops_preview.contracts import (
     CONCRETE_CODERS,
     CONTRACT_VERSION,
+    PERMISSION_PROFILES,
     OpsPreviewExternalExecutionForbiddenError,
     OpsPreviewValidationError,
     PreviewScope,
     assert_no_secrets,
+    canonical_json,
     make_envelope,
+    validate_opaque_ref,
 )
 
 FAKE_EXECUTOR_STATES: tuple[str, ...] = (
@@ -38,16 +42,90 @@ FAKE_EXECUTOR_STATES: tuple[str, ...] = (
     "completed",
     "timeout",
     "unknown",
+    "unknown_uncertain",
 )
 
 FORBIDDEN_BYPASS_FLAGS: frozenset[str] = frozenset({
     "--dangerously-skip-permissions",
+    "--bypass-permissions",
+    "bypassPermissions",
+    "dontAsk",
+    "danger-full-access",
+    "--dangerously-bypass-approvals-and-sandbox",
     "--yolo",
+    "-y",
+    "--yes",
     "--no-sandbox",
+    "--no-approval",
     "--allow-all-tools",
     "--skip-approvals",
+    "--auto-approve",
+    "--auto-approve-all",
+    "--full-auto",
     "--trust-all",
+    "--last",
+    "--continue",
+    "-c",
+    "--latest",
+    "--ask-for-approval=never",
+    "--sandbox=danger-full-access",
+    "--permission-mode=bypassPermissions",
+    "--permission-mode=dontAsk",
 })
+
+# Strict per-provider typed permission profile argv flags (retained on BOTH start and resume)
+PROVIDER_PERMISSION_FLAGS: dict[str, dict[str, tuple[str, ...]]] = {
+    "agy": {
+        "read_only_review": ("--approval-mode", "read-only"),
+        "standard_coding": ("--approval-mode", "workspace-write"),
+    },
+    "codex": {
+        "read_only_review": ("--sandbox", "read-only"),
+        "standard_coding": ("--sandbox", "workspace-write"),
+    },
+    "claude": {
+        "read_only_review": ("--permission-mode", "plan"),
+        "standard_coding": ("--permission-mode", "acceptEdits"),
+    },
+    "mcode": {
+        "read_only_review": ("--prompt-mode", "coding", "--sandbox", "read-only"),
+        "standard_coding": ("--prompt-mode", "coding"),
+    },
+}
+
+# Strict per-provider allowlist of permitted extra flags (empty by default: deny all unapproved flags)
+PROVIDER_ALLOWED_EXTRA_FLAGS: dict[str, frozenset[str]] = {
+    "agy": frozenset(),
+    "codex": frozenset(),
+    "claude": frozenset(),
+    "mcode": frozenset(),
+}
+
+# Reserved/override flag prefixes that may NEVER be injected via extra_flags
+_FORBIDDEN_EXTRA_FLAG_PREFIXES: tuple[str, ...] = (
+    "--permission-mode",
+    "--sandbox",
+    "--approval-mode",
+    "--ask-for-approval",
+    "--resume",
+    "--conversation",
+    "--session",
+    "--cwd",
+    "--last",
+    "--latest",
+    "--continue",
+    "--full-auto",
+    "--yolo",
+    "--dangerously",
+    "--bypass",
+    "--auto-approve",
+    "--no-sandbox",
+    "--skip-approvals",
+    "--allow-all",
+    "--trust-all",
+    "-c",
+    "-y",
+)
 
 CODER_MANIFESTS: dict[str, dict[str, Any]] = {
     "agy": {
@@ -55,11 +133,27 @@ CODER_MANIFESTS: dict[str, dict[str, Any]] = {
         "label": "AGY",
         "installed_version": "unknown",
         "local_qualification": "unqualified_fixture_only",
+        "real_qualification": "NOT_RUN",
+        "real_execution_exposed": False,
+        "prompt_delivery_mode": "stdin",
         "documented_invocation": {
             "login": ["agy", "login", "--no-browser"],
             "status_check": ["agy", "login", "--status"],
-            "start": ["agy", "-p", "<PROMPT>", "--output-format", "stream-json"],
-            "resume": ["agy", "--conversation", "<SESSION_ID>", "-p", "<PROMPT>"],
+            "start": ["agy", "-p", "--output-format", "stream-json", "--approval-mode", "<PROFILE_MODE>"],
+            "resume": [
+                "agy",
+                "--conversation",
+                "<SESSION_ID>",
+                "-p",
+                "--output-format",
+                "stream-json",
+                "--approval-mode",
+                "<PROFILE_MODE>",
+            ],
+        },
+        "permission_profiles": {
+            "read_only_review": list(PROVIDER_PERMISSION_FLAGS["agy"]["read_only_review"]),
+            "standard_coding": list(PROVIDER_PERMISSION_FLAGS["agy"]["standard_coding"]),
         },
         "supported_modes": ["headless"],
         "supported_operations": [
@@ -70,25 +164,28 @@ CODER_MANIFESTS: dict[str, dict[str, Any]] = {
             "cancel",
             "handoff",
         ],
+        "capabilities": {
+            "start": {"documented_support": "supported", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "resume": {"documented_support": "supported", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "queue_followup": {"documented_support": "conditional", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "pause_at_checkpoint": {"documented_support": "conditional", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "cancel": {"documented_support": "supported", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "handoff": {"documented_support": "supported", "fake_verified": True, "real_qualification": "NOT_RUN"},
+        },
         "headless_native_resume_qualified": True,
-        "structured_events": [
-            "held",
-            "auth_required",
-            "ready",
-            "demo_running",
-            "waiting_instruction",
-            "paused",
-            "failed",
-            "cancelled",
-            "completed",
-            "timeout",
-            "unknown",
-        ],
-        "auth_methods": ["provider_account"],
+        "structured_events": list(FAKE_EXECUTOR_STATES),
+        "auth_methods": ["provider_account", "vault_reference"],
+        "credential_reference_policy": {
+            "taisce_ref_supported": True,
+            "distinct_billing_mode": True,
+            "auto_billing_fallback_allowed": False,
+            "hold_until_qualified": True,
+            "local_qualification": "unqualified_fixture_only",
+        },
         "public_docs_url": "https://antigravity.google/docs/install/",
         "unsafe_bypass_allowed": False,
         "shell_concatenation_allowed": False,
-        "reason": "Documented headless JSON stream & conversation resume; local binary not invoked in preview.",
+        "reason": "Documented headless JSON stream & conversation resume with stdin prompt delivery; local binary not invoked in preview.",
         "evidence": "docs/v2/wave11-operations-contract.md#adapter-handshake",
     },
     "codex": {
@@ -96,11 +193,18 @@ CODER_MANIFESTS: dict[str, dict[str, Any]] = {
         "label": "Codex",
         "installed_version": "unknown",
         "local_qualification": "unqualified_fixture_only",
+        "real_qualification": "NOT_RUN",
+        "real_execution_exposed": False,
+        "prompt_delivery_mode": "stdin",
         "documented_invocation": {
             "login": ["codex", "login", "--device-auth"],
             "status_check": ["codex", "login", "status"],
-            "start": ["codex", "exec", "--json", "--sandbox", "workspace-write", "<PROMPT>"],
-            "resume": ["codex", "exec", "resume", "<SESSION_ID>", "<PROMPT>"],
+            "start": ["codex", "exec", "--json", "--sandbox", "<PROFILE_SANDBOX>"],
+            "resume": ["codex", "exec", "resume", "<SESSION_ID>", "--json", "--sandbox", "<PROFILE_SANDBOX>"],
+        },
+        "permission_profiles": {
+            "read_only_review": list(PROVIDER_PERMISSION_FLAGS["codex"]["read_only_review"]),
+            "standard_coding": list(PROVIDER_PERMISSION_FLAGS["codex"]["standard_coding"]),
         },
         "supported_modes": ["headless"],
         "supported_operations": [
@@ -111,25 +215,28 @@ CODER_MANIFESTS: dict[str, dict[str, Any]] = {
             "cancel",
             "handoff",
         ],
+        "capabilities": {
+            "start": {"documented_support": "supported", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "resume": {"documented_support": "supported", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "queue_followup": {"documented_support": "conditional", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "pause_at_checkpoint": {"documented_support": "conditional", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "cancel": {"documented_support": "supported", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "handoff": {"documented_support": "supported", "fake_verified": True, "real_qualification": "NOT_RUN"},
+        },
         "headless_native_resume_qualified": True,
-        "structured_events": [
-            "held",
-            "auth_required",
-            "ready",
-            "demo_running",
-            "waiting_instruction",
-            "paused",
-            "failed",
-            "cancelled",
-            "completed",
-            "timeout",
-            "unknown",
-        ],
+        "structured_events": list(FAKE_EXECUTOR_STATES),
         "auth_methods": ["provider_account", "vault_reference"],
+        "credential_reference_policy": {
+            "taisce_ref_supported": True,
+            "distinct_billing_mode": True,
+            "auto_billing_fallback_allowed": False,
+            "hold_until_qualified": True,
+            "local_qualification": "unqualified_fixture_only",
+        },
         "public_docs_url": "https://learn.chatgpt.com/docs/auth",
         "unsafe_bypass_allowed": False,
         "shell_concatenation_allowed": False,
-        "reason": "Documented headless exec/resume with workspace-write sandbox; local binary not invoked in preview.",
+        "reason": "Documented headless exec/resume retaining sandbox profile with stdin prompt delivery; local binary not invoked in preview.",
         "evidence": "docs/v2/wave11-operations-contract.md#adapter-handshake",
     },
     "claude": {
@@ -137,11 +244,36 @@ CODER_MANIFESTS: dict[str, dict[str, Any]] = {
         "label": "Claude Code",
         "installed_version": "unknown",
         "local_qualification": "unqualified_fixture_only",
+        "real_qualification": "NOT_RUN",
+        "real_execution_exposed": False,
+        "prompt_delivery_mode": "stdin",
         "documented_invocation": {
             "login": ["claude", "auth", "login"],
             "status_check": ["claude", "auth", "status"],
-            "start": ["claude", "-p", "<PROMPT>", "--output-format", "stream-json", "--verbose"],
-            "resume": ["claude", "-p", "--resume", "<SESSION_ID>", "<PROMPT>"],
+            "start": [
+                "claude",
+                "-p",
+                "--output-format",
+                "stream-json",
+                "--verbose",
+                "--permission-mode",
+                "<PROFILE_MODE>",
+            ],
+            "resume": [
+                "claude",
+                "-p",
+                "--resume",
+                "<SESSION_ID>",
+                "--output-format",
+                "stream-json",
+                "--verbose",
+                "--permission-mode",
+                "<PROFILE_MODE>",
+            ],
+        },
+        "permission_profiles": {
+            "read_only_review": list(PROVIDER_PERMISSION_FLAGS["claude"]["read_only_review"]),
+            "standard_coding": list(PROVIDER_PERMISSION_FLAGS["claude"]["standard_coding"]),
         },
         "supported_modes": ["headless", "qualified_interactive_fallback"],
         "supported_operations": [
@@ -152,25 +284,28 @@ CODER_MANIFESTS: dict[str, dict[str, Any]] = {
             "cancel",
             "handoff",
         ],
+        "capabilities": {
+            "start": {"documented_support": "supported", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "resume": {"documented_support": "supported", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "queue_followup": {"documented_support": "conditional", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "pause_at_checkpoint": {"documented_support": "conditional", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "cancel": {"documented_support": "supported", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "handoff": {"documented_support": "supported", "fake_verified": True, "real_qualification": "NOT_RUN"},
+        },
         "headless_native_resume_qualified": True,
-        "structured_events": [
-            "held",
-            "auth_required",
-            "ready",
-            "demo_running",
-            "waiting_instruction",
-            "paused",
-            "failed",
-            "cancelled",
-            "completed",
-            "timeout",
-            "unknown",
-        ],
+        "structured_events": list(FAKE_EXECUTOR_STATES),
         "auth_methods": ["provider_account", "vault_reference"],
+        "credential_reference_policy": {
+            "taisce_ref_supported": True,
+            "distinct_billing_mode": True,
+            "auto_billing_fallback_allowed": False,
+            "hold_until_qualified": True,
+            "local_qualification": "unqualified_fixture_only",
+        },
         "public_docs_url": "https://code.claude.com/docs/en/cli-reference",
         "unsafe_bypass_allowed": False,
         "shell_concatenation_allowed": False,
-        "reason": "Documented headless stream-json & resume; Taisce vault reference or official sign-in; not invoked in preview.",
+        "reason": "Documented headless stream-json & resume retaining permission-mode and verbose flags with stdin prompt delivery; not invoked in preview.",
         "evidence": "docs/v2/wave11-operations-contract.md#adapter-handshake",
     },
     "mcode": {
@@ -178,11 +313,18 @@ CODER_MANIFESTS: dict[str, dict[str, Any]] = {
         "label": "MCode",
         "installed_version": "unknown",
         "local_qualification": "unqualified_fixture_only",
+        "real_qualification": "NOT_RUN",
+        "real_execution_exposed": False,
+        "prompt_delivery_mode": "stdin",
         "documented_invocation": {
             "login": ["mcode", "login", "--region", "global"],
-            "status_check": ["mcode", "--version"],
-            "start": ["mcode", "exec", "<PROMPT>"],
-            "resume": ["mcode", "--session", "<SESSION_ID>"],
+            "status_check": ["mcode", "status"],
+            "start": ["mcode", "exec", "--output-format", "stream-json", "--prompt-mode", "coding"],
+            "resume": None,
+        },
+        "permission_profiles": {
+            "read_only_review": list(PROVIDER_PERMISSION_FLAGS["mcode"]["read_only_review"]),
+            "standard_coding": list(PROVIDER_PERMISSION_FLAGS["mcode"]["standard_coding"]),
         },
         "supported_modes": ["headless_start_only", "qualified_interactive_fallback"],
         "supported_operations": [
@@ -191,24 +333,28 @@ CODER_MANIFESTS: dict[str, dict[str, Any]] = {
             "cancel",
             "handoff",
         ],
+        "capabilities": {
+            "start": {"documented_support": "supported", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "resume": {"documented_support": "conditional", "fake_verified": False, "real_qualification": "NOT_RUN"},
+            "queue_followup": {"documented_support": "unknown", "fake_verified": False, "real_qualification": "NOT_RUN"},
+            "pause_at_checkpoint": {"documented_support": "conditional", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "cancel": {"documented_support": "supported", "fake_verified": True, "real_qualification": "NOT_RUN"},
+            "handoff": {"documented_support": "supported", "fake_verified": True, "real_qualification": "NOT_RUN"},
+        },
         "headless_native_resume_qualified": False,
-        "structured_events": [
-            "held",
-            "auth_required",
-            "ready",
-            "demo_running",
-            "paused",
-            "failed",
-            "cancelled",
-            "completed",
-            "timeout",
-            "unknown",
-        ],
-        "auth_methods": ["provider_account"],
+        "structured_events": [s for s in FAKE_EXECUTOR_STATES if s != "waiting_instruction"],
+        "auth_methods": ["provider_account", "vault_reference"],
+        "credential_reference_policy": {
+            "taisce_ref_supported": True,
+            "distinct_billing_mode": True,
+            "auto_billing_fallback_allowed": False,
+            "hold_until_qualified": True,
+            "local_qualification": "unqualified_fixture_only",
+        },
         "public_docs_url": "https://code.minimax.io/docs/cli/quick-start",
         "unsafe_bypass_allowed": False,
         "shell_concatenation_allowed": False,
-        "reason": "Headless native resume is NOT qualified; resume requests remain held and require handoff or qualified interactive adapter.",
+        "reason": "Headless native resume is NOT qualified; resume requests remain held and require handoff or qualified interactive adapter. Scoped Taisce vault_reference is distinct billing mode, held pending qualification.",
         "evidence": "docs/v2/wave11-operations-contract.md#adapter-handshake",
     },
 }
@@ -220,6 +366,70 @@ def build_coder_manifests() -> dict[str, dict[str, Any]]:
     return copy.deepcopy(CODER_MANIFESTS)
 
 
+@dataclass(frozen=True)
+class StagedCommandPlan:
+    """Typed, allowlisted, non-executed command plan separating prompt via stdin."""
+
+    coder: str
+    operation: str
+    permission_profile: str
+    argv: tuple[str, ...]
+    prompt_delivery: str
+    prompt_sha256: str
+    prompt_length: int
+    native_session_ref: Optional[str] = None
+    worktree_ref: Optional[str] = None
+    plan_digest: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "contract_version": CONTRACT_VERSION,
+            "coder": self.coder,
+            "operation": self.operation,
+            "permission_profile": self.permission_profile,
+            "argv": list(self.argv),
+            "prompt_delivery": self.prompt_delivery,
+            "prompt_sha256": self.prompt_sha256,
+            "prompt_length": self.prompt_length,
+            "native_session_ref": self.native_session_ref,
+            "worktree_ref": self.worktree_ref,
+            "implicit_latest_allowed": False,
+            "allowlist_enforced": True,
+            "shell_concatenation": False,
+            "unsafe_bypass_flags_present": False,
+            "executed": False,
+            "dispatch_performed": False,
+            "authority_conferred": 0,
+            "plan_digest": self.plan_digest,
+        }
+
+
+def _validate_extra_flags_allowlist(coder: str, extra_flags: Sequence[str]) -> tuple[str, ...]:
+    """Fail-closed per-provider allowlist check for optional extra_flags."""
+    if not extra_flags:
+        return ()
+    if isinstance(extra_flags, (str, bytes)):
+        raise OpsPreviewValidationError("extra_flags must be a sequence of flag strings, not a raw string.")
+    allowed = PROVIDER_ALLOWED_EXTRA_FLAGS.get(coder, frozenset())
+    validated: list[str] = []
+    for raw_tok in extra_flags:
+        if not isinstance(raw_tok, str) or not raw_tok.strip():
+            raise OpsPreviewValidationError("extra_flags entries must be non-empty strings.")
+        tok = raw_tok.strip()
+        base = tok.split("=", 1)[0].lower()
+        if tok in FORBIDDEN_BYPASS_FLAGS or base in FORBIDDEN_BYPASS_FLAGS:
+            raise OpsPreviewValidationError(f"Forbidden unsafe approval/bypass flag in extra_flags: {tok!r}")
+        for pref in _FORBIDDEN_EXTRA_FLAG_PREFIXES:
+            if base == pref or base.startswith(pref + "="):
+                raise OpsPreviewValidationError(f"Forbidden reserved/override flag in extra_flags: {tok!r}")
+        if tok not in allowed:
+            raise OpsPreviewValidationError(
+                f"Unallowlisted flag {tok!r} rejected for coder {coder!r} (allowlist={sorted(allowed)})."
+            )
+        validated.append(tok)
+    return tuple(validated)
+
+
 def stage_safe_argv(
     *,
     coder: str,
@@ -227,57 +437,120 @@ def stage_safe_argv(
     instruction: str,
     permission_profile: str = "standard_coding",
     native_session_ref: Optional[str] = None,
+    worktree_ref: Optional[str] = None,
+    extra_flags: Sequence[str] = (),
 ) -> dict[str, Any]:
-    """Stage a safe, non-executed argv list without shell concatenation or bypass flags."""
+    """Stage a typed, allowlisted, non-executed argv list with stdin-only prompt delivery.
+
+    SECURITY INVARIANTS (OPS-REV-03):
+    - Raw instruction text is NEVER placed inside argv; prompt is delivered via stdin only.
+    - Permission profile flags are strictly allowlisted and retained on BOTH start and resume.
+    - native_session_ref and worktree_ref are strictly validated opaque non-flag IDs
+      (blocking --last, -c, --continue, path traversal, and flag injection).
+    - extra_flags uses a strict per-provider allowlist (rejecting all unapproved flags,
+      =value variants, and split-token approval overrides).
+    """
     if coder not in CONCRETE_CODERS:
         raise OpsPreviewValidationError(f"Unsupported concrete coder for argv staging: {coder!r}")
-    assert_no_secrets({"instruction": instruction, "native_session_ref": native_session_ref or ""})
-    if not instruction or not instruction.strip():
-        raise OpsPreviewValidationError("Instruction must be non-empty when staging argv.")
+    if permission_profile not in PERMISSION_PROFILES:
+        raise OpsPreviewValidationError(
+            f"Unsupported permission_profile {permission_profile!r}; expected one of {sorted(PERMISSION_PROFILES)}."
+        )
     if operation not in {"start", "resume"}:
         raise OpsPreviewValidationError(f"Unsupported argv staging operation: {operation!r}")
+    if not isinstance(instruction, str) or not instruction.strip():
+        raise OpsPreviewValidationError("Instruction must be a non-empty string when staging argv.")
+    assert_no_secrets({
+        "instruction": instruction,
+        "native_session_ref": native_session_ref or "",
+        "worktree_ref": worktree_ref or "",
+    })
 
+    wt_clean: Optional[str] = None
+    if worktree_ref is not None:
+        wt_clean = validate_opaque_ref(worktree_ref, field_name="worktree_ref")
+
+    validated_extra = _validate_extra_flags_allowlist(coder, extra_flags)
+    perm_flags = PROVIDER_PERMISSION_FLAGS[coder][permission_profile]
     prompt_val = instruction.strip()
+    prompt_digest = hashlib.sha256(prompt_val.encode("utf-8")).hexdigest()
+
+    sid: Optional[str] = None
     if operation == "resume":
-        if not native_session_ref or not native_session_ref.strip():
-            raise OpsPreviewValidationError("native_session_ref is required for resume argv staging.")
-        sid = native_session_ref.strip()
-        if coder == "agy":
-            argv = ["agy", "--conversation", sid, "-p", prompt_val]
-        elif coder == "codex":
-            argv = ["codex", "exec", "resume", sid, prompt_val]
-        elif coder == "claude":
-            argv = ["claude", "-p", "--resume", sid, prompt_val]
-        else:
+        if coder == "mcode":
             raise OpsPreviewValidationError(
                 "mcode headless native resume is unqualified; stage a handoff intent instead."
             )
-    else:
+        sid = validate_opaque_ref(
+            native_session_ref,
+            field_name="native_session_ref",
+            forbid_implicit_latest=True,
+        )
         if coder == "agy":
-            argv = ["agy", "-p", prompt_val, "--output-format", "stream-json"]
+            argv_tuple = ("agy", "--conversation", sid, "-p", "--output-format", "stream-json", *perm_flags, *validated_extra)
         elif coder == "codex":
-            sandbox = "read-only" if permission_profile == "read_only_review" else "workspace-write"
-            argv = ["codex", "exec", "--json", "--sandbox", sandbox, prompt_val]
+            argv_tuple = ("codex", "exec", "resume", sid, "--json", *perm_flags, *validated_extra)
+        else:  # claude
+            argv_tuple = (
+                "claude",
+                "-p",
+                "--resume",
+                sid,
+                "--output-format",
+                "stream-json",
+                "--verbose",
+                *perm_flags,
+                *validated_extra,
+            )
+    else:
+        if native_session_ref is not None:
+            # Validate even if unused on start so flag-like payloads fail closed
+            validate_opaque_ref(
+                native_session_ref,
+                field_name="native_session_ref",
+                forbid_implicit_latest=True,
+            )
+        if coder == "agy":
+            argv_tuple = ("agy", "-p", "--output-format", "stream-json", *perm_flags, *validated_extra)
+        elif coder == "codex":
+            argv_tuple = ("codex", "exec", "--json", *perm_flags, *validated_extra)
         elif coder == "claude":
-            argv = ["claude", "-p", prompt_val, "--output-format", "stream-json", "--verbose"]
-        else:
-            argv = ["mcode", "exec", prompt_val]
+            argv_tuple = ("claude", "-p", "--output-format", "stream-json", "--verbose", *perm_flags, *validated_extra)
+        else:  # mcode
+            argv_tuple = ("mcode", "exec", "--output-format", "stream-json", *perm_flags, *validated_extra)
 
-    # Safety invariant: no forbidden bypass flag may ever appear in argv
-    for token in argv:
-        if token in FORBIDDEN_BYPASS_FLAGS:
+    # Defense-in-depth invariant checks on generated argv
+    for token in argv_tuple:
+        base = token.split("=", 1)[0]
+        if token in FORBIDDEN_BYPASS_FLAGS or base in FORBIDDEN_BYPASS_FLAGS:
             raise OpsPreviewValidationError(f"Forbidden unsafe approval bypass flag in argv: {token!r}")
+    if prompt_val in argv_tuple:
+        raise OpsPreviewValidationError("Prompt content must NEVER be embedded in argv; stdin delivery required.")
 
-    return {
+    digest_input = {
         "coder": coder,
         "operation": operation,
-        "argv": argv,
-        "shell_concatenation": False,
-        "unsafe_bypass_flags_present": False,
-        "executed": False,
-        "dispatch_performed": False,
-        "authority_conferred": 0,
+        "permission_profile": permission_profile,
+        "argv": list(argv_tuple),
+        "prompt_delivery": "stdin",
+        "prompt_sha256": prompt_digest,
+        "native_session_ref": sid,
+        "worktree_ref": wt_clean,
     }
+    plan_digest = hashlib.sha256(canonical_json(digest_input).encode("utf-8")).hexdigest()
+    plan = StagedCommandPlan(
+        coder=coder,
+        operation=operation,
+        permission_profile=permission_profile,
+        argv=argv_tuple,
+        prompt_delivery="stdin",
+        prompt_sha256=prompt_digest,
+        prompt_length=len(prompt_val),
+        native_session_ref=sid,
+        worktree_ref=wt_clean,
+        plan_digest=plan_digest,
+    )
+    return plan.to_dict()
 
 
 @dataclass(frozen=True)
@@ -307,6 +580,7 @@ class FakeExecutorAdapter:
             "completed",
             "timeout",
             "unknown",
+            "unknown_uncertain",
         }:
             raise OpsPreviewValidationError(f"Unsupported fake executor outcome: {outcome!r}")
 

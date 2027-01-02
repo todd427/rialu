@@ -187,31 +187,35 @@ def test_role_and_scope_injection_enforcement(tmp_path: Path):
             },
         )
 
-    # Assistant may propose (request_revision) on internal/public briefs, NEVER accept_bounded!
-    with pytest.raises(OpsPreviewAccessDeniedError):
-        backend.handle_post_review_intent(
-            "assistant",
-            {
-                "request_uid": "req_asst_accept_forbidden",
-                "brief_uid": "brf_rialu_w9_001",
-                "expected_revision": 1,
-                "evidence_ref": "evd_rialu_w9_report",
-                "disposition": "accept_bounded",
-            },
-        )
-
-    code, prop = backend.handle_post_review_intent(
-        "assistant",
-        {
-            "request_uid": "req_asst_propose_ok",
+    # OPS-REV-01: Decision events are owner-only across ALL dispositions (assistant gets 403, zero mutation);
+    # hosted assistants propose only via held work intents or drafts!
+    for disp in ("accept_bounded", "decline", "retain_block", "reopen", "follow_on", "request_revision", "defer"):
+        req_body = {
+            "request_uid": f"req_asst_forbidden_{disp}",
             "brief_uid": "brf_rialu_w9_001",
             "expected_revision": 1,
             "evidence_ref": "evd_rialu_w9_report",
-            "disposition": "request_revision",
-            "note": "Assistant proposal only.",
+            "disposition": disp,
+            **({"revisit_at": "2027-01-08T12:00:00Z"} if disp == "defer" else {}),
+        }
+        with pytest.raises(OpsPreviewAccessDeniedError):
+            backend.handle_post_review_intent("assistant", req_body)
+
+    # Assistant CAN still propose via held work intents without mutating owner decision state
+    code, prop = backend.handle_post_work_intent(
+        "assistant",
+        {
+            "request_uid": "req_asst_propose_work_ok",
+            "project_uid": "prj_rialu_001",
+            "brief_uid": "brf_rialu_w9_001",
+            "instruction": "Assistant held work proposal only.",
+            "coder": "auto",
+            "worker": "auto",
+            "permission_profile": "read_only_review",
         },
     )
     assert code == 201
+    assert prop["status"] == "held"
     assert prop["authority_conferred"] == 0
     assert prop["dispatch_performed"] is False
 

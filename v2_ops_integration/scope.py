@@ -147,7 +147,9 @@ _SCOPE_TABLE: dict[str, IntegrationScope] = {
         label="Scoped assistant (propose only; restricted withheld)",
         description=(
             "Explicit non-privileged assistant preview scope: restricted records withheld "
-            "and accept_bounded denied (403). Preview assistant is NOT an implicit role grant."
+            "and all review decision events (accept_bounded, decline, retain_block, reopen, "
+            "follow_on, request_revision, defer) denied with 403. Assistants propose via "
+            "held work intents or drafts only; preview assistant is NOT an implicit role grant."
         ),
         allowed_classifications=frozenset({"public_safe", "internal"}),
         allowed_programme_uids=frozenset({"prg_aire", "prg_infra", "prg_robotics", "prg_research"}),
@@ -166,8 +168,8 @@ _SCOPE_TABLE: dict[str, IntegrationScope] = {
         label="Scoped contributor (restricted items withheld)",
         description=(
             "Explicit least-privilege contributor scope mapped by authorization semantics "
-            "(public_safe+internal only, restricted withheld, accept_bounded denied with 403, "
-            "no implicit assistant or owner role grant)."
+            "(public_safe+internal only, restricted withheld, all review decision events "
+            "denied with 403, no implicit assistant or owner role grant)."
         ),
         allowed_classifications=frozenset({"public_safe", "internal"}),
         allowed_programme_uids=frozenset({"prg_aire", "prg_infra", "prg_robotics", "prg_research"}),

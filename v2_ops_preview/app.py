@@ -229,6 +229,7 @@ def create_ops_preview_server(
                                     "GET /workers",
                                     "GET /decisions",
                                     "GET /decisions/export",
+                                    "GET /receipts/<receipt_uid>",
                                     "GET /workspace-bridge/p04a",
                                     "GET /workspace-bridge/ideas",
                                     "GET /workspace-bridge/research",
@@ -289,6 +290,10 @@ def create_ops_preview_server(
                                 brief_uid=(qs.get("brief_uid") or [None])[0],
                             ),
                         )
+                        return
+                    if path.startswith("/receipts/"):
+                        rcpt_uid = path.removeprefix("/receipts/")
+                        self._send_json(HTTPStatus.OK, backend.handle_get_receipt(scope, rcpt_uid))
                         return
                     if path == "/workspace-bridge/p04a":
                         self._send_json(HTTPStatus.OK, backend.handle_get_w9_p04a(scope))

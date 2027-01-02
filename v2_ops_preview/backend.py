@@ -21,6 +21,7 @@ from v2_ops_preview.contracts import (
     AUTH_METHODS,
     CONCRETE_CODERS,
     FIRSTLIGHT_BY_UID,
+    OWNER_ONLY_REVIEW_DISPOSITIONS,
     PERMISSION_PROFILES,
     REVIEW_DISPOSITIONS,
     SESSION_OPERATIONS,
@@ -40,6 +41,10 @@ from v2_ops_preview.contracts import (
     payload_sha256,
     resolve_preview_scope,
     utc_now,
+    validate_canonical_worker_uid,
+    validate_opaque_ref,
+    validate_positive_int_strict,
+    validate_taisce_ref,
     validate_uid,
 )
 from v2_ops_preview.fixtures import build_synthetic_ops_fixture_bundle
@@ -202,10 +207,13 @@ class OpsPreviewBackend:
         brief_obj, proj_obj = self._get_reconciled_brief(brief_uid, scope)
         history = self.ledger.list_decision_events(
             allowed_classifications=scope.allowed_classifications,
+            allowed_programmes=scope.allowed_programme_uids,
             brief_uid=brief_uid,
         )
         linked_intents = self.ledger.list_work_intents(
             allowed_classifications=scope.allowed_classifications,
+            allowed_programmes=scope.allowed_programme_uids,
+            caller_actor_id=scope.actor_id,
             brief_uid=brief_uid,
         )
         return make_envelope(
@@ -243,6 +251,7 @@ class OpsPreviewBackend:
                 "simulated_mixed_into_real": False,
                 "session_intents": self.ledger.list_session_intents(
                     allowed_classifications=scope.allowed_classifications,
+                    allowed_programmes=scope.allowed_programme_uids,
                 ),
             },
         )
@@ -277,12 +286,15 @@ class OpsPreviewBackend:
             self._assert_project_in_scope(project_uid, scope)
         events = self.ledger.list_decision_events(
             allowed_classifications=scope.allowed_classifications,
+            allowed_programmes=scope.allowed_programme_uids,
             brief_uid=brief_uid,
             project_uid=project_uid,
             disposition=disposition,
         )
         work_intents = self.ledger.list_work_intents(
             allowed_classifications=scope.allowed_classifications,
+            allowed_programmes=scope.allowed_programme_uids,
+            caller_actor_id=scope.actor_id,
             brief_uid=brief_uid,
             project_uid=project_uid,
         )
@@ -309,7 +321,7 @@ class OpsPreviewBackend:
             self._assert_brief_in_scope(brief_uid, scope)
         decisions = self.handle_get_decisions(scope_name, brief_uid=brief_uid)
         snapshots = self.ledger.get_evidence_snapshots()
-        # Only export evidence snapshots belonging to briefs in caller's scope!
+        # Only export evidence snapshots belonging to briefs in caller's classification AND programme scope!
         scoped_evidence: list[dict[str, Any]] = []
         for ev_ref, snap in sorted(snapshots.items()):
             b_uid = str(snap["brief_uid"])
@@ -322,6 +334,8 @@ class OpsPreviewBackend:
             if proj is None:
                 continue
             if not scope.allows_classification(str(brf.get("access_classification") or "internal")):
+                continue
+            if not scope.allows_classification(str(proj.get("access_classification") or "internal")):
                 continue
             if not scope.allows_programme(str(proj.get("programme_uid") or "")):
                 continue
@@ -343,6 +357,47 @@ class OpsPreviewBackend:
                 "evidence_snapshots": scoped_evidence,
                 "decisions": decisions["decisions"],
                 "work_intents": decisions["work_intents"],
+            },
+        )
+
+    def handle_get_receipt(self, scope_name: Optional[str], receipt_uid: str) -> dict[str, Any]:
+        """Scoped receipt detail lookup enforcing classification AND programme boundaries (OPS-REV-02)."""
+        scope = resolve_preview_scope(scope_name)
+        uid = validate_uid(receipt_uid, field_name="receipt_uid")
+        found = self.ledger.find_receipt_raw(uid)
+        if found is None:
+            raise OpsPreviewNotFoundError(f"Receipt {uid!r} not found.")
+        kind, rec = found
+        if kind == "auth_intent":
+            if scope.actor_role != "owner" and str(rec.get("actor_id")) != scope.actor_id:
+                raise OpsPreviewAccessDeniedError(
+                    f"Access denied to auth receipt {uid!r} under scope {scope.selected!r}."
+                )
+        else:
+            cls = str(rec.get("access_classification") or "internal")
+            prg = rec.get("programme_uid")
+            if not scope.allows_classification(cls):
+                raise OpsPreviewAccessDeniedError(
+                    f"Access denied to receipt {uid!r} under scope {scope.selected!r}."
+                )
+            if prg is not None and str(prg) != "":
+                if not scope.allows_programme(str(prg)):
+                    raise OpsPreviewAccessDeniedError(
+                        f"Access denied to receipt {uid!r} (programme outside scope {scope.selected!r})."
+                    )
+            elif scope.allowed_programme_uids is not None and str(rec.get("actor_id")) != scope.actor_id:
+                raise OpsPreviewAccessDeniedError(
+                    f"Access denied to unassigned receipt {uid!r} under scope {scope.selected!r}."
+                )
+        return make_envelope(
+            scope,
+            self.as_of_utc,
+            {
+                "receipt_uid": uid,
+                "receipt_kind": kind,
+                "record": rec,
+                "authority_conferred": 0,
+                "dispatch_performed": False,
             },
         )
 
@@ -406,18 +461,21 @@ class OpsPreviewBackend:
         actor_key = f"{scope.selected}:{scope.actor_id}"
         now = utc_now()
 
-        # Scope & role checks BEFORE ledger mutation (fail-closed IDOR!)
+        # Scope & role checks BEFORE ledger mutation (fail-closed IDOR & OPS-REV-01!)
         if not scope.can_submit_intents:
             raise OpsPreviewAccessDeniedError(
                 f"Scope {scope.selected!r} ({scope.actor_role}) is read-only and cannot submit review intents."
             )
-        brf_obj, proj_obj = self._get_reconciled_brief(brief_uid, scope)
-
-        # Hosted assistant may propose (request_revision, defer, follow_on) ONLY, NEVER accept_bounded!
-        if disposition == "accept_bounded" and not scope.can_record_demo_decision:
+        # OPS-REV-01: Decision events across ALL dispositions (accept_bounded, decline, retain_block,
+        # reopen, follow_on, request_revision, defer) are strictly owner-only. Hosted assistants
+        # may propose only via held work intents or drafts and MUST NEVER record decision events,
+        # reopen owner decisions, or suppress operator attention counts (403, zero mutation).
+        if disposition in OWNER_ONLY_REVIEW_DISPOSITIONS and not scope.can_record_demo_decision:
             raise OpsPreviewAccessDeniedError(
-                f"Role {scope.actor_role!r} cannot record accept_bounded; hosted assistants may propose only."
+                f"Role {scope.actor_role!r} cannot record decision event disposition={disposition!r}; "
+                "decision events are owner-only and hosted assistants may propose only via held work intents or drafts."
             )
+        brf_obj, proj_obj = self._get_reconciled_brief(brief_uid, scope)
 
         # Verify evidence_ref belongs to this brief
         valid_ev_refs = {e["evidence_ref"] for e in brf_obj["evidence_refs"]}
@@ -451,19 +509,22 @@ class OpsPreviewBackend:
             if fo_profile not in PERMISSION_PROFILES:
                 raise OpsPreviewValidationError(f"Invalid follow-on permission_profile: {fo_profile!r}")
             if fo_worker != "auto":
-                if fo_worker not in FIRSTLIGHT_BY_UID:
-                    raise OpsPreviewValidationError(f"Unknown follow-on worker: {fo_worker!r}")
+                fo_worker = validate_canonical_worker_uid(fo_worker, field_name="follow_on_intent.worker")
                 if FIRSTLIGHT_BY_UID[fo_worker]["policy_excluded"]:
                     raise OpsPreviewAccessDeniedError(
                         f"Worker {fo_worker!r} is excluded by default owner workload policy."
                     )
 
+            fo_extra_flags = (follow_on_cfg or {}).get("extra_flags") or ()
+            fo_worktree_ref = (follow_on_cfg or {}).get("worktree_ref")
             resolved_coder = "agy" if fo_coder == "auto" else fo_coder
             staged = stage_safe_argv(
                 coder=resolved_coder,
                 operation="start",
                 instruction=fo_instruction,
                 permission_profile=fo_profile,
+                worktree_ref=fo_worktree_ref,
+                extra_flags=fo_extra_flags,
             )
 
             def _build_linked(conn: Any) -> tuple[str, str]:
@@ -472,6 +533,7 @@ class OpsPreviewBackend:
                     request_uid=f"{request_uid}:follow_on",
                     project_uid=str(proj_obj["project_uid"]),
                     brief_uid=brief_uid,
+                    programme_uid=str(proj_obj["programme_uid"]),
                     source_conversation_ref=None,
                     instruction=fo_instruction,
                     coder=fo_coder,
@@ -516,6 +578,7 @@ class OpsPreviewBackend:
                 request_uid=request_uid,
                 brief_uid=brief_uid,
                 project_uid=str(proj_obj["project_uid"]),
+                programme_uid=str(proj_obj["programme_uid"]),
                 expected_revision=expected_rev,
                 evidence_ref=evidence_ref,
                 disposition=disposition,
@@ -599,8 +662,7 @@ class OpsPreviewBackend:
 
         worker = str(body.get("worker") or "auto").strip()
         if worker != "auto":
-            if worker not in FIRSTLIGHT_BY_UID:
-                raise OpsPreviewValidationError(f"Unknown worker_uid {worker!r}.")
+            worker = validate_canonical_worker_uid(worker, field_name="worker")
             if FIRSTLIGHT_BY_UID[worker]["policy_excluded"]:
                 raise OpsPreviewAccessDeniedError(
                     f"Worker {worker!r} (Rose) is excluded by default owner workload policy."
@@ -611,6 +673,11 @@ class OpsPreviewBackend:
             raise OpsPreviewValidationError(
                 f"Invalid permission_profile {permission_profile!r}; expected read_only_review or standard_coding."
             )
+
+        worktree_ref = body.get("worktree_ref")
+        if worktree_ref is not None:
+            worktree_ref = validate_opaque_ref(worktree_ref, field_name="worktree_ref")
+        extra_flags = body.get("extra_flags") or ()
 
         project_uid = body.get("project_uid")
         brief_uid = body.get("brief_uid")
@@ -675,6 +742,8 @@ class OpsPreviewBackend:
             operation="start",
             instruction=instruction,
             permission_profile=permission_profile,
+            worktree_ref=worktree_ref,
+            extra_flags=extra_flags,
         )
 
         hold_reasons = [
@@ -728,6 +797,7 @@ class OpsPreviewBackend:
                 request_uid=request_uid,
                 project_uid=project_uid,
                 brief_uid=brief_uid,
+                programme_uid=str(proj_meta["programme_uid"]) if proj_meta is not None else None,
                 source_conversation_ref=str(source_conversation_ref) if source_conversation_ref else None,
                 instruction=instruction,
                 coder=coder,
@@ -820,19 +890,66 @@ class OpsPreviewBackend:
                 f"Invalid session operation {operation!r}; expected one of {sorted(SESSION_OPERATIONS)}."
             )
 
-        expected_rev = body.get("expected_revision")
-        if isinstance(expected_rev, bool) or not isinstance(expected_rev, int) or expected_rev < 1:
-            raise OpsPreviewValidationError("expected_revision must be a positive integer.")
+        expected_rev = validate_positive_int_strict(
+            body.get("expected_revision"), field_name="expected_revision"
+        )
 
-        instruction = str(body.get("instruction") or "").strip() or None
-        target_coder = str(body.get("target_coder") or "").strip() or None
-        target_worker = str(body.get("target_worker") or "").strip() or None
+        # OPS-REV-04: Strict type validation on expected_generation (reject bool/str/float/<=0!)
+        expected_gen_raw = body.get("expected_generation")
+        expected_gen: Optional[int] = None
+        if expected_gen_raw is not None:
+            expected_gen = validate_positive_int_strict(
+                expected_gen_raw, field_name="expected_generation"
+            )
+
+        def _opt_str(key: str) -> Optional[str]:
+            val = body.get(key)
+            if val is None:
+                return None
+            if not isinstance(val, str):
+                raise OpsPreviewValidationError(f"{key} must be a string when provided.")
+            cleaned = val.strip()
+            return cleaned if cleaned else None
+
+        instruction = _opt_str("instruction")
+        target_coder = _opt_str("target_coder")
+        target_worker = _opt_str("target_worker")
+        target_worktree_ref = _opt_str("target_worktree_ref")
+        target_account_ref = _opt_str("target_account_ref")
+        expected_coder = _opt_str("expected_coder")
+        expected_native_session_ref = _opt_str("expected_native_session_ref")
+        expected_worker_uid = _opt_str("expected_worker_uid")
+        expected_worktree_ref = _opt_str("expected_worktree_ref")
+        expected_account_ref = _opt_str("expected_account_ref")
+
+        permission_profile = str(body.get("permission_profile") or "standard_coding").strip()
+        if permission_profile not in PERMISSION_PROFILES:
+            raise OpsPreviewValidationError(
+                f"Invalid permission_profile {permission_profile!r}; expected one of {sorted(PERMISSION_PROFILES)}."
+            )
+        extra_flags = body.get("extra_flags") or ()
+
+        if target_worktree_ref is not None:
+            target_worktree_ref = validate_opaque_ref(target_worktree_ref, field_name="target_worktree_ref")
+        if target_account_ref is not None:
+            target_account_ref = validate_uid(target_account_ref, field_name="target_account_ref")
+        if expected_worktree_ref is not None:
+            expected_worktree_ref = validate_opaque_ref(expected_worktree_ref, field_name="expected_worktree_ref")
+        if expected_native_session_ref is not None:
+            expected_native_session_ref = validate_opaque_ref(
+                expected_native_session_ref,
+                field_name="expected_native_session_ref",
+                forbid_implicit_latest=True,
+            )
+        if expected_worker_uid is not None:
+            expected_worker_uid = validate_canonical_worker_uid(
+                expected_worker_uid, field_name="expected_worker_uid"
+            )
 
         if target_coder is not None and target_coder not in WORK_INTENT_CODERS:
             raise OpsPreviewValidationError(f"Invalid target_coder: {target_coder!r}")
         if target_worker is not None and target_worker != "auto":
-            if target_worker not in FIRSTLIGHT_BY_UID:
-                raise OpsPreviewValidationError(f"Unknown target_worker: {target_worker!r}")
+            target_worker = validate_canonical_worker_uid(target_worker, field_name="target_worker")
             if FIRSTLIGHT_BY_UID[target_worker]["policy_excluded"]:
                 raise OpsPreviewAccessDeniedError(
                     f"Target worker {target_worker!r} (Rose) is excluded by default owner workload policy."
@@ -855,13 +972,17 @@ class OpsPreviewBackend:
             "expected_revision": expected_rev,
             "operation": operation,
             "instruction": instruction,
+            "permission_profile": permission_profile,
             "target_coder": target_coder,
             "target_worker": target_worker,
-            "expected_coder": body.get("expected_coder"),
-            "expected_native_session_ref": body.get("expected_native_session_ref"),
-            "expected_worker_uid": body.get("expected_worker_uid"),
-            "expected_worktree_ref": body.get("expected_worktree_ref"),
-            "expected_generation": body.get("expected_generation"),
+            "target_worktree_ref": target_worktree_ref,
+            "target_account_ref": target_account_ref,
+            "expected_coder": expected_coder,
+            "expected_native_session_ref": expected_native_session_ref,
+            "expected_worker_uid": expected_worker_uid,
+            "expected_worktree_ref": expected_worktree_ref,
+            "expected_account_ref": expected_account_ref,
+            "expected_generation": expected_gen,
         }
         digest = payload_sha256(canonical_req)
         actor_key = f"{scope.selected}:{scope.actor_id}"
@@ -901,6 +1022,7 @@ class OpsPreviewBackend:
 
             binding_verified = True
             linked_intent_uid: Optional[str] = None
+            handoff_session_proposal: Optional[dict[str, Any]] = None
             staged_argv: Optional[dict[str, Any]] = None
             status = "held"
             hold_reasons: list[str] = []
@@ -924,19 +1046,22 @@ class OpsPreviewBackend:
                         f"Worker {worker_uid} coder auth state is {auth_state!r}; re-authentication required before resume."
                     )
                 # Explicit caller binding checks if supplied
-                if body.get("expected_coder") and body["expected_coder"] != coder:
+                if expected_coder and expected_coder != coder:
                     binding_verified = False
                     hold_reasons.append("Coder binding mismatch; cross-coder continuation requires handoff.")
-                if body.get("expected_native_session_ref") and body["expected_native_session_ref"] != native_ref:
+                if expected_native_session_ref and expected_native_session_ref != native_ref:
                     binding_verified = False
                     hold_reasons.append("Native session reference mismatch; resume held.")
-                if body.get("expected_worker_uid") and body["expected_worker_uid"] != worker_uid:
+                if expected_worker_uid and expected_worker_uid != worker_uid:
                     binding_verified = False
                     hold_reasons.append("Worker binding mismatch; cross-worker continuation requires handoff.")
-                if body.get("expected_worktree_ref") and body["expected_worktree_ref"] != worktree_ref:
+                if expected_worktree_ref and expected_worktree_ref != worktree_ref:
                     binding_verified = False
                     hold_reasons.append("Worktree binding mismatch; resume held.")
-                if body.get("expected_generation") is not None and int(body["expected_generation"]) != generation:
+                if target_worktree_ref and target_worktree_ref != worktree_ref:
+                    binding_verified = False
+                    hold_reasons.append("Target worktree mismatch; resume held.")
+                if expected_gen is not None and expected_gen != generation:
                     binding_verified = False
                     hold_reasons.append("Worktree generation mismatch (stale identity); resume held.")
 
@@ -945,7 +1070,10 @@ class OpsPreviewBackend:
                         coder=coder,
                         operation="resume",
                         instruction=instruction or "Continue from last safe checkpoint.",
+                        permission_profile=permission_profile,
                         native_session_ref=str(native_ref),
+                        worktree_ref=str(worktree_ref) if worktree_ref else None,
+                        extra_flags=extra_flags,
                     )
                     hold_reasons.append(
                         "Exact native resume binding verified in preview; held pending independent private authority."
@@ -961,17 +1089,21 @@ class OpsPreviewBackend:
                     coder=resolved_c,
                     operation="start",
                     instruction=h_instr,
+                    permission_profile=permission_profile,
+                    worktree_ref=target_worktree_ref,
+                    extra_flags=extra_flags,
                 )
                 linked_intent_uid, _ = self.ledger.insert_work_intent_in_tx(
                     conn,
                     request_uid=f"{request_uid}:handoff",
                     project_uid=str(row["project_uid"]),
                     brief_uid=str(row["brief_uid"]),
+                    programme_uid=str(row["programme_uid"]),
                     source_conversation_ref=f"session_handoff:{session_uid}",
                     instruction=h_instr,
                     coder=h_coder,
                     worker=h_worker,
-                    permission_profile="standard_coding",
+                    permission_profile=permission_profile,
                     source_evidence_refs=[f"session:{session_uid}:gen:{generation}"],
                     project_resolution_proposal={
                         "mode": "reuse_existing_project",
@@ -981,6 +1113,7 @@ class OpsPreviewBackend:
                     repo_resolution_proposal={
                         "mode": "new_isolated_worktree_proposal",
                         "source_worktree_ref": worktree_ref,
+                        "target_worktree_ref": target_worktree_ref,
                         "worktree_mutated": False,
                     },
                     staged_argv=staged_argv,
@@ -990,6 +1123,19 @@ class OpsPreviewBackend:
                     access_classification=str(row["access_classification"]),
                     now_utc=now,
                 )
+                handoff_session_proposal = {
+                    "parent_session_uid": session_uid,
+                    "linked_intent_uid": linked_intent_uid,
+                    "target_coder": h_coder,
+                    "target_worker_uid": h_worker,
+                    "target_worktree_ref": target_worktree_ref,
+                    "target_account_ref": target_account_ref,
+                    "native_session_ref": None,
+                    "status": "held",
+                    "original_session_preserved": True,
+                    "authority_conferred": 0,
+                    "dispatch_performed": False,
+                }
                 hold_reasons.append(
                     "Created new held handoff work intent referencing prior session checkpoint; original session preserved."
                 )
@@ -1016,19 +1162,20 @@ class OpsPreviewBackend:
             conn.execute(
                 """
                 INSERT INTO ops_preview_session_intents (
-                    session_intent_uid, receipt_uid, request_uid, session_uid,
+                    session_intent_uid, receipt_uid, request_uid, session_uid, programme_uid,
                     operation, instruction, target_coder, target_worker, linked_intent_uid,
                     binding_verified, safe_checkpoint_only, generic_sigstop_used,
                     status, hold_reason, prior_revision, new_revision,
                     authority_conferred, dispatch_performed, actor_id, actor_role,
                     access_classification, recorded_at_utc
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?)
                 """,
                 (
                     si_uid,
                     receipt_uid,
                     request_uid,
                     session_uid,
+                    str(row["programme_uid"]),
                     operation,
                     instruction,
                     target_coder,
@@ -1093,6 +1240,7 @@ class OpsPreviewBackend:
                     "safe_checkpoint_only": True,
                     "generic_sigstop_used": False,
                     "linked_intent_uid": linked_intent_uid,
+                    "handoff_session": handoff_session_proposal,
                     "staged_argv": staged_argv,
                     "deduplicated": False,
                 },
@@ -1127,9 +1275,7 @@ class OpsPreviewBackend:
             )
 
         request_uid = validate_uid(body.get("request_uid"), field_name="request_uid")
-        worker_uid = validate_uid(body.get("worker_uid"), field_name="worker_uid")
-        if worker_uid not in FIRSTLIGHT_BY_UID:
-            raise OpsPreviewValidationError(f"Unknown worker_uid {worker_uid!r}.")
+        worker_uid = validate_canonical_worker_uid(body.get("worker_uid"), field_name="worker_uid")
         if FIRSTLIGHT_BY_UID[worker_uid]["policy_excluded"]:
             raise OpsPreviewAccessDeniedError(
                 f"Worker {worker_uid!r} (Rose) is excluded by default owner workload policy."
@@ -1147,6 +1293,15 @@ class OpsPreviewBackend:
                 f"Invalid auth method {method!r}; expected provider_account or vault_reference."
             )
 
+        taisce_ref_raw = body.get("taisce_ref")
+        taisce_ref: Optional[str] = None
+        if taisce_ref_raw is not None:
+            if method != "vault_reference":
+                raise OpsPreviewValidationError(
+                    "taisce_ref is only valid when method='vault_reference'."
+                )
+            taisce_ref = validate_taisce_ref(taisce_ref_raw, field_name="taisce_ref")
+
         account_ref_raw = body.get("account_ref")
         account_ref: Optional[str] = None
         if account_ref_raw is not None:
@@ -1155,13 +1310,10 @@ class OpsPreviewBackend:
                 and isinstance(account_ref_raw, str)
                 and account_ref_raw.strip().startswith("taisce://ref/")
             ):
-                import re as _re
-                cleaned_ref = account_ref_raw.strip()
-                if not _re.match(r"^taisce://ref/[a-z0-9][a-z0-9._/-]{2,95}$", cleaned_ref):
-                    raise OpsPreviewValidationError(
-                        "Invalid Taisce vault_reference URI; expected opaque 'taisce://ref/...' reference."
-                    )
+                cleaned_ref = validate_taisce_ref(account_ref_raw, field_name="account_ref")
                 account_ref = cleaned_ref
+                if taisce_ref is None:
+                    taisce_ref = cleaned_ref
             else:
                 account_ref = validate_uid(account_ref_raw, field_name="account_ref")
 
@@ -1176,28 +1328,35 @@ class OpsPreviewBackend:
             "worker_uid": worker_uid,
             "coder": coder,
             "account_ref": account_ref,
+            "taisce_ref": taisce_ref,
             "method": method,
         }
         digest = payload_sha256(canonical_req)
         actor_key = f"{scope.selected}:{scope.actor_id}"
         now = utc_now()
 
+        challenge_uid = new_preview_uid("chal")
         challenge_metadata = {
+            "challenge_uid": challenge_uid,
             "challenge_kind": "simulated_capability_challenge_metadata_only",
             "binding": {
                 "worker_uid": worker_uid,
                 "coder": coder,
                 "account_ref": account_ref,
+                "taisce_ref": taisce_ref,
             },
             "method": method,
             "public_provider_docs_url": manifest["public_docs_url"],
             "documented_login_argv": manifest["documented_invocation"]["login"],
             "documented_status_argv": manifest["documented_invocation"]["status_check"],
+            "real_login_url_or_code_omitted": True,
             "real_challenge_url": None,
             "real_device_code": None,
             "credentials_displayed": False,
             "credentials_logged": False,
             "short_lived_private_worker_channel_required": True,
+            "credential_reference_hold": method == "vault_reference",
+            "credential_reference_policy": dict(manifest.get("credential_reference_policy") or {}),
             "automatic_background_billing": False,
             "recheck_required_on": ["auth_expiry", "scope_change", "cli_version_change"],
         }
@@ -1294,25 +1453,45 @@ class OpsPreviewBackend:
     def handle_post_draft(self, scope_name: Optional[str], body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         scope = resolve_preview_scope(scope_name)
         assert_no_secrets(body)
+        if not isinstance(body, dict):
+            raise OpsPreviewValidationError("Request body must be a JSON object.")
         if not scope.can_submit_intents:
             raise OpsPreviewAccessDeniedError(f"Scope {scope.selected!r} cannot save drafts.")
+        raw_payload = body.get("payload")
+        if raw_payload is None:
+            payload_dict: dict[str, Any] = {}
+        elif isinstance(raw_payload, dict):
+            payload_dict = dict(raw_payload)
+        else:
+            raise OpsPreviewValidationError("Draft payload must be a JSON object.")
+
+        draft_uid: Optional[str] = None
+        if body.get("draft_uid") is not None:
+            draft_uid = validate_uid(body.get("draft_uid"), field_name="draft_uid")
+
         brief_uid = body.get("brief_uid")
         project_uid = body.get("project_uid")
+        programme_uid: Optional[str] = None
         cls = "internal"
         if brief_uid:
-            brf, proj = self._assert_brief_in_scope(str(brief_uid), scope)
+            brief_uid = validate_uid(brief_uid, field_name="brief_uid")
+            brf, proj = self._assert_brief_in_scope(brief_uid, scope)
             project_uid = str(proj["project_uid"])
+            programme_uid = str(proj.get("programme_uid") or "")
             cls = str(brf.get("access_classification") or "internal")
         elif project_uid:
-            proj = self._assert_project_in_scope(str(project_uid), scope)
+            project_uid = validate_uid(project_uid, field_name="project_uid")
+            proj = self._assert_project_in_scope(project_uid, scope)
+            programme_uid = str(proj.get("programme_uid") or "")
             cls = str(proj.get("access_classification") or "internal")
         saved = self.ledger.save_draft(
             brief_uid=str(brief_uid) if brief_uid else None,
             project_uid=str(project_uid) if project_uid else None,
-            payload=dict(body.get("payload") or {}),
+            programme_uid=programme_uid,
+            payload=payload_dict,
             actor_id=scope.actor_id,
             access_classification=cls,
-            draft_uid=str(body["draft_uid"]) if body.get("draft_uid") else None,
+            draft_uid=draft_uid,
         )
         return 201, make_envelope(scope, utc_now(), saved)
 
@@ -1320,8 +1499,9 @@ class OpsPreviewBackend:
         scope = resolve_preview_scope(scope_name)
         if not scope.can_submit_intents:
             raise OpsPreviewAccessDeniedError(f"Scope {scope.selected!r} cannot cancel drafts.")
+        clean_uid = validate_uid(draft_uid, field_name="draft_uid")
         res = self.ledger.cancel_draft(
-            draft_uid=draft_uid,
+            draft_uid=clean_uid,
             actor_id=scope.actor_id,
             actor_role=scope.actor_role,
         )

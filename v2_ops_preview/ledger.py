@@ -27,6 +27,7 @@ from typing import Any, Callable, Iterator, Optional
 from v2_ops_preview.contracts import (
     FORBIDDEN_ENV_OVERRIDES,
     SQLITE_SIDECAR_SUFFIXES,
+    OpsPreviewAccessDeniedError,
     OpsPreviewConflictError,
     OpsPreviewNotFoundError,
     OpsPreviewValidationError,
@@ -62,6 +63,7 @@ OPS_PREVIEW_DDL: tuple[str, ...] = (
     CREATE TABLE IF NOT EXISTS ops_preview_brief_state (
         brief_uid               TEXT PRIMARY KEY,
         project_uid             TEXT NOT NULL,
+        programme_uid           TEXT NOT NULL DEFAULT '',
         access_classification   TEXT NOT NULL,
         revision                INTEGER NOT NULL DEFAULT 1,
         last_disposition        TEXT,
@@ -79,6 +81,7 @@ OPS_PREVIEW_DDL: tuple[str, ...] = (
         request_uid             TEXT NOT NULL,
         brief_uid               TEXT NOT NULL,
         project_uid             TEXT NOT NULL,
+        programme_uid           TEXT NOT NULL DEFAULT '',
         evidence_ref            TEXT NOT NULL,
         disposition             TEXT NOT NULL,
         note                    TEXT,
@@ -103,6 +106,7 @@ OPS_PREVIEW_DDL: tuple[str, ...] = (
         request_uid                         TEXT NOT NULL,
         project_uid                         TEXT,
         brief_uid                           TEXT,
+        programme_uid                       TEXT,
         source_conversation_ref             TEXT,
         instruction                         TEXT NOT NULL,
         coder                               TEXT NOT NULL,
@@ -129,6 +133,7 @@ OPS_PREVIEW_DDL: tuple[str, ...] = (
         draft_uid               TEXT PRIMARY KEY,
         brief_uid               TEXT,
         project_uid             TEXT,
+        programme_uid           TEXT,
         payload_json            TEXT NOT NULL,
         actor_id                TEXT NOT NULL,
         access_classification   TEXT NOT NULL,
@@ -164,6 +169,7 @@ OPS_PREVIEW_DDL: tuple[str, ...] = (
         receipt_uid             TEXT NOT NULL UNIQUE,
         request_uid             TEXT NOT NULL,
         session_uid             TEXT NOT NULL,
+        programme_uid           TEXT NOT NULL DEFAULT '',
         operation               TEXT NOT NULL,
         instruction             TEXT,
         target_coder            TEXT,
@@ -417,18 +423,24 @@ def init_disposable_ops_preview_db(
                 ),
             )
 
+        project_programmes = {
+            str(p["project_uid"]): str(p.get("programme_uid") or "")
+            for p in fixture_bundle.get("projects", [])
+        }
         for brf in fixture_bundle.get("brief_registrations", []):
+            p_uid = str(brf["project_uid"])
             conn.execute(
                 """
                 INSERT OR IGNORE INTO ops_preview_brief_state (
-                    brief_uid, project_uid, access_classification, revision,
+                    brief_uid, project_uid, programme_uid, access_classification, revision,
                     last_disposition, last_receipt_uid, linked_intent_uid,
                     revisit_at, receipt_audited, updated_at_utc
-                ) VALUES (?, ?, ?, 1, NULL, NULL, NULL, NULL, 0, ?)
+                ) VALUES (?, ?, ?, ?, 1, NULL, NULL, NULL, NULL, 0, ?)
                 """,
                 (
                     str(brf["brief_uid"]),
-                    str(brf["project_uid"]),
+                    p_uid,
+                    project_programmes.get(p_uid, ""),
                     str(brf.get("access_classification") or "internal"),
                     now,
                 ),
@@ -654,6 +666,7 @@ class OpsPreviewLedger:
         self,
         *,
         allowed_classifications: frozenset[str],
+        allowed_programmes: Optional[frozenset[str]] = None,
         brief_uid: Optional[str] = None,
         project_uid: Optional[str] = None,
         disposition: Optional[str] = None,
@@ -683,6 +696,8 @@ class OpsPreviewLedger:
             for r in rows:
                 if str(r["access_classification"]) not in allowed_classifications:
                     continue
+                if allowed_programmes is not None and str(r["programme_uid"]) not in allowed_programmes:
+                    continue
                 d = dict(r)
                 d["authority_conferred"] = 0
                 d["dispatch_performed"] = False
@@ -694,6 +709,8 @@ class OpsPreviewLedger:
         self,
         *,
         allowed_classifications: frozenset[str],
+        allowed_programmes: Optional[frozenset[str]] = None,
+        caller_actor_id: Optional[str] = None,
         brief_uid: Optional[str] = None,
         project_uid: Optional[str] = None,
     ) -> list[dict[str, Any]]:
@@ -719,6 +736,15 @@ class OpsPreviewLedger:
             for r in rows:
                 if str(r["access_classification"]) not in allowed_classifications:
                     continue
+                if allowed_programmes is not None:
+                    prg = r["programme_uid"]
+                    if prg is not None and str(prg) != "":
+                        if str(prg) not in allowed_programmes:
+                            continue
+                    else:
+                        # Unassigned project-free work intents are visible only to owner or their creator
+                        if caller_actor_id is None or str(r["actor_id"]) != caller_actor_id:
+                            continue
                 d = dict(r)
                 d["source_evidence_refs"] = json.loads(d.pop("source_evidence_refs_json"))
                 d["project_resolution_proposal"] = json.loads(d.pop("project_resolution_proposal_json"))
@@ -768,27 +794,38 @@ class OpsPreviewLedger:
         self,
         *,
         allowed_classifications: frozenset[str],
+        allowed_programmes: Optional[frozenset[str]] = None,
         session_uid: Optional[str] = None,
     ) -> list[dict[str, Any]]:
         with self.read_connection() as conn:
             if session_uid:
                 rows = conn.execute(
                     """
-                    SELECT * FROM ops_preview_session_intents
-                    WHERE session_uid = ?
-                    ORDER BY recorded_at_utc ASC, session_intent_uid ASC
+                    SELECT si.*, COALESCE(NULLIF(si.programme_uid, ''), s.programme_uid, '') AS resolved_programme_uid
+                    FROM ops_preview_session_intents si
+                    LEFT JOIN ops_preview_sessions s ON s.session_uid = si.session_uid
+                    WHERE si.session_uid = ?
+                    ORDER BY si.recorded_at_utc ASC, si.session_intent_uid ASC
                     """,
                     (session_uid,),
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    "SELECT * FROM ops_preview_session_intents ORDER BY recorded_at_utc ASC, session_intent_uid ASC"
+                    """
+                    SELECT si.*, COALESCE(NULLIF(si.programme_uid, ''), s.programme_uid, '') AS resolved_programme_uid
+                    FROM ops_preview_session_intents si
+                    LEFT JOIN ops_preview_sessions s ON s.session_uid = si.session_uid
+                    ORDER BY si.recorded_at_utc ASC, si.session_intent_uid ASC
+                    """
                 ).fetchall()
             out: list[dict[str, Any]] = []
             for r in rows:
                 if str(r["access_classification"]) not in allowed_classifications:
                     continue
+                if allowed_programmes is not None and str(r["resolved_programme_uid"]) not in allowed_programmes:
+                    continue
                 d = dict(r)
+                d["programme_uid"] = str(d.pop("resolved_programme_uid"))
                 d["binding_verified"] = bool(d["binding_verified"])
                 d["safe_checkpoint_only"] = bool(d["safe_checkpoint_only"])
                 d["generic_sigstop_used"] = bool(d["generic_sigstop_used"])
@@ -796,6 +833,66 @@ class OpsPreviewLedger:
                 d["dispatch_performed"] = False
                 out.append(d)
             return out
+
+    def find_receipt_raw(self, receipt_uid: str) -> Optional[tuple[str, dict[str, Any]]]:
+        """Locate a raw receipt record across decision, work, session, and auth intent tables."""
+        with self.read_connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM ops_preview_decision_events WHERE receipt_uid = ?",
+                (receipt_uid,),
+            ).fetchone()
+            if row is not None:
+                d = dict(row)
+                d["authority_conferred"] = 0
+                d["dispatch_performed"] = False
+                d["simulated_preview_record"] = True
+                return "decision_event", d
+
+            row = conn.execute(
+                "SELECT * FROM ops_preview_work_intents WHERE receipt_uid = ?",
+                (receipt_uid,),
+            ).fetchone()
+            if row is not None:
+                d = dict(row)
+                d["source_evidence_refs"] = json.loads(d.pop("source_evidence_refs_json"))
+                d["project_resolution_proposal"] = json.loads(d.pop("project_resolution_proposal_json"))
+                d["repo_resolution_proposal"] = json.loads(d.pop("repo_resolution_proposal_json"))
+                d["staged_argv"] = json.loads(d.pop("staged_argv_json")) if d["staged_argv_json"] else None
+                d["authority_conferred"] = 0
+                d["dispatch_performed"] = False
+                return "work_intent", d
+
+            row = conn.execute(
+                """
+                SELECT si.*, COALESCE(NULLIF(si.programme_uid, ''), s.programme_uid, '') AS resolved_programme_uid
+                FROM ops_preview_session_intents si
+                LEFT JOIN ops_preview_sessions s ON s.session_uid = si.session_uid
+                WHERE si.receipt_uid = ?
+                """,
+                (receipt_uid,),
+            ).fetchone()
+            if row is not None:
+                d = dict(row)
+                d["programme_uid"] = str(d.pop("resolved_programme_uid"))
+                d["binding_verified"] = bool(d["binding_verified"])
+                d["safe_checkpoint_only"] = bool(d["safe_checkpoint_only"])
+                d["generic_sigstop_used"] = bool(d["generic_sigstop_used"])
+                d["authority_conferred"] = 0
+                d["dispatch_performed"] = False
+                return "session_intent", d
+
+            row = conn.execute(
+                "SELECT * FROM ops_preview_auth_intents WHERE receipt_uid = ?",
+                (receipt_uid,),
+            ).fetchone()
+            if row is not None:
+                d = dict(row)
+                d["challenge_metadata"] = json.loads(d.pop("challenge_meta_json"))
+                d["authority_conferred"] = 0
+                d["dispatch_performed"] = False
+                return "auth_intent", d
+
+            return None
 
     def list_auth_intents(self) -> list[dict[str, Any]]:
         with self.read_connection() as conn:
@@ -844,6 +941,7 @@ class OpsPreviewLedger:
         request_uid: str,
         project_uid: Optional[str],
         brief_uid: Optional[str],
+        programme_uid: Optional[str] = None,
         source_conversation_ref: Optional[str],
         instruction: str,
         coder: str,
@@ -864,13 +962,13 @@ class OpsPreviewLedger:
         conn.execute(
             """
             INSERT INTO ops_preview_work_intents (
-                intent_uid, receipt_uid, request_uid, project_uid, brief_uid,
+                intent_uid, receipt_uid, request_uid, project_uid, brief_uid, programme_uid,
                 source_conversation_ref, instruction, coder, worker, permission_profile,
                 source_evidence_refs_json, project_resolution_proposal_json,
                 repo_resolution_proposal_json, staged_argv_json, status, hold_reason,
                 authority_conferred, dispatch_performed, revision, actor_id, actor_role,
                 access_classification, created_at_utc, updated_at_utc
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'held', ?, 0, 0, 1, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'held', ?, 0, 0, 1, ?, ?, ?, ?, ?)
             """,
             (
                 intent_uid,
@@ -878,6 +976,7 @@ class OpsPreviewLedger:
                 request_uid,
                 project_uid,
                 brief_uid,
+                programme_uid,
                 source_conversation_ref,
                 instruction,
                 coder,
@@ -904,6 +1003,7 @@ class OpsPreviewLedger:
         request_uid: str,
         brief_uid: str,
         project_uid: str,
+        programme_uid: str = "",
         expected_revision: int,
         evidence_ref: str,
         disposition: str,
@@ -935,17 +1035,18 @@ class OpsPreviewLedger:
         new_rev = current_rev + 1
         event_uid = new_preview_uid("decevt")
         receipt_uid = new_preview_uid("rcpt")
+        resolved_programme = programme_uid or str(row["programme_uid"] or "")
 
         # Insert decision event first (before linked follow-on intent so fault injection tests full rollback!)
         conn.execute(
             """
             INSERT INTO ops_preview_decision_events (
-                event_uid, receipt_uid, request_uid, brief_uid, project_uid,
+                event_uid, receipt_uid, request_uid, brief_uid, project_uid, programme_uid,
                 evidence_ref, disposition, note, revisit_at, linked_intent_uid,
                 prior_revision, new_revision, dec001_state, authority_mode,
                 authority_conferred, dispatch_performed, actor_id, actor_role,
                 access_classification, recorded_at_utc
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, 'proposal', 'simulated_inert', 0, 0, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, 'proposal', 'simulated_inert', 0, 0, ?, ?, ?, ?)
             """,
             (
                 event_uid,
@@ -953,6 +1054,7 @@ class OpsPreviewLedger:
                 request_uid,
                 brief_uid,
                 project_uid,
+                resolved_programme,
                 evidence_ref,
                 disposition,
                 note,
@@ -1043,6 +1145,7 @@ class OpsPreviewLedger:
         *,
         brief_uid: Optional[str],
         project_uid: Optional[str],
+        programme_uid: Optional[str] = None,
         payload: dict[str, Any],
         actor_id: str,
         access_classification: str,
@@ -1053,21 +1156,36 @@ class OpsPreviewLedger:
         with self.write_transaction() as conn:
             uid = draft_uid or new_preview_uid("drf")
             existing = conn.execute(
-                "SELECT draft_uid FROM ops_preview_drafts WHERE draft_uid = ?",
+                "SELECT draft_uid, actor_id FROM ops_preview_drafts WHERE draft_uid = ?",
                 (uid,),
             ).fetchone()
             if existing is None:
                 conn.execute(
                     """
                     INSERT INTO ops_preview_drafts (
-                        draft_uid, brief_uid, project_uid, payload_json,
+                        draft_uid, brief_uid, project_uid, programme_uid, payload_json,
                         actor_id, access_classification, created_at_utc, updated_at_utc
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
-                    (uid, brief_uid, project_uid, canonical_json(payload), actor_id, access_classification, now, now),
+                    (
+                        uid,
+                        brief_uid,
+                        project_uid,
+                        programme_uid,
+                        canonical_json(payload),
+                        actor_id,
+                        access_classification,
+                        now,
+                        now,
+                    ),
                 )
             else:
-                conn.execute(
+                if str(existing["actor_id"]) != actor_id:
+                    raise OpsPreviewAccessDeniedError(
+                        f"Cross-actor draft modification denied for draft {uid!r}; "
+                        "draft is owned by a different actor and was left unmodified."
+                    )
+                cur = conn.execute(
                     """
                     UPDATE ops_preview_drafts
                     SET payload_json = ?, updated_at_utc = ?
@@ -1075,10 +1193,15 @@ class OpsPreviewLedger:
                     """,
                     (canonical_json(payload), now, uid, actor_id),
                 )
+                if cur.rowcount != 1:
+                    raise OpsPreviewAccessDeniedError(
+                        f"Unable to update draft {uid!r} for actor {actor_id!r}."
+                    )
             return {
                 "draft_uid": uid,
                 "brief_uid": brief_uid,
                 "project_uid": project_uid,
+                "programme_uid": programme_uid,
                 "payload": payload,
                 "status": "draft_saved",
                 "updated_at_utc": now,
@@ -1088,12 +1211,17 @@ class OpsPreviewLedger:
         now = utc_now()
         with self.write_transaction() as conn:
             row = conn.execute(
-                "SELECT * FROM ops_preview_drafts WHERE draft_uid = ? AND actor_id = ?",
-                (draft_uid, actor_id),
+                "SELECT * FROM ops_preview_drafts WHERE draft_uid = ?",
+                (draft_uid,),
             ).fetchone()
             if row is None:
                 raise OpsPreviewNotFoundError(f"Draft {draft_uid!r} not found for actor.")
-            conn.execute("DELETE FROM ops_preview_drafts WHERE draft_uid = ?", (draft_uid,))
+            if str(row["actor_id"]) != actor_id:
+                raise OpsPreviewAccessDeniedError(
+                    f"Cross-actor draft cancellation denied for draft {draft_uid!r}; "
+                    "draft is owned by a different actor."
+                )
+            conn.execute("DELETE FROM ops_preview_drafts WHERE draft_uid = ? AND actor_id = ?", (draft_uid, actor_id))
             self.append_audit(
                 conn,
                 endpoint="/drafts/cancel",
