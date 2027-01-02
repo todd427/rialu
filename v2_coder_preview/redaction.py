@@ -76,6 +76,24 @@ _SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(r"(?i)(authorization\s*:\s*bearer\s+)[^\s\"',;]+"),
     ),
     (
+        "basic_auth_header",
+        re.compile(r"(?i)(authorization\s*:\s*basic\s+)[A-Za-z0-9+/=._~-]+"),
+    ),
+    (
+        "auth_header_generic",
+        re.compile(r"(?i)(authorization\s*:\s*(?:token|apikey|digest|negotiate|aws4-hmac-sha256)\s+)[^\r\n,;\"']+"),
+    ),
+    (
+        "cookie_header",
+        re.compile(r"(?i)((?:set-)?cookie\s*:\s*)[^\r\n]+"),
+    ),
+    (
+        "url_userinfo",
+        re.compile(
+            r"(?i)((?:https?|ftps?|ssh|git|postgres(?:ql)?|mysql|redis|amqp)://)([^/\s@\"'<>]+:[^/\s@\"'<>]+)(@)"
+        ),
+    ),
+    (
         "bearer_token",
         re.compile(r"(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]{8,}"),
     ),
@@ -157,8 +175,18 @@ class Redactor:
 
         # 2. Pattern-based redaction
         for category, pattern in _SECRET_PATTERNS:
-            if category in ("bearer_header", "bearer_token", "kv_secret", "device_code_phrase"):
+            if category in (
+                "bearer_header",
+                "basic_auth_header",
+                "auth_header_generic",
+                "cookie_header",
+                "bearer_token",
+                "kv_secret",
+                "device_code_phrase",
+            ):
                 out, n = pattern.subn(rf"\g<1>{REDACTED_SENTINEL}", out)
+            elif category == "url_userinfo":
+                out, n = pattern.subn(rf"\g<1>{REDACTED_SENTINEL}\g<3>", out)
             else:
                 out, n = pattern.subn(REDACTED_SENTINEL, out)
             if n > 0:
@@ -167,6 +195,12 @@ class Redactor:
                     cats.append(category)
 
         return RedactionResult(text=out, redaction_count=count, categories=tuple(cats))
+
+    def contains_secret(self, text: str) -> bool:
+        """Return True if text contains any configured sentinel or secret pattern."""
+        if not text:
+            return False
+        return self.redact_text(text).redaction_count > 0
 
     def _is_forbidden_key(self, key: str) -> bool:
         low = key.strip().lower()

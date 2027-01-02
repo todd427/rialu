@@ -298,8 +298,13 @@ time.sleep(30)
         assert bystander.poll() is None
 
         # Also test timeout -> unknown_uncertain + owned cleanup
+        dec_to = planner.plan(
+            PlanRequest(request_uid="req-cancel-timeout", instruction="hang-timeout", coder="agy", worker="wrk_poppy"),
+            workers,
+        )
+        assert dec_to.command_plan is not None
         res_to = executor.run_plan(
-            plan=dec.command_plan,
+            plan=dec_to.command_plan,
             prompt_payload="hang-timeout",
             attempt_uid="att-timeout-1",
             timeout_seconds=0.35,

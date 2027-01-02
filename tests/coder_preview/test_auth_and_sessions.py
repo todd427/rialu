@@ -494,7 +494,7 @@ print(json.dumps({"event_id": "ag-4", "type": "result", "message": "Done turn 1"
         cancel_acknowledged=False,
     )
     assert r_unc.status == "held"
-    assert s_unc.state == "unknown_uncertain"
+    assert s_unc.state == "unknown"
 
     # Acknowledged cancel -> terminal cancelled; late events CANNOT reopen it!
     r_can = mgr.submit_session_intent(

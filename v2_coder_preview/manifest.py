@@ -40,6 +40,22 @@ FIRSTLIGHT_FLOWERS: tuple[tuple[str, str, str], ...] = (
     ("tulip", "Tulip", "🌷"),
 )
 
+CANONICAL_WORKER_UID_BY_FLOWER: dict[str, str] = {
+    host: f"wrk_{host}" for host, _, _ in FIRSTLIGHT_FLOWERS
+}
+
+# Explicit legacy alias mapping from CODER-001 synthetic IDs to canonical ops-preview/0.1 UIDs.
+# Aliases are NEVER used for implicit authorization; only exact known flower pairs map deterministically.
+LEGACY_WORKER_ALIAS_MAP: dict[str, str] = {
+    f"worker-{host}-01": f"wrk_{host}" for host, _, _ in FIRSTLIGHT_FLOWERS
+}
+
+
+def canonicalize_worker_uid(worker_uid: str) -> str:
+    """Resolve known CODER-001 legacy synthetic aliases to canonical Firstlight `wrk_<flower>` UIDs."""
+    cleaned = worker_uid.strip() if isinstance(worker_uid, str) else ""
+    return LEGACY_WORKER_ALIAS_MAP.get(cleaned, cleaned)
+
 # Policy default exclusions (explicitly configurable per policy snapshot, default matches Wave 11 contract)
 DEFAULT_POLICY_EXCLUDED_WORKERS: frozenset[str] = frozenset({"rose"})
 
@@ -162,6 +178,30 @@ class PermissionProfileSpec:
 
 
 @dataclass(frozen=True)
+class TypedFlagSpec:
+    """Strict allowlisted optional provider CLI flag schema (CODER-REV-01)."""
+
+    flag: str
+    arity: int = 0  # 0 (boolean flag) or 1 (flag + single typed value token)
+    value_kind: str = "none"  # none | enum | positive_int
+    allowed_values: tuple[str, ...] = ()
+    min_int: Optional[int] = None
+    max_int: Optional[int] = None
+    allow_equals_form: bool = False  # Reject --flag=value unless explicitly permitted
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "flag": self.flag,
+            "arity": self.arity,
+            "value_kind": self.value_kind,
+            "allowed_values": list(self.allowed_values),
+            "min_int": self.min_int,
+            "max_int": self.max_int,
+            "allow_equals_form": self.allow_equals_form,
+        }
+
+
+@dataclass(frozen=True)
 class AuthSpec:
     """Documented authentication flow and constraints for a provider CLI."""
 
@@ -173,12 +213,26 @@ class AuthSpec:
     unknown_remote_behavior_notes: str
     public_docs_url: str
 
+    @property
+    def auth_methods(self) -> tuple[str, ...]:
+        if self.supports_taisce_api_key_ref:
+            return ("provider_account", "vault_reference")
+        return ("provider_account",)
+
+    @property
+    def unsupported_auth_methods(self) -> tuple[str, ...]:
+        if self.supports_taisce_api_key_ref:
+            return ()
+        return ("vault_reference",)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "provider_account_login_template": list(self.provider_account_login_template),
             "provider_status_template": list(self.provider_status_template),
             "supports_no_browser_or_device_flow": self.supports_no_browser_or_device_flow,
             "supports_taisce_api_key_ref": self.supports_taisce_api_key_ref,
+            "auth_methods": list(self.auth_methods),
+            "unsupported_auth_methods": list(self.unsupported_auth_methods),
             "provider_policy_notes": self.provider_policy_notes,
             "unknown_remote_behavior_notes": self.unknown_remote_behavior_notes,
             "public_docs_url": self.public_docs_url,
@@ -208,6 +262,7 @@ class ProviderCapabilityManifest:
     forbidden_flags: tuple[str, ...]
     docs: tuple[ProviderDocReference, ...]
     parity_notes: str
+    allowed_extra_flags: tuple[TypedFlagSpec, ...] = ()
 
     def __post_init__(self) -> None:
         if self.coder not in SUPPORTED_CODERS:
@@ -216,6 +271,12 @@ class ProviderCapabilityManifest:
             raise ValueError("Vendor real process execution must NOT be exposed in v2_coder_preview")
         if self.prompt_delivery_mode != "stdin":
             raise ValueError("Prompt must be separated from argv via stdin delivery")
+
+    def get_allowed_extra_flag(self, flag: str) -> Optional[TypedFlagSpec]:
+        for spec in self.allowed_extra_flags:
+            if spec.flag == flag:
+                return spec
+        return None
 
     def get_permission_profile(self, profile: str) -> Optional[PermissionProfileSpec]:
         for spec in self.permission_profiles:
@@ -256,6 +317,18 @@ class ProviderCapabilityManifest:
                 c.operation: c.to_dict() for c in self.capabilities
             },
             "auth": self.auth.to_dict(),
+            "auth_methods": list(self.auth.auth_methods),
+            "unsupported_auth_methods": list(self.auth.unsupported_auth_methods),
+            "supported_modes": (
+                ["headless"]
+                if self.headless_resume_qualified_offline
+                else ["headless_start_only", "qualified_interactive_fallback"]
+            ),
+            "supported_operations": [
+                c.operation for c in self.capabilities if c.fake_verified
+            ],
+            "headless_native_resume_qualified": self.headless_resume_qualified_offline,
+            "allowed_extra_flags": [f.to_dict() for f in self.allowed_extra_flags],
             "forbidden_flags": list(self.forbidden_flags),
             "docs": [d.to_dict() for d in self.docs],
             "parity_notes": self.parity_notes,
@@ -341,12 +414,13 @@ def build_default_provider_manifests() -> dict[str, ProviderCapabilityManifest]:
             provider_account_login_template=("agy", "login", "--no-browser"),
             provider_status_template=("agy", "login", "--status"),
             supports_no_browser_or_device_flow="documented",
-            supports_taisce_api_key_ref=True,
-            provider_policy_notes="Google account OAuth via `--no-browser` prints one-time authorization URL and accepts verification code in private worker channel; or approved scoped API credential via Taisce reference.",
+            supports_taisce_api_key_ref=False,
+            provider_policy_notes="Google account OAuth via `--no-browser` prints one-time authorization URL and accepts verification code in private worker channel; vault_reference API-key mode is NOT declared supported in ops-preview/0.1.",
             unknown_remote_behavior_notes="Exact token refresh TTL, `--status` JSON schema across installed AGY versions, and remote SSH callback edge cases remain unqualified until live worker qualification.",
             public_docs_url="https://antigravity.google/docs/install/",
         ),
         forbidden_flags=tuple(sorted(GLOBAL_FORBIDDEN_FLAGS | {"--auto-approve", "--full-auto"})),
+        allowed_extra_flags=(),
         docs=(
             ProviderDocReference(
                 provider="agy",
@@ -445,6 +519,15 @@ def build_default_provider_manifests() -> dict[str, ProviderCapabilityManifest]:
                 GLOBAL_FORBIDDEN_FLAGS
                 | {"--full-auto", "--ask-for-approval=never", "--sandbox=danger-full-access"}
             )
+        ),
+        allowed_extra_flags=(
+            TypedFlagSpec(
+                flag="--color",
+                arity=1,
+                value_kind="enum",
+                allowed_values=("never",),
+                allow_equals_form=False,
+            ),
         ),
         docs=(
             ProviderDocReference(
@@ -553,6 +636,16 @@ def build_default_provider_manifests() -> dict[str, ProviderCapabilityManifest]:
                 | {"--permission-mode=bypassPermissions", "--permission-mode=dontAsk"}
             )
         ),
+        allowed_extra_flags=(
+            TypedFlagSpec(
+                flag="--max-turns",
+                arity=1,
+                value_kind="positive_int",
+                min_int=1,
+                max_int=50,
+                allow_equals_form=False,
+            ),
+        ),
         docs=(
             ProviderDocReference(
                 provider="claude",
@@ -644,12 +737,13 @@ def build_default_provider_manifests() -> dict[str, ProviderCapabilityManifest]:
             provider_account_login_template=("mcode", "login", "--region", "global"),
             provider_status_template=("mcode", "status"),
             supports_no_browser_or_device_flow="unknown_remote_callback",
-            supports_taisce_api_key_ref=True,
-            provider_policy_notes="Global accounts require `mcode login --region global` (distinct from mainland China `mcode login`); official docs show `/status` inside interactive TUI, so headless non-interactive status probe requires local version qualification. Never copy tokens between machines.",
+            supports_taisce_api_key_ref=False,
+            provider_policy_notes="Global accounts require `mcode login --region global` (distinct from mainland China `mcode login`); vault_reference API-key mode is NOT declared supported in ops-preview/0.1. Official docs show `/status` inside interactive TUI, so headless non-interactive status probe requires local version qualification. Never copy tokens between machines.",
             unknown_remote_behavior_notes="Exact non-browser SSH callback behavior for `mcode login --region global` and machine-readable CLI auth status exit codes are unqualified locally.",
             public_docs_url="https://code.minimax.io/docs/cli/quick-start",
         ),
         forbidden_flags=tuple(sorted(GLOBAL_FORBIDDEN_FLAGS | {"--region=cn-auto-fallback"})),
+        allowed_extra_flags=(),
         docs=(
             ProviderDocReference(
                 provider="mcode",
@@ -718,6 +812,7 @@ class WorkerSnapshot:
     policy_excluded: bool = False
     policy_exclusion_reason: Optional[str] = None
     coders: tuple[WorkerCoderState, ...] = ()
+    aliases: tuple[str, ...] = ()
 
     def get_coder_state(self, coder: str) -> Optional[WorkerCoderState]:
         for c in self.coders:
@@ -730,6 +825,7 @@ class WorkerSnapshot:
             "worker_uid": self.worker_uid,
             "name": self.name,
             "floral_icon": self.floral_icon,
+            "aliases": list(self.aliases),
             "online": self.online,
             "freshness": self.freshness,
             "heartbeat_age_seconds": self.heartbeat_age_seconds,
@@ -778,7 +874,8 @@ class CoderManifestRegistry:
             "real_execution_exposed": False,
             "firstlight_pinned_commit": FIRSTLIGHT_PINNED_COMMIT,
             "firstlight_flowers": [
-                {"host": h, "display_name": n, "icon": i} for h, n, i in FIRSTLIGHT_FLOWERS
+                {"worker_uid": f"wrk_{h}", "host": h, "display_name": n, "icon": i}
+                for h, n, i in FIRSTLIGHT_FLOWERS
             ],
             "default_policy_excluded_workers": sorted(DEFAULT_POLICY_EXCLUDED_WORKERS),
             "ownership_boundaries": OWNERSHIP_BOUNDARIES,

@@ -18,6 +18,7 @@ from v2_coder_preview.auth import (
     WorkerAuthStateMachine,
 )
 from v2_coder_preview.fake_executor import (
+    AttemptConflictError,
     DuplicateLaunchError,
     FakeBinaryExecutor,
     FakeBinaryRegistration,
@@ -26,6 +27,7 @@ from v2_coder_preview.fake_executor import (
     UnsafeExecutableError,
 )
 from v2_coder_preview.manifest import (
+    CANONICAL_WORKER_UID_BY_FLOWER,
     CODER_MANIFEST_SCHEMA_VERSION,
     CoderManifestRegistry,
     DEFAULT_POLICY_EXCLUDED_WORKERS,
@@ -33,17 +35,21 @@ from v2_coder_preview.manifest import (
     FIRSTLIGHT_FLOWERS,
     FIRSTLIGHT_PINNED_COMMIT,
     GLOBAL_FORBIDDEN_FLAGS,
+    LEGACY_WORKER_ALIAS_MAP,
     OPS_PREVIEW_CONTRACT_VERSION,
     OWNERSHIP_BOUNDARIES,
     PERMISSION_PROFILES,
     ProviderCapabilityManifest,
     REAL_QUALIFICATION_STATUS,
     SUPPORTED_CODERS,
+    TypedFlagSpec,
     WorkerCoderState,
     WorkerSnapshot,
     build_default_provider_manifests,
+    canonicalize_worker_uid,
 )
 from v2_coder_preview.parser import (
+    CRITICAL_CONTROL_EVENT_TYPES,
     NORMALIZED_EVENT_TYPES,
     NormalizedEvent,
     StreamEventParser,
@@ -67,12 +73,14 @@ from v2_coder_preview.redaction import (
 )
 from v2_coder_preview.sessions import (
     AgentSessionRecord,
+    LAUNCHABLE_SESSION_STATES,
     SESSION_STATES,
     SessionIdentity,
     SessionIntentResponse,
     SessionLifecycleManager,
     TERMINAL_SESSION_STATES,
     TURN_STATES,
+    UNCERTAIN_SESSION_STATES,
 )
 from v2_coder_preview.vectors import (
     build_conformance_vector_bundle,
@@ -84,11 +92,14 @@ __all__ = [
     "AUTH_METHODS",
     "AUTH_STATES",
     "AgentSessionRecord",
+    "AttemptConflictError",
     "AuthChallenge",
     "AuthIntentResponse",
     "AuthScopeRecord",
     "BoundedBuffer",
+    "CANONICAL_WORKER_UID_BY_FLOWER",
     "CODER_MANIFEST_SCHEMA_VERSION",
+    "CRITICAL_CONTROL_EVENT_TYPES",
     "CoderAdapterPlanner",
     "CoderManifestRegistry",
     "CommandPlan",
@@ -104,6 +115,8 @@ __all__ = [
     "FakeBinaryRegistration",
     "FakeExecutionResult",
     "GLOBAL_FORBIDDEN_FLAGS",
+    "LAUNCHABLE_SESSION_STATES",
+    "LEGACY_WORKER_ALIAS_MAP",
     "NORMALIZED_EVENT_TYPES",
     "NormalizedEvent",
     "OPS_PREVIEW_CONTRACT_VERSION",
@@ -129,6 +142,8 @@ __all__ = [
     "TaisceCredentialRefRecord",
     "TaisceUnavailableError",
     "TokenMetrics",
+    "TypedFlagSpec",
+    "UNCERTAIN_SESSION_STATES",
     "UnsafeExecutableError",
     "UnsafePlanError",
     "WorkerAuthStateMachine",
@@ -138,4 +153,5 @@ __all__ = [
     "build_default_provider_manifests",
     "build_fake_event_stream_fixtures",
     "build_synthetic_workers",
+    "canonicalize_worker_uid",
 ]

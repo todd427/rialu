@@ -39,6 +39,21 @@ NORMALIZED_EVENT_TYPES: frozenset[str] = frozenset({
     "provenance_conflict",
 })
 
+# Security-critical control and terminal events MUST ALWAYS be parsed and emitted
+# even after the raw display BoundedBuffer has filled/truncated (CODER-REV-02).
+CRITICAL_CONTROL_EVENT_TYPES: frozenset[str] = frozenset({
+    "session_init",
+    "provenance_conflict",
+    "auth_expired",
+    "quota_exhausted",
+    "permission_prompt",
+    "provider_error",
+    "checkpoint_reached",
+    "turn_completed",
+})
+
+_MAX_PARSE_LINE_BYTES = 65536
+
 _PERMISSION_PROMPT_CUES: tuple[str, ...] = (
     "do you want to proceed",
     "approve or deny",
@@ -226,6 +241,8 @@ class StreamEventParser:
         self.latest_metrics: Optional[TokenMetrics] = None
         self.total_redactions: int = 0
         self.parse_error_count: int = 0
+        self.suppressed_non_critical_events: int = 0
+        self._max_parse_line_bytes: int = max(_MAX_PARSE_LINE_BYTES, self.stdout_buffer.max_line_bytes * 4)
 
     def _next_seq(self) -> int:
         self._seq += 1
@@ -274,25 +291,77 @@ class StreamEventParser:
         return ev
 
     def feed_stdout_line(self, raw_line: str, observed_at_utc: str = "2027-01-01T00:00:00Z") -> Optional[NormalizedEvent]:
-        """Parse one NDJSON line from fake provider stdout."""
+        """Parse one NDJSON line from fake provider stdout.
+
+        Decouples display buffer retention (BoundedBuffer) from control-plane parsing
+        so critical control/terminal events (provenance_conflict, auth_expired,
+        quota_exhausted, permission_prompt, provider_error, checkpoint_reached,
+        turn_completed, session_init) are NEVER silently dropped when display buffers fill.
+        """
         stripped = raw_line.strip()
         if not stripped:
             return None
 
-        redacted_raw = self.redactor.redact_text(stripped)
+        # Bound line size examined for parsing/redaction to protect memory from giant lines.
+        raw_bytes = stripped.encode("utf-8", errors="replace")
+        oversized = len(raw_bytes) > self._max_parse_line_bytes
+        parse_input = (
+            raw_bytes[: self._max_parse_line_bytes].decode("utf-8", errors="ignore")
+            if oversized
+            else stripped
+        )
+
+        redacted_raw = self.redactor.redact_text(parse_input)
         retained = self.stdout_buffer.append_line(redacted_raw.text)
 
-        if not retained:
-            # Buffer limit reached — still account for redaction without storing unbounded text
-            self.total_redactions += redacted_raw.redaction_count
-            return None
-
-        # Parse JSON from original line, then immediately sanitize the parsed object!
-        # (We never keep unredacted strings anywhere.)
+        # Parse JSON from bounded line, then immediately sanitize the parsed object!
+        # (We never retain unredacted strings anywhere.)
         try:
-            parsed = json.loads(stripped)
+            parsed = json.loads(parse_input)
         except json.JSONDecodeError:
             self.parse_error_count += 1
+            low_raw = redacted_raw.text.lower()
+            # Even malformed/truncated lines may contain critical auth/quota/permission cues
+            if any(cue in low_raw for cue in _AUTH_EXPIRED_CUES):
+                return self._emit(
+                    event_type="auth_expired",
+                    source_event_id=f"malformed-auth-{self._seq + 1}",
+                    observed_at_utc=observed_at_utc,
+                    summary=f"Authentication expired or rejected (non-JSON): {redacted_raw.text[:160]}",
+                    requires_user_action=True,
+                    error_code="AUTH_EXPIRED",
+                    redaction_count=redacted_raw.redaction_count,
+                    redacted_categories=redacted_raw.categories,
+                    metadata={"buffer_truncated": self.stdout_buffer.truncated, "display_buffer_retained": retained},
+                )
+            if any(cue in low_raw for cue in _QUOTA_EXHAUSTED_CUES):
+                return self._emit(
+                    event_type="quota_exhausted",
+                    source_event_id=f"malformed-quota-{self._seq + 1}",
+                    observed_at_utc=observed_at_utc,
+                    summary=f"Provider quota/rate limit reached (non-JSON): {redacted_raw.text[:160]}",
+                    requires_user_action=True,
+                    error_code="QUOTA_EXHAUSTED",
+                    redaction_count=redacted_raw.redaction_count,
+                    redacted_categories=redacted_raw.categories,
+                    metadata={"buffer_truncated": self.stdout_buffer.truncated, "display_buffer_retained": retained},
+                )
+            if any(cue in low_raw for cue in _PERMISSION_PROMPT_CUES):
+                return self._emit(
+                    event_type="permission_prompt",
+                    source_event_id=f"malformed-perm-{self._seq + 1}",
+                    observed_at_utc=observed_at_utc,
+                    summary=f"Permission/consent prompt surfaced (non-JSON): {redacted_raw.text[:160]}",
+                    requires_user_action=True,
+                    error_code="PERMISSION_PROMPT_HELD",
+                    redaction_count=redacted_raw.redaction_count,
+                    redacted_categories=redacted_raw.categories,
+                    metadata={"buffer_truncated": self.stdout_buffer.truncated, "display_buffer_retained": retained},
+                )
+            if not retained:
+                self.total_redactions += redacted_raw.redaction_count
+                self.suppressed_non_critical_events += 1
+                return None
             return self._emit(
                 event_type="parse_error",
                 source_event_id=f"malformed-{self._seq + 1}",
@@ -306,6 +375,10 @@ class StreamEventParser:
 
         if not isinstance(parsed, dict):
             self.parse_error_count += 1
+            if not retained:
+                self.total_redactions += redacted_raw.redaction_count
+                self.suppressed_non_critical_events += 1
+                return None
             return self._emit(
                 event_type="parse_error",
                 source_event_id=f"non-object-{self._seq + 1}",
@@ -319,13 +392,14 @@ class StreamEventParser:
         clean_payload, red_count, red_cats = self.redactor.sanitize_mapping(parsed)
         source_ev_id = str(clean_payload.get("event_id") or clean_payload.get("id") or f"line-{self._seq + 1}")
         ev_ts = str(clean_payload.get("timestamp") or observed_at_utc)
+        extra_meta: dict[str, Any] = {} if retained else {"display_buffer_truncated": True}
 
         # Model provenance
         model_val = clean_payload.get("model")
         if isinstance(model_val, str) and model_val.strip():
             self.model = model_val.strip()
 
-        # Native session ID capture & immutability enforcement
+        # Native session ID capture & immutability enforcement (ALWAYS active, even when buffer full!)
         seen_native = _extract_native_id(self.coder, clean_payload)
         if seen_native:
             if self.native_session_ref is None:
@@ -343,9 +417,12 @@ class StreamEventParser:
                     error_code="NATIVE_SESSION_MISMATCH",
                     redaction_count=red_count,
                     redacted_categories=red_cats,
+                    metadata=extra_meta,
                 )
 
         metrics = _extract_metrics(clean_payload)
+        if metrics is not None:
+            self.latest_metrics = metrics
         raw_type = str(clean_payload.get("type") or clean_payload.get("event") or "").strip().lower()
         subtype = str(clean_payload.get("subtype") or "").strip().lower()
         message_text = str(
@@ -367,21 +444,10 @@ class StreamEventParser:
                 token_metrics=metrics,
                 redaction_count=red_count,
                 redacted_categories=red_cats,
-                metadata={"subtype": subtype or raw_type},
+                metadata={**extra_meta, "subtype": subtype or raw_type},
             )
 
-        if raw_type in ("turn.started", "turn_started"):
-            return self._emit(
-                event_type="turn_started",
-                source_event_id=source_ev_id,
-                observed_at_utc=ev_ts,
-                summary="Agent turn started.",
-                token_metrics=metrics,
-                redaction_count=red_count,
-                redacted_categories=red_cats,
-            )
-
-        if raw_type in ("permission_request", "permission_prompt", "approval_required") or any(
+        if raw_type in ("permission_request", "permission_prompt", "permission.prompt", "approval_required") or any(
             cue in low_msg for cue in _PERMISSION_PROMPT_CUES
         ):
             return self._emit(
@@ -393,10 +459,10 @@ class StreamEventParser:
                 error_code="PERMISSION_PROMPT_HELD",
                 redaction_count=red_count,
                 redacted_categories=red_cats,
-                metadata={"tool": clean_payload.get("tool")},
+                metadata={**extra_meta, "tool": clean_payload.get("tool")},
             )
 
-        if raw_type in ("auth_expired", "auth_error") or any(cue in low_msg for cue in _AUTH_EXPIRED_CUES):
+        if raw_type in ("auth_expired", "auth.expired", "auth_error") or any(cue in low_msg for cue in _AUTH_EXPIRED_CUES):
             return self._emit(
                 event_type="auth_expired",
                 source_event_id=source_ev_id,
@@ -406,9 +472,10 @@ class StreamEventParser:
                 error_code="AUTH_EXPIRED",
                 redaction_count=red_count,
                 redacted_categories=red_cats,
+                metadata=extra_meta,
             )
 
-        if raw_type in ("quota_exhausted", "rate_limit") or any(cue in low_msg for cue in _QUOTA_EXHAUSTED_CUES):
+        if raw_type in ("quota_exhausted", "quota.exhausted", "rate_limit") or any(cue in low_msg for cue in _QUOTA_EXHAUSTED_CUES):
             return self._emit(
                 event_type="quota_exhausted",
                 source_event_id=source_ev_id,
@@ -416,6 +483,62 @@ class StreamEventParser:
                 summary=f"Provider quota/rate limit reached: {message_text[:160]}",
                 requires_user_action=True,
                 error_code="QUOTA_EXHAUSTED",
+                redaction_count=red_count,
+                redacted_categories=red_cats,
+                metadata=extra_meta,
+            )
+
+        if raw_type in ("checkpoint", "checkpoint_reached"):
+            return self._emit(
+                event_type="checkpoint_reached",
+                source_event_id=source_ev_id,
+                observed_at_utc=ev_ts,
+                summary=f"Safe checkpoint recorded: {message_text[:160]}",
+                token_metrics=metrics,
+                redaction_count=red_count,
+                redacted_categories=red_cats,
+                metadata={**extra_meta, "checkpoint_ref": clean_payload.get("checkpoint_ref")},
+            )
+
+        if raw_type in ("result", "turn.completed", "turn_completed", "done"):
+            return self._emit(
+                event_type="turn_completed",
+                source_event_id=source_ev_id,
+                observed_at_utc=ev_ts,
+                summary=f"Model turn completed (scientific acceptance NOT implied): {message_text[:140]}",
+                token_metrics=metrics,
+                redaction_count=red_count,
+                redacted_categories=red_cats,
+                metadata={**extra_meta, "scientific_verdict": "not_assessed"},
+            )
+
+        if raw_type in ("error", "provider_error", "turn.failed"):
+            code = str(clean_payload.get("code") or "PROVIDER_ERROR")
+            return self._emit(
+                event_type="provider_error",
+                source_event_id=source_ev_id,
+                observed_at_utc=ev_ts,
+                summary=f"Provider error ({code}): {message_text[:160]}",
+                requires_user_action=True,
+                error_code=code,
+                redaction_count=red_count,
+                redacted_categories=red_cats,
+                metadata=extra_meta,
+            )
+
+        # Non-critical events are bounded by display buffer retention to keep memory bounded
+        if not retained:
+            self.total_redactions += red_count
+            self.suppressed_non_critical_events += 1
+            return None
+
+        if raw_type in ("turn.started", "turn_started"):
+            return self._emit(
+                event_type="turn_started",
+                source_event_id=source_ev_id,
+                observed_at_utc=ev_ts,
+                summary="Agent turn started.",
+                token_metrics=metrics,
                 redaction_count=red_count,
                 redacted_categories=red_cats,
             )
@@ -446,43 +569,6 @@ class StreamEventParser:
                 metadata={"tool": tool_name},
             )
 
-        if raw_type in ("checkpoint", "checkpoint_reached"):
-            return self._emit(
-                event_type="checkpoint_reached",
-                source_event_id=source_ev_id,
-                observed_at_utc=ev_ts,
-                summary=f"Safe checkpoint recorded: {message_text[:160]}",
-                token_metrics=metrics,
-                redaction_count=red_count,
-                redacted_categories=red_cats,
-                metadata={"checkpoint_ref": clean_payload.get("checkpoint_ref")},
-            )
-
-        if raw_type in ("result", "turn.completed", "turn_completed", "done"):
-            return self._emit(
-                event_type="turn_completed",
-                source_event_id=source_ev_id,
-                observed_at_utc=ev_ts,
-                summary=f"Model turn completed (scientific acceptance NOT implied): {message_text[:140]}",
-                token_metrics=metrics,
-                redaction_count=red_count,
-                redacted_categories=red_cats,
-                metadata={"scientific_verdict": "not_assessed"},
-            )
-
-        if raw_type in ("error", "provider_error", "turn.failed"):
-            code = str(clean_payload.get("code") or "PROVIDER_ERROR")
-            return self._emit(
-                event_type="provider_error",
-                source_event_id=source_ev_id,
-                observed_at_utc=ev_ts,
-                summary=f"Provider error ({code}): {message_text[:160]}",
-                requires_user_action=True,
-                error_code=code,
-                redaction_count=red_count,
-                redacted_categories=red_cats,
-            )
-
         if raw_type in ("usage", "metrics", "metrics_update"):
             return self._emit(
                 event_type="metrics_update",
@@ -506,16 +592,21 @@ class StreamEventParser:
         )
 
     def feed_stderr_line(self, raw_line: str, observed_at_utc: str = "2027-01-01T00:00:00Z") -> Optional[NormalizedEvent]:
-        """Redact and record a stderr diagnostic line within bounded buffer."""
+        """Redact and parse a stderr diagnostic line, always emitting critical auth/quota/permission cues."""
         stripped = raw_line.strip()
         if not stripped:
             return None
 
-        red = self.redactor.redact_text(stripped)
+        raw_bytes = stripped.encode("utf-8", errors="replace")
+        parse_input = (
+            raw_bytes[: self._max_parse_line_bytes].decode("utf-8", errors="ignore")
+            if len(raw_bytes) > self._max_parse_line_bytes
+            else stripped
+        )
+
+        red = self.redactor.redact_text(parse_input)
         retained = self.stderr_buffer.append_line(red.text)
-        if not retained:
-            self.total_redactions += red.redaction_count
-            return None
+        extra_meta: dict[str, Any] = {} if retained else {"display_buffer_truncated": True}
 
         low = red.text.lower()
         if any(cue in low for cue in _AUTH_EXPIRED_CUES):
@@ -528,6 +619,7 @@ class StreamEventParser:
                 error_code="AUTH_EXPIRED",
                 redaction_count=red.redaction_count,
                 redacted_categories=red.categories,
+                metadata=extra_meta,
             )
         if any(cue in low for cue in _QUOTA_EXHAUSTED_CUES):
             return self._emit(
@@ -539,6 +631,7 @@ class StreamEventParser:
                 error_code="QUOTA_EXHAUSTED",
                 redaction_count=red.redaction_count,
                 redacted_categories=red.categories,
+                metadata=extra_meta,
             )
         if any(cue in low for cue in _PERMISSION_PROMPT_CUES):
             return self._emit(
@@ -550,7 +643,13 @@ class StreamEventParser:
                 error_code="PERMISSION_PROMPT_HELD",
                 redaction_count=red.redaction_count,
                 redacted_categories=red.categories,
+                metadata=extra_meta,
             )
+
+        if not retained:
+            self.total_redactions += red.redaction_count
+            self.suppressed_non_critical_events += 1
+            return None
 
         return self._emit(
             event_type="stderr_line",

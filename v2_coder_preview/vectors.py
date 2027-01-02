@@ -34,9 +34,10 @@ def build_synthetic_workers() -> tuple[WorkerSnapshot, ...]:
     flower_map = {h: (name, icon) for h, name, icon in FIRSTLIGHT_FLOWERS}
 
     poppy = WorkerSnapshot(
-        worker_uid="worker-poppy-01",
+        worker_uid="wrk_poppy",
         name=flower_map["poppy"][0],
         floral_icon=flower_map["poppy"][1],
+        aliases=("worker-poppy-01",),
         online=True,
         freshness="fresh",
         heartbeat_age_seconds=8,
@@ -88,9 +89,10 @@ def build_synthetic_workers() -> tuple[WorkerSnapshot, ...]:
     )
 
     iris = WorkerSnapshot(
-        worker_uid="worker-iris-01",
+        worker_uid="wrk_iris",
         name=flower_map["iris"][0],
         floral_icon=flower_map["iris"][1],
+        aliases=("worker-iris-01",),
         online=True,
         freshness="fresh",
         heartbeat_age_seconds=12,
@@ -134,9 +136,10 @@ def build_synthetic_workers() -> tuple[WorkerSnapshot, ...]:
     )
 
     rose = WorkerSnapshot(
-        worker_uid="worker-rose-01",
+        worker_uid="wrk_rose",
         name=flower_map["rose"][0],
         floral_icon=flower_map["rose"][1],
+        aliases=("worker-rose-01",),
         online=True,
         freshness="fresh",
         heartbeat_age_seconds=5,
@@ -155,9 +158,10 @@ def build_synthetic_workers() -> tuple[WorkerSnapshot, ...]:
     )
 
     lava = WorkerSnapshot(
-        worker_uid="worker-lava-01",
+        worker_uid="wrk_lava",
         name=flower_map["lava"][0],
         floral_icon=flower_map["lava"][1],
+        aliases=("worker-lava-01",),
         online=False,
         freshness="stale",
         heartbeat_age_seconds=None,
@@ -326,17 +330,21 @@ def build_conformance_vector_bundle() -> dict[str, Any]:
     taisce.register(
         TaisceCredentialRefRecord(
             taisce_ref="taisce://ref/demo/iris/claude/api-key-01",
-            bound_worker_uid="worker-iris-01",
+            bound_worker_uid="wrk_iris",
             bound_coder="claude",
             bound_account_ref="acct-demo-owner-claude",
             expires_at_utc="2027-01-02T00:00:00Z",
         )
     )
-    auth = WorkerAuthStateMachine(registry=registry, taisce=taisce)
+    auth = WorkerAuthStateMachine(
+        registry=registry,
+        taisce=taisce,
+        strict_manifest_auth_methods=True,
+    )
     # Seed verified_demo for poppy/agy and poppy/mcode to mirror worker snapshot
     c_agy = auth.initiate_auth_intent(
         request_uid="vec-auth-init-agy",
-        worker_uid="worker-poppy-01",
+        worker_uid="wrk_poppy",
         coder="agy",
         account_ref="acct-demo-owner-agy",
         method="provider_account",
@@ -345,13 +353,13 @@ def build_conformance_vector_bundle() -> dict[str, Any]:
     c_agy_done = auth.complete_challenge(
         request_uid="vec-auth-done-agy",
         challenge_uid=c_agy.challenge_metadata["challenge_uid"],
-        worker_uid="worker-poppy-01",
+        worker_uid="wrk_poppy",
         coder="agy",
         account_ref="acct-demo-owner-agy",
     )
     c_mc = auth.initiate_auth_intent(
         request_uid="vec-auth-init-mcode",
-        worker_uid="worker-poppy-01",
+        worker_uid="wrk_poppy",
         coder="mcode",
         account_ref="acct-demo-owner-mcode",
         method="provider_account",
@@ -360,17 +368,25 @@ def build_conformance_vector_bundle() -> dict[str, Any]:
     auth.complete_challenge(
         request_uid="vec-auth-done-mcode",
         challenge_uid=c_mc.challenge_metadata["challenge_uid"],
-        worker_uid="worker-poppy-01",
+        worker_uid="wrk_poppy",
         coder="mcode",
         account_ref="acct-demo-owner-mcode",
     )
     v_claude = auth.initiate_auth_intent(
         request_uid="vec-auth-vault-claude",
-        worker_uid="worker-iris-01",
+        worker_uid="wrk_iris",
         coder="claude",
         account_ref="acct-demo-owner-claude",
         method="vault_reference",
         taisce_ref="taisce://ref/demo/iris/claude/api-key-01",
+    )
+    v_agy_unsupported = auth.initiate_auth_intent(
+        request_uid="vec-auth-vault-agy-unsupported",
+        worker_uid="wrk_poppy",
+        coder="agy",
+        account_ref="acct-demo-owner-agy",
+        method="vault_reference",
+        taisce_ref="taisce://ref/demo/poppy/agy/unsupported-01",
     )
 
     # Work-intent planning vectors
@@ -390,7 +406,7 @@ def build_conformance_vector_bundle() -> dict[str, Any]:
             request_uid="vec-work-rose-001",
             instruction="Run review on Rose.",
             coder="agy",
-            worker="worker-rose-01",
+            worker="wrk_rose",
             permission_profile="read_only_review",
             worktree_ref="wt-demo-002",
         ),
@@ -401,7 +417,7 @@ def build_conformance_vector_bundle() -> dict[str, Any]:
             request_uid="vec-work-quota-001",
             instruction="Run Codex on Iris where quota is exhausted.",
             coder="codex",
-            worker="worker-iris-01",
+            worker="wrk_iris",
             permission_profile="standard_coding",
             worktree_ref="wt-demo-003",
         ),
@@ -412,10 +428,31 @@ def build_conformance_vector_bundle() -> dict[str, Any]:
             request_uid="vec-work-bypass-001",
             instruction="Attempt bypass flag.",
             coder="claude",
-            worker="worker-iris-01",
+            worker="wrk_iris",
             permission_profile="standard_coding",
             requested_billing_mode="vault_reference",
             extra_flags=("--dangerously-skip-permissions",),
+        ),
+        workers,
+    )
+    plan_traversal_denied = planner.plan(
+        PlanRequest(
+            request_uid="vec-work-traversal-001",
+            instruction="Attempt path traversal worktree.",
+            coder="mcode",
+            worker="wrk_poppy",
+            worktree_ref="wt/../../../etc",
+        ),
+        workers,
+    )
+    plan_unallowlisted_flag_denied = planner.plan(
+        PlanRequest(
+            request_uid="vec-work-flag-eq-001",
+            instruction="Attempt =value escalation.",
+            coder="codex",
+            worker="wrk_poppy",
+            permission_profile="read_only_review",
+            extra_flags=("--sandbox=workspace-write",),
         ),
         workers,
     )
@@ -426,7 +463,7 @@ def build_conformance_vector_bundle() -> dict[str, Any]:
         session_uid="sess-demo-agy-001",
         brief_uid="BRIEF-DEMO-001",
         coder="agy",
-        worker_uid="worker-poppy-01",
+        worker_uid="wrk_poppy",
         worktree_ref="wt-demo-001",
         account_ref="acct-demo-owner-agy",
         native_session_ref="demo-agy-conv-001",
@@ -435,7 +472,7 @@ def build_conformance_vector_bundle() -> dict[str, Any]:
         session_uid="sess-demo-mcode-001",
         brief_uid="BRIEF-DEMO-002",
         coder="mcode",
-        worker_uid="worker-poppy-01",
+        worker_uid="wrk_poppy",
         worktree_ref="wt-demo-002",
         account_ref="acct-demo-owner-mcode",
         native_session_ref="demo-mcode-sess-001",
@@ -444,7 +481,7 @@ def build_conformance_vector_bundle() -> dict[str, Any]:
         session_uid="sess-demo-unknown-001",
         brief_uid="BRIEF-DEMO-003",
         coder="agy",
-        worker_uid="worker-poppy-01",
+        worker_uid="wrk_poppy",
         worktree_ref="wt-demo-003",
         account_ref="acct-demo-owner-agy",
         native_session_ref=None,
@@ -457,6 +494,8 @@ def build_conformance_vector_bundle() -> dict[str, Any]:
         operation="resume",
         workers=workers,
         instruction="Continue from checkpoint cp-agy-001.",
+        expected_generation=s_agy.identity.generation,
+        expected_worktree_ref=s_agy.identity.worktree_ref,
     )
     res_mcode_resume_held = mgr.submit_session_intent(
         request_uid="vec-sess-resume-mcode",
@@ -480,7 +519,7 @@ def build_conformance_vector_bundle() -> dict[str, Any]:
         expected_revision=s_mcode.revision,
         operation="handoff",
         target_coder="agy",
-        target_worker="worker-poppy-01",
+        target_worker="wrk_poppy",
         target_account_ref="acct-demo-owner-agy",
     )
     res_sigstop_denied = mgr.submit_session_intent(
@@ -489,6 +528,14 @@ def build_conformance_vector_bundle() -> dict[str, Any]:
         expected_revision=s_agy.revision,
         operation="pause_at_checkpoint",
         use_sigstop=True,
+    )
+    res_stale_gen_conflict = mgr.submit_session_intent(
+        request_uid="vec-sess-resume-stale-gen",
+        session_uid=s_agy.identity.session_uid,
+        expected_revision=s_agy.revision,
+        operation="resume",
+        workers=workers,
+        expected_generation=99,
     )
 
     # Parse fake stream fixtures into normalized event vectors
@@ -503,13 +550,15 @@ def build_conformance_vector_bundle() -> dict[str, Any]:
             coder=coder_key,
             session_uid=f"vec-{name}",
             generation=1,
-            worker_uid="worker-poppy-01",
+            worker_uid="wrk_poppy",
             worktree_ref="wt-demo-vec",
             redactor=redactor,
         )
         for ln in lines:
             p.feed_stdout_line(ln)
         parsed_fixtures[name] = [e.to_dict() for e in p.events]
+
+    a2_sessions = mgr.list_sessions_a2()
 
     return {
         "contract_version": OPS_PREVIEW_CONTRACT_VERSION,
@@ -519,12 +568,16 @@ def build_conformance_vector_bundle() -> dict[str, Any]:
         "dispatch_performed": False,
         "manifest": registry.to_dict(),
         "workers_projection": [w.to_dict() for w in workers],
-        "sessions_projection": mgr.list_sessions(),
+        "sessions": a2_sessions["sessions"],
+        "simulated_sessions": a2_sessions["simulated_sessions"],
+        "sessions_projection": a2_sessions["simulated_sessions"],
         "work_intent_vectors": {
             "auto_recommended_held": plan_auto.to_dict(),
             "explicit_rose_policy_excluded": plan_rose_denied.to_dict(),
             "explicit_codex_quota_exhausted_no_fallback": plan_codex_quota.to_dict(),
             "bypass_flag_rejected": plan_bypass_denied.to_dict(),
+            "path_traversal_worktree_rejected": plan_traversal_denied.to_dict(),
+            "equals_override_flag_rejected": plan_unallowlisted_flag_denied.to_dict(),
         },
         "session_intent_vectors": {
             "agy_exact_resume_staged_held": res_agy_resume.to_dict(),
@@ -532,13 +585,15 @@ def build_conformance_vector_bundle() -> dict[str, Any]:
             "missing_native_id_resume_held": res_missing_native_held.to_dict(),
             "mcode_to_agy_explicit_handoff": res_handoff.to_dict(),
             "sigstop_checkpoint_denied": res_sigstop_denied.to_dict(),
+            "stale_generation_resume_conflict": res_stale_gen_conflict.to_dict(),
         },
         "auth_intent_vectors": {
             "provider_challenge_initiated": c_agy.to_dict(),
             "provider_challenge_verified_demo": c_agy_done.to_dict(),
             "taisce_vault_ref_verified_demo": v_claude.to_dict(),
+            "unsupported_vault_ref_for_agy_denied": v_agy_unsupported.to_dict(),
             "auth_is_not_authority_gate": auth.evaluate_dispatch_gate(
-                worker_uid="worker-poppy-01",
+                worker_uid="wrk_poppy",
                 coder="agy",
                 account_ref="acct-demo-owner-agy",
                 has_independent_authority_grant=False,
@@ -546,4 +601,41 @@ def build_conformance_vector_bundle() -> dict[str, Any]:
         },
         "fake_stream_fixtures_raw": fixtures,
         "fake_stream_fixtures_normalized": parsed_fixtures,
+        "ops_coordination_incompatibilities": [
+            {
+                "id": "OPS-REV-01",
+                "owner": "Poppy (RIALU-OPS-002)",
+                "target": "v2_ops_preview/backend.py",
+                "status": "open_in_ops_lane",
+                "summary": "Hosted assistant must be restricted to proposal-only dispositions (reject decline, retain_block, reopen with 403).",
+            },
+            {
+                "id": "OPS-REV-02",
+                "owner": "Poppy (RIALU-OPS-002)",
+                "target": "v2_ops_preview/ledger.py, v2_ops_preview/backend.py",
+                "status": "open_in_ops_lane",
+                "summary": "GET /decisions and session/work intent reads must enforce allowed_programme_uids alongside allowed_classifications.",
+            },
+            {
+                "id": "OPS-REV-03",
+                "owner": "Poppy (RIALU-OPS-002)",
+                "target": "v2_ops_preview/adapter_seam.py",
+                "status": "open_in_ops_lane",
+                "summary": "stage_safe_argv() embeds raw prompt inline in argv and uses partial blocklist; Poppy should delegate to remediated v2_coder_preview.planner with stdin prompt transport.",
+            },
+            {
+                "id": "OPS-REV-04",
+                "owner": "Poppy (RIALU-OPS-002)",
+                "target": "v2_ops_preview/backend.py, v2_ops_preview/ledger.py",
+                "status": "open_in_ops_lane",
+                "summary": "Reject boolean coercion on expected_generation (400) and cross-actor draft_uid updates (403).",
+            },
+            {
+                "id": "CODER-REV-06-OPS-TRANSPORT",
+                "owner": "Poppy (RIALU-OPS-002) & Tulip (RIALU-W13-INTEGRATION-001)",
+                "target": "v2_ops_preview/backend.py, v2_ops_integration/coder_bridge.py",
+                "status": "coordinated_via_neutral_vectors",
+                "summary": "v2_coder_preview now aligns wrk_<flower> UIDs, auth_methods/vault_reference declarations, ops-preview/0.1 session states (timeout/unknown), W11 A2 sessions vs simulated_sessions, capabilities, and linked_intent_uid; OPS transport should adopt stdin-only CommandPlan and unified auth/session intent shapes.",
+            },
+        ],
     }

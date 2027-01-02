@@ -29,11 +29,71 @@ from v2_coder_preview.manifest import (
     SUPPORTED_CODERS,
     WorkerCoderState,
     WorkerSnapshot,
+    canonicalize_worker_uid,
 )
+from v2_coder_preview.redaction import Redactor
 
-# Valid opaque session/worktree/request identifier pattern (prevents flag injection)
-_SAFE_OPAQUE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$")
-_SHELL_META_CHARS = frozenset(";|&$`><\n\r\x00")
+# Valid opaque session/worktree/request identifier pattern (prevents flag injection & path traversal)
+_SAFE_OPAQUE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
+_SAFE_TAISCE_REF_RE = re.compile(r"^taisce://ref/[a-z0-9][a-z0-9._/-]{2,95}$")
+_POSITIVE_INT_RE = re.compile(r"^[1-9][0-9]{0,6}$")
+_SHELL_META_CHARS = frozenset(";|&$`><\n\r\t\x00\\\"'")
+_FORBIDDEN_LATEST_ALIASES: frozenset[str] = frozenset({
+    "latest",
+    "last",
+    "current",
+    "head",
+    "@latest",
+    "prev",
+    "previous",
+})
+
+# Reserved flags that control permissions, approvals, session binding, worktree, model, or stream format.
+# These MUST NEVER be accepted via extra_flags (neither exact, =value, nor split-token forms).
+_RESERVED_OVERRIDE_FLAGS: frozenset[str] = frozenset({
+    "--permission-mode",
+    "--sandbox",
+    "-s",
+    "--approval-mode",
+    "--ask-for-approval",
+    "-a",
+    "--resume",
+    "--conversation",
+    "--session",
+    "--session-id",
+    "--thread",
+    "--thread-id",
+    "--cwd",
+    "--cd",
+    "-c",
+    "--workdir",
+    "--working-dir",
+    "--add-dir",
+    "--output-format",
+    "--model",
+    "-m",
+    "--profile",
+    "--config",
+    "--allowed-tools",
+    "--allowedtools",
+    "--disallowed-tools",
+    "--disallowedtools",
+    "--region",
+    "--with-api-key",
+    "--prompt-mode",
+    "--full-auto",
+    "--auto-approve",
+    "--print",
+    "-p",
+    "--last",
+    "--continue",
+    "--latest",
+    "-y",
+    "--yes",
+    "--yolo",
+})
+
+_PLANNER_REDACTOR = Redactor()
 
 EXCLUSION_CATEGORIES: frozenset[str] = frozenset({
     "auth",
@@ -194,40 +254,86 @@ class PlanDecision:
         }
 
 
-def _validate_opaque_id(value: str, field_name: str) -> None:
-    if not value or not _SAFE_OPAQUE_ID_RE.match(value):
-        raise UnsafePlanError(f"Invalid {field_name}: must match strict opaque identifier pattern")
+def _validate_opaque_id(
+    value: Any,
+    field_name: str,
+    *,
+    allow_taisce_ref: bool = False,
+    reject_latest: bool = False,
+    reject_secrets: bool = False,
+) -> None:
+    if not isinstance(value, str) or not value:
+        raise UnsafePlanError(f"Invalid {field_name}: must be a non-empty string")
     if value.startswith("-"):
         raise UnsafePlanError(f"Flag-like value rejected for {field_name}")
-    if any(ch in _SHELL_META_CHARS for ch in value):
-        raise UnsafePlanError(f"Shell metacharacter rejected in {field_name}")
+    if any(ch in _SHELL_META_CHARS for ch in value) or any(ch.isspace() for ch in value):
+        raise UnsafePlanError(f"Unsafe character or whitespace rejected in {field_name}")
+    if ".." in value:
+        raise UnsafePlanError(f"Path traversal sequence ('..') rejected in {field_name}")
+    if reject_secrets and _PLANNER_REDACTOR.contains_secret(value):
+        raise UnsafePlanError(f"Secret-bearing value rejected for {field_name}")
+
+    if allow_taisce_ref and value.startswith("taisce://ref/"):
+        if not _SAFE_TAISCE_REF_RE.match(value):
+            raise UnsafePlanError(f"Invalid Taisce reference format for {field_name}")
+        return
+
+    if "/" in value or "\\" in value:
+        raise UnsafePlanError(f"Path separator rejected in opaque identifier {field_name}")
+    if not _SAFE_OPAQUE_ID_RE.match(value):
+        raise UnsafePlanError(f"Invalid {field_name}: must match strict opaque identifier pattern")
+    if reject_latest and value.lower() in _FORBIDDEN_LATEST_ALIASES:
+        raise UnsafePlanError(f"Blind latest-session alias {value!r} rejected for {field_name}")
+
+
+def _validate_positive_generation(value: Any, field_name: str = "session_generation") -> None:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise UnsafePlanError(f"Invalid {field_name}: must be a positive integer (boolean rejected)")
 
 
 def _validate_extra_flags(
     extra_flags: Sequence[str],
     manifest: ProviderCapabilityManifest,
 ) -> Optional[ExclusionReason]:
-    forbidden = set(GLOBAL_FORBIDDEN_FLAGS) | set(manifest.forbidden_flags)
-    for flag in extra_flags:
-        f = flag.strip()
-        if not f:
+    """Fail-closed typed exact allowlist validation for optional provider extra_flags (CODER-REV-01)."""
+    forbidden_low = {tok.lower() for tok in (set(GLOBAL_FORBIDDEN_FLAGS) | set(manifest.forbidden_flags))}
+    seen_flags: set[str] = set()
+    idx = 0
+    total = len(extra_flags)
+
+    while idx < total:
+        raw_tok = extra_flags[idx]
+        if not isinstance(raw_tok, str):
             return ExclusionReason(
                 category="policy",
-                code="EMPTY_FLAG_REJECTED",
+                code="NON_STRING_FLAG_REJECTED",
                 worker_uid=None,
                 coder=manifest.coder,
-                message="Empty command flag rejected.",
+                message="Non-string flag token rejected.",
             )
-        if any(ch in _SHELL_META_CHARS for ch in f):
+        f = raw_tok.strip()
+        if not f or f != raw_tok:
+            return ExclusionReason(
+                category="policy",
+                code="EMPTY_OR_PADDED_FLAG_REJECTED",
+                worker_uid=None,
+                coder=manifest.coder,
+                message="Empty or whitespace-padded command flag rejected.",
+            )
+        if any(ch in _SHELL_META_CHARS for ch in f) or any(ch.isspace() for ch in f):
             return ExclusionReason(
                 category="policy",
                 code="SHELL_METACHARACTER_REJECTED",
                 worker_uid=None,
                 coder=manifest.coder,
-                message="Shell metacharacters are forbidden in planned argv.",
+                message="Shell metacharacters or whitespace are forbidden in planned argv.",
             )
+
+        flag_name, has_eq, eq_val = f.partition("=")
         low = f.lower()
-        if f in forbidden or any(tok.lower() == low for tok in forbidden):
+        low_name = flag_name.lower()
+
+        if low in forbidden_low or low_name in forbidden_low:
             return ExclusionReason(
                 category="policy",
                 code="FORBIDDEN_BYPASS_OR_UNSAFE_FLAG",
@@ -245,6 +351,8 @@ def _validate_extra_flags(
                 "no-approval",
                 "dontask",
                 "full-auto",
+                "trust-all",
+                "allow-all",
             )
         ):
             return ExclusionReason(
@@ -254,14 +362,154 @@ def _validate_extra_flags(
                 coder=manifest.coder,
                 message=f"Flag {f!r} lowers approval/sandbox posture and is forbidden.",
             )
-        if f in ("--permission-mode", "--sandbox", "--approval-mode"):
+        if low_name in _RESERVED_OVERRIDE_FLAGS or flag_name in ("-C",):
             return ExclusionReason(
                 category="policy",
-                code="APPROVAL_OVERRIDE_FORBIDDEN",
+                code="RESERVED_OVERRIDE_FLAG_FORBIDDEN",
                 worker_uid=None,
                 coder=manifest.coder,
-                message=f"Direct override flag {f!r} is forbidden; use neutral permission_profile.",
+                message=(
+                    f"Direct override/session/worktree flag {flag_name!r} is forbidden in extra_flags; "
+                    "use typed PlanRequest fields."
+                ),
             )
+
+        # Strict typed per-provider allowlist (fail closed on ANY unknown flag or positional arg!)
+        spec = manifest.get_allowed_extra_flag(flag_name)
+        if spec is None:
+            return ExclusionReason(
+                category="policy",
+                code="UNALLOWLISTED_EXTRA_FLAG",
+                worker_uid=None,
+                coder=manifest.coder,
+                message=f"Flag {f!r} is not in the typed exact allowlist for {manifest.coder!r}.",
+            )
+        if flag_name in seen_flags:
+            return ExclusionReason(
+                category="policy",
+                code="DUPLICATE_EXTRA_FLAG",
+                worker_uid=None,
+                coder=manifest.coder,
+                message=f"Duplicate allowlisted flag {flag_name!r} rejected.",
+            )
+        seen_flags.add(flag_name)
+
+        if has_eq and not spec.allow_equals_form:
+            return ExclusionReason(
+                category="policy",
+                code="EQUALS_FORM_NOT_ALLOWED",
+                worker_uid=None,
+                coder=manifest.coder,
+                message=f"Equals form {f!r} is not permitted for allowlisted flag {flag_name!r}.",
+            )
+
+        if spec.arity == 0:
+            if has_eq:
+                return ExclusionReason(
+                    category="policy",
+                    code="UNEXPECTED_FLAG_VALUE",
+                    worker_uid=None,
+                    coder=manifest.coder,
+                    message=f"Flag {flag_name!r} does not take a value.",
+                )
+            idx += 1
+            continue
+
+        if spec.arity == 1:
+            if has_eq:
+                val = eq_val
+                step = 1
+            else:
+                if idx + 1 >= total:
+                    return ExclusionReason(
+                        category="policy",
+                        code="MISSING_FLAG_ARGUMENT",
+                        worker_uid=None,
+                        coder=manifest.coder,
+                        message=f"Allowlisted flag {flag_name!r} requires a typed value argument.",
+                    )
+                raw_val = extra_flags[idx + 1]
+                if not isinstance(raw_val, str) or not raw_val or raw_val != raw_val.strip():
+                    return ExclusionReason(
+                        category="policy",
+                        code="INVALID_FLAG_ARGUMENT",
+                        worker_uid=None,
+                        coder=manifest.coder,
+                        message=f"Invalid argument for allowlisted flag {flag_name!r}.",
+                    )
+                val = raw_val
+                step = 2
+
+            if (
+                not val
+                or val.startswith("-")
+                or ".." in val
+                or any(ch in _SHELL_META_CHARS for ch in val)
+                or any(ch.isspace() for ch in val)
+            ):
+                return ExclusionReason(
+                    category="policy",
+                    code="INVALID_FLAG_ARGUMENT",
+                    worker_uid=None,
+                    coder=manifest.coder,
+                    message=f"Unsafe argument {val!r} rejected for allowlisted flag {flag_name!r}.",
+                )
+
+            if spec.value_kind == "enum":
+                if val not in spec.allowed_values:
+                    return ExclusionReason(
+                        category="policy",
+                        code="INVALID_FLAG_ENUM_VALUE",
+                        worker_uid=None,
+                        coder=manifest.coder,
+                        message=(
+                            f"Value {val!r} not in allowlist {spec.allowed_values} "
+                            f"for flag {flag_name!r}."
+                        ),
+                    )
+            elif spec.value_kind == "positive_int":
+                if not _POSITIVE_INT_RE.match(val):
+                    return ExclusionReason(
+                        category="policy",
+                        code="INVALID_FLAG_INT_VALUE",
+                        worker_uid=None,
+                        coder=manifest.coder,
+                        message=f"Flag {flag_name!r} requires a positive integer value.",
+                    )
+                num = int(val)
+                if (spec.min_int is not None and num < spec.min_int) or (
+                    spec.max_int is not None and num > spec.max_int
+                ):
+                    return ExclusionReason(
+                        category="policy",
+                        code="FLAG_INT_OUT_OF_RANGE",
+                        worker_uid=None,
+                        coder=manifest.coder,
+                        message=(
+                            f"Flag {flag_name!r} value {num} outside permitted range "
+                            f"[{spec.min_int}, {spec.max_int}]."
+                        ),
+                    )
+            else:
+                return ExclusionReason(
+                    category="policy",
+                    code="UNSUPPORTED_FLAG_VALUE_KIND",
+                    worker_uid=None,
+                    coder=manifest.coder,
+                    message=f"Unsupported value kind for flag {flag_name!r}.",
+                )
+
+            idx += step
+            continue
+
+        return ExclusionReason(
+            category="policy",
+            code="UNSUPPORTED_FLAG_ARITY",
+            worker_uid=None,
+            coder=manifest.coder,
+            message=f"Unsupported arity for flag {flag_name!r}.",
+        )
+
     return None
 
 
@@ -498,6 +746,19 @@ class CoderAdapterPlanner:
                     ),
                 )
             )
+        if req.requested_billing_mode == "vault_reference" and not manifest.auth.supports_taisce_api_key_ref:
+            reasons.append(
+                ExclusionReason(
+                    category="capability",
+                    code="VAULT_REFERENCE_UNSUPPORTED_FOR_CODER",
+                    worker_uid=worker.worker_uid,
+                    coder=coder,
+                    message=(
+                        f"Coder {coder!r} does not declare vault_reference support in ops-preview/0.1; "
+                        "use provider_account or select a coder declaring vault_reference."
+                    ),
+                )
+            )
 
         # 9. Quota check (never inferred from CPU load; exhausted blocks without paid fallback)
         if wc.quota_state == "exhausted":
@@ -550,12 +811,17 @@ class CoderAdapterPlanner:
         _validate_opaque_id(req.request_uid, "request_uid")
         _validate_opaque_id(worker_uid, "worker_uid")
         _validate_opaque_id(req.worktree_ref, "worktree_ref")
+        _validate_positive_generation(req.session_generation, "session_generation")
         if req.session_uid is not None:
             _validate_opaque_id(req.session_uid, "session_uid")
         if req.model is not None:
             _validate_opaque_id(req.model, "model")
         if req.native_session_ref is not None:
-            _validate_opaque_id(req.native_session_ref, "native_session_ref")
+            _validate_opaque_id(req.native_session_ref, "native_session_ref", reject_latest=True)
+        if req.account_ref is not None:
+            _validate_opaque_id(req.account_ref, "account_ref", allow_taisce_ref=True, reject_secrets=True)
+        if wc.account_ref is not None:
+            _validate_opaque_id(wc.account_ref, "worker.account_ref", allow_taisce_ref=True, reject_secrets=True)
 
         flag_err = _validate_extra_flags(req.extra_flags, manifest)
         if flag_err is not None:
@@ -734,11 +1000,52 @@ class CoderAdapterPlanner:
                 recommended_alternatives=("Select one of: agy, codex, claude, mcode.",),
             )
 
+        # Validate opaque identifier inputs and generation fail-closed before candidate matching
+        try:
+            _validate_opaque_id(req.request_uid, "request_uid")
+            _validate_opaque_id(req.worktree_ref, "worktree_ref")
+            _validate_positive_generation(req.session_generation, "session_generation")
+            if req.session_uid is not None:
+                _validate_opaque_id(req.session_uid, "session_uid")
+            if req.model is not None:
+                _validate_opaque_id(req.model, "model")
+            if req.native_session_ref is not None:
+                _validate_opaque_id(req.native_session_ref, "native_session_ref", reject_latest=True)
+            if req.account_ref is not None:
+                _validate_opaque_id(req.account_ref, "account_ref", allow_taisce_ref=True, reject_secrets=True)
+        except UnsafePlanError as exc:
+            reason = ExclusionReason(
+                category="policy",
+                code="UNSAFE_IDENTIFIER_REJECTED",
+                worker_uid=None if req.worker == "auto" else req.worker,
+                coder=None if req.coder == "auto" else req.coder,
+                message=str(exc),
+            )
+            return PlanDecision(
+                request_uid=req.request_uid,
+                status="denied",
+                selection_mode=selection_mode,
+                eligible=False,
+                selected_coder=None,
+                selected_worker_uid=None,
+                command_plan=None,
+                exclusions=(reason,),
+                hold_reasons=(reason,),
+                recommended_alternatives=(),
+            )
+
         # Resolve target workers (STRICT: explicit worker never falls back to another host!)
         if req.worker == "auto":
             candidate_workers = sorted(workers, key=lambda w: w.worker_uid)
         else:
-            candidate_workers = [w for w in workers if w.worker_uid == req.worker]
+            canonical_req_worker = canonicalize_worker_uid(req.worker)
+            candidate_workers = [
+                w
+                for w in workers
+                if w.worker_uid == req.worker
+                or w.worker_uid == canonical_req_worker
+                or req.worker in w.aliases
+            ]
             if not candidate_workers:
                 reason = ExclusionReason(
                     category="freshness",

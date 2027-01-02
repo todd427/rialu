@@ -379,11 +379,11 @@ def test_all_seven_exclusion_categories_and_no_auto_fallback():
     )
     assert d_auto.eligible is True
     assert d_auto.selection_mode == "auto_recommended"
-    assert d_auto.selected_worker_uid == "worker-poppy-01"
+    assert d_auto.selected_worker_uid == "wrk_poppy"
     assert d_auto.selected_coder == "agy"
     assert d_auto.status == "held"
-    assert any(e.worker_uid == "worker-rose-01" and e.category == "policy" for e in d_auto.exclusions)
-    assert any(e.worker_uid == "worker-lava-01" and e.category == "freshness" for e in d_auto.exclusions)
+    assert any(e.worker_uid == "wrk_rose" and e.category == "policy" for e in d_auto.exclusions)
+    assert any(e.worker_uid == "wrk_lava" and e.category == "freshness" for e in d_auto.exclusions)
 
 
 @pytest.mark.parametrize(
