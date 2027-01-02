@@ -1,0 +1,918 @@
+=== RIALU-006-UX-003 Exact Test Manifest ===
+Date (UTC): 2027-01-02T12:00:51Z
+Host: tulip
+Branch: research/rialu-006-ux-003
+Registration Commit: a16c8267f136d8531f6ec63bb149ac4e01a37402
+Tested Commit: 42785e1f239f8927d78870563ccf3a96ab7f20a0
+Tested Tree: 50cf4d7fb551ca201c73c5bf77455c96623cebfa
+UX-001 Tree: f457e3bceb007b12b4e02ccae3bfa4f6ce66275c
+UX-001 Tests Tree: 94b1e079305c0a22a92df262b4000cf7128abf16
+Python: Python 3.12.3
+Chrome: Google Chrome 156.0.8078.47 
+
+=== 1. UX-003 Suite (tests/ux_006_ops) ===
+[rialu-ux-006-ops] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system_views.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+test_01_two_primary_modes_command_console_default_and_widths (test_ops_e2e.TestOpsWorkspaceE2E.test_01_two_primary_modes_command_console_default_and_widths) ... [rialu-ux-006-ops] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system_views.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=aire&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+ok
+test_02_decision_drawer_accept_blocked_refusal_reopen_and_atomic_follow_on (test_ops_e2e.TestOpsWorkspaceE2E.test_02_decision_drawer_accept_blocked_refusal_reopen_and_atomic_follow_on) ... [rialu-ux-006-ops] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system_views.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio/briefs/brf-demo-authority HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio/briefs/brf-demo-authority HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio/briefs/brf-demo-authority HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio/briefs/brf-demo-scale HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding&worker=auto HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio/briefs/brf-demo-scale HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding&worker=auto HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+ok
+test_03_incoming_handoff_active_sessions_mcode_discovery_and_p04a (test_ops_e2e.TestOpsWorkspaceE2E.test_03_incoming_handoff_active_sessions_mcode_discovery_and_p04a) ... [rialu-ux-006-ops] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system_views.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=read_only_review&worker=wrk-tulip HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /work-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /session-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /operations/alerts/alt-p04a-01/review HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+ok
+test_04_all_eight_system_categories_real_browser_walkthrough (test_ops_e2e.TestOpsWorkspaceE2E.test_04_all_eight_system_categories_real_browser_walkthrough) ... [rialu-ux-006-ops] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system_views.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/worklog?days=90 HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/worklog?days=30 HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /system/worklog HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/worklog?days=30 HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/projects HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/projects/prj-rialu/commits?days=90 HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/machines HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/deployments HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/sentinel HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/budget HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/mnemos HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /system/mnemos/search HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/mcp HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /system/held-action HTTP/1.1" 200 -
+ok
+test_05_ideas_research_and_server_scope_switching (test_ops_e2e.TestOpsWorkspaceE2E.test_05_ideas_research_and_server_scope_switching) ... [rialu-ux-006-ops] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system_views.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/worklog?days=90 HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /preview/scope HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio/briefs/brf-restricted-canary HTTP/1.1" 403 -
+ok
+test_06_five_palettes_aaa_contrast_persistence_200_zoom_and_320_reflow_both_modes (test_ops_e2e.TestOpsWorkspaceE2E.test_06_five_palettes_aaa_contrast_persistence_200_zoom_and_320_reflow_both_modes) ... [rialu-ux-006-ops] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system_views.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system_views.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme=all&project=all&q= HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workers?profile=standard_coding HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/p04a HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/worklog?days=90 HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/worklog?days=90 HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/projects HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/machines HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/deployments HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/sentinel HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/budget HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/mnemos HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/mcp HTTP/1.1" 200 -
+ok
+test_launcher_port_fallback_avoids_collision (test_preview_api.TestIsolationAndLauncher.test_launcher_port_fallback_avoids_collision) ... ok
+test_launcher_rejects_non_loopback (test_preview_api.TestIsolationAndLauncher.test_launcher_rejects_non_loopback) ... ok
+test_no_production_imports_cdn_or_secret_fields (test_preview_api.TestIsolationAndLauncher.test_no_production_imports_cdn_or_secret_fields) ... ok
+test_all_eight_system_categories_parity_and_mcp_manifest_reconciliation (test_preview_api.TestOpsPreviewContract.test_all_eight_system_categories_parity_and_mcp_manifest_reconciliation) ... [rialu-ux-006-ops] 127.0.0.1 - "GET /system/worklog?days=30 HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /system/worklog HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "DELETE /system/worklog/wl-0101 HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/projects HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/projects/prj-rialu/commits?days=30 HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/machines HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/deployments HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/sentinel HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /system/held-action HTTP/1.1" 400 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/budget HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /system/budget/import-csv HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/budget HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/mnemos HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /system/mnemos/search HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/mcp HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /system/held-action HTTP/1.1" 200 -
+ok
+test_health_portfolio_scale_counts_and_aire_family (test_preview_api.TestOpsPreviewContract.test_health_portfolio_scale_counts_and_aire_family) ... [rialu-ux-006-ops] 127.0.0.1 - "GET /health HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio?programme_uid=aire HTTP/1.1" 200 -
+ok
+test_review_intents_403_denied_reopen_a1_atomic_follow_on_a3_and_conflicts (test_preview_api.TestOpsPreviewContract.test_review_intents_403_denied_reopen_a1_atomic_follow_on_a3_and_conflicts) ... [rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 409 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 409 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio/briefs/brf-demo-scale HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 403 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio/briefs/brf-demo-scale HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio/briefs/brf-demo-comparator HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 403 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio/briefs/brf-demo-comparator HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio/briefs/brf-mini-stale HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 403 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio/briefs/brf-mini-stale HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 403 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio/briefs/brf-demo-scale HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 400 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 200 -
+ok
+test_scope_mapping_explicit_authorization_and_zero_canary_leak (test_preview_api.TestOpsPreviewContract.test_scope_mapping_explicit_authorization_and_zero_canary_leak) ... [rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /preview/scope HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /review-intents HTTP/1.1" 403 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/ideas HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /workspace-bridge/research HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /incoming HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /export?format=json HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /export?format=md HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions/export?format=json HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/worklog HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/projects HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/mnemos HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/export/projects.csv HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /system/export/worklog.csv HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /system/mnemos/search HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio/briefs/brf-restricted-canary HTTP/1.1" 403 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /portfolio/projects/prj-vespera-restricted HTTP/1.1" 403 -
+ok
+test_sessions_a2_separation_mcode_handoff_and_auth (test_preview_api.TestOpsPreviewContract.test_sessions_a2_separation_mcode_handoff_and_auth) ... [rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /session-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /session-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /session-intents HTTP/1.1" 403 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /auth-intents HTTP/1.1" 400 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /auth-intents HTTP/1.1" 200 -
+ok
+test_work_intents_policy_rose_403_and_restart_persistence (test_preview_api.TestOpsPreviewContract.test_work_intents_policy_rose_403_and_restart_persistence) ... [rialu-ux-006-ops] 127.0.0.1 - "POST /work-intents HTTP/1.1" 403 -
+[rialu-ux-006-ops] 127.0.0.1 - "POST /work-intents HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /sessions HTTP/1.1" 200 -
+[rialu-ux-006-ops] 127.0.0.1 - "GET /decisions HTTP/1.1" 200 -
+ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 14.323s
+
+OK
+EXIT_CODE=0
+
+=== 2. Preserved UX-001 Suite (tests/ux_006) ===
+[rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+test_01_all_routes_and_clean_copy (test_ux_prototype.TestPrototypeEndToEnd.test_01_all_routes_and_clean_copy) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_02_five_palettes_system_outcomes_contrast_and_persistence (test_ux_prototype.TestPrototypeEndToEnd.test_02_five_palettes_system_outcomes_contrast_and_persistence) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_03_ideas_capture_draft_retention_and_reopen (test_ux_prototype.TestPrototypeEndToEnd.test_03_ideas_capture_draft_retention_and_reopen) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_04_projects_filters_deep_link_and_back_navigation (test_ux_prototype.TestPrototypeEndToEnd.test_04_projects_filters_deep_link_and_back_navigation) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_05_research_notebook_contradictions_proposal_and_scoped_exports (test_ux_prototype.TestPrototypeEndToEnd.test_05_research_notebook_contradictions_proposal_and_scoped_exports) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_06_operations_alerts_ack_and_viewer_readonly_enforcement (test_ux_prototype.TestPrototypeEndToEnd.test_06_operations_alerts_ack_and_viewer_readonly_enforcement) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_07_machines_unknown_vs_zero_and_placement_recommendation (test_ux_prototype.TestPrototypeEndToEnd.test_07_machines_unknown_vs_zero_and_placement_recommendation) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_08_scope_isolation_search_canary_and_direct_deep_link (test_ux_prototype.TestPrototypeEndToEnd.test_08_scope_isolation_search_canary_and_direct_deep_link) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_09_edge_states_and_reset_demo_data (test_ux_prototype.TestPrototypeEndToEnd.test_09_edge_states_and_reset_demo_data) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_10_accessibility_landmarks_labels_focus_touch_targets_and_reflow (test_ux_prototype.TestPrototypeEndToEnd.test_10_accessibility_landmarks_labels_focus_touch_targets_and_reflow) ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_11_scripted_task_interaction_counts (test_ux_prototype.TestPrototypeEndToEnd.test_11_scripted_task_interaction_counts)
+Verify scripted interaction-count targets (NOT human timings). ... [rialu-ux-006] 127.0.0.1 - "GET / HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /styles.css HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /fixtures.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /state.js HTTP/1.1" 200 -
+[rialu-ux-006] 127.0.0.1 - "GET /app.js HTTP/1.1" 200 -
+ok
+test_launcher_rejects_non_loopback_bind (test_ux_prototype.TestStaticIsolationAndLauncher.test_launcher_rejects_non_loopback_bind) ... ok
+test_no_remote_dependencies_or_production_imports (test_ux_prototype.TestStaticIsolationAndLauncher.test_no_remote_dependencies_or_production_imports) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 30.312s
+
+OK
+EXIT_CODE=0
+
+=== 3. Repo Baseline Raw Pytest (tests/ excluding browser unittest dirs) ===
+/tmp/venv-rialu-w4-integration-001/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /tmp/venv-rialu-w4-integration-001/bin/python
+cachedir: .pytest_cache
+rootdir: /home/Projects/rialu-wt-006-ux-003
+plugins: anyio-4.17.0, asyncio-1.5.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 477 items
+
+tests/test_agent.py::test_heartbeat_missing_signature PASSED             [  0%]
+tests/test_agent.py::test_heartbeat_malformed_signature PASSED           [  0%]
+tests/test_agent.py::test_heartbeat_invalid_signature PASSED             [  0%]
+tests/test_agent.py::test_heartbeat_no_agent_key_configured PASSED       [  0%]
+tests/test_agent.py::test_heartbeat_accepted PASSED                      [  1%]
+tests/test_agent.py::test_heartbeat_upserts PASSED                       [  1%]
+tests/test_agent.py::test_heartbeat_multiple_machines PASSED             [  1%]
+tests/test_agent.py::test_heartbeat_missing_machine PASSED               [  1%]
+tests/test_agent.py::test_heartbeat_stores_processes_and_repos PASSED    [  1%]
+tests/test_agent.py::test_machines_empty PASSED                          [  2%]
+tests/test_agent.py::test_machines_returns_heartbeat_data PASSED         [  2%]
+tests/test_agent.py::test_agent_result_updates_action PASSED             [  2%]
+tests/test_agent.py::test_agent_result_missing_action_id PASSED          [  2%]
+tests/test_agent.py::test_agent_result_action_not_found PASSED           [  2%]
+tests/test_agent.py::test_agent_action_queued PASSED                     [  3%]
+tests/test_agent.py::test_claude_sessions_empty PASSED                   [  3%]
+tests/test_agent.py::test_machines_status_empty PASSED                   [  3%]
+tests/test_agent.py::test_machines_status_with_heartbeat PASSED          [  3%]
+tests/test_agent.py::test_tmux_no_agent PASSED                           [  3%]
+tests/test_agent.py::test_send_keys_no_agent PASSED                      [  4%]
+tests/test_agent.py::test_terminal_sessions_table_exists PASSED          [  4%]
+tests/test_auth.py::test_decisions_requires_auth PASSED                  [  4%]
+tests/test_auth.py::test_decisions_with_valid_token PASSED               [  4%]
+tests/test_auth.py::test_decisions_with_invalid_token PASSED             [  5%]
+tests/test_auth.py::test_agents_list_requires_auth PASSED                [  5%]
+tests/test_auth.py::test_agents_list_with_token PASSED                   [  5%]
+tests/test_auth.py::test_agents_timeline_requires_auth PASSED            [  5%]
+tests/test_auth.py::test_agents_timeline_with_token PASSED               [  5%]
+tests/test_briefs.py::test_normalise_status[not-started-not-started] PASSED [  6%]
+tests/test_briefs.py::test_normalise_status[Ready-ready] PASSED          [  6%]
+tests/test_briefs.py::test_normalise_status[in-progress-in-progress] PASSED [  6%]
+tests/test_briefs.py::test_normalise_status[parked-parked] PASSED        [  6%]
+tests/test_briefs.py::test_normalise_status[Done-done] PASSED            [  6%]
+tests/test_briefs.py::test_normalise_status[  READY  -ready] PASSED      [  7%]
+tests/test_briefs.py::test_normalise_status[Not started-not-started] PASSED [  7%]
+tests/test_briefs.py::test_normalise_status[In progress-in-progress] PASSED [  7%]
+tests/test_briefs.py::test_normalise_status[Ready for implementation-ready] PASSED [  7%]
+tests/test_briefs.py::test_normalise_status[build-ready-ready] PASSED    [  7%]
+tests/test_briefs.py::test_normalise_status[Implemented-done] PASSED     [  8%]
+tests/test_briefs.py::test_normalise_status[Shipped-done] PASSED         [  8%]
+tests/test_briefs.py::test_normalise_status[Not started. Rian side is a small follow-on (\xa77), not yet written.-not-started] PASSED [  8%]
+tests/test_briefs.py::test_normalise_status[in-progress (rialu session, 18 Sep)-in-progress] PASSED [  8%]
+tests/test_briefs.py::test_normalise_status[draft-unknown] PASSED        [  9%]
+tests/test_briefs.py::test_normalise_status[-unknown] PASSED             [  9%]
+tests/test_briefs.py::test_normalise_status[None-unknown] PASSED         [  9%]
+tests/test_briefs.py::test_normalise_status[ready-ish-unknown] PASSED    [  9%]
+tests/test_briefs.py::test_parse_brief_title_strips_span_tags_and_reads_authored PASSED [  9%]
+tests/test_briefs.py::test_parse_brief_status_only_counts_in_first_30_lines PASSED [ 10%]
+tests/test_briefs.py::test_parse_brief_tolerates_bold_variants PASSED    [ 10%]
+tests/test_briefs.py::test_is_brief_path[docs/cc-brief-x.md-True] PASSED [ 10%]
+tests/test_briefs.py::test_is_brief_path[docs/foo-prd.md-True] PASSED    [ 10%]
+tests/test_briefs.py::test_is_brief_path[docs/PRD-foo.md-True] PASSED    [ 10%]
+tests/test_briefs.py::test_is_brief_path[docs/x-handoff.md-True] PASSED  [ 11%]
+tests/test_briefs.py::test_is_brief_path[briefs/anything.md-True] PASSED [ 11%]
+tests/test_briefs.py::test_is_brief_path[docs/architecture.md-False] PASSED [ 11%]
+tests/test_briefs.py::test_is_brief_path[docs/sub/cc-brief-x.md-False] PASSED [ 11%]
+tests/test_briefs.py::test_is_brief_path[briefs/sub/x.md-False] PASSED   [ 11%]
+tests/test_briefs.py::test_is_brief_path[cc-brief-x.md-False] PASSED     [ 12%]
+tests/test_briefs.py::test_is_brief_path[docs/cc-brief-x.txt-False] PASSED [ 12%]
+tests/test_briefs.py::test_repo_full_name PASSED                         [ 12%]
+tests/test_briefs.py::test_scan_by_status_counts_exactly PASSED          [ 12%]
+tests/test_briefs.py::test_open_is_default_and_sorted_oldest_first PASSED [ 12%]
+tests/test_briefs.py::test_limit_respected_and_capped PASSED             [ 13%]
+tests/test_briefs.py::test_single_status_filter PASSED                   [ 13%]
+tests/test_briefs.py::test_deleted_brief_vanishes_on_rescan PASSED       [ 13%]
+tests/test_briefs.py::test_failed_repo_keeps_previous_rows PASSED        [ 13%]
+tests/test_briefs.py::test_empty_repo_clears_rows PASSED                 [ 14%]
+tests/test_briefs.py::test_two_projects_same_repo_scanned_once_and_non_github_skipped PASSED [ 14%]
+tests/test_briefs.py::test_scan_skips_without_token PASSED               [ 14%]
+tests/test_briefs.py::test_scan_endpoint_runs PASSED                     [ 14%]
+tests/test_briefs.py::test_mcp_briefs_tool_matches_endpoint PASSED       [ 14%]
+tests/test_budget.py::test_list_budget_empty PASSED                      [ 15%]
+tests/test_budget.py::test_create_budget_entry PASSED                    [ 15%]
+tests/test_budget.py::test_budget_summary PASSED                         [ 15%]
+tests/test_budget.py::test_update_budget_entry PASSED                    [ 15%]
+tests/test_budget.py::test_delete_budget_entry PASSED                    [ 15%]
+tests/test_budget.py::test_list_apis_empty PASSED                        [ 16%]
+tests/test_budget.py::test_create_api_entry PASSED                       [ 16%]
+tests/test_budget.py::test_update_api_entry PASSED                       [ 16%]
+tests/test_budget.py::test_delete_api_entry PASSED                       [ 16%]
+tests/test_budget.py::test_costs_by_project_empty PASSED                 [ 16%]
+tests/test_budget.py::test_costs_by_project_with_data PASSED             [ 17%]
+tests/test_cf_access.py::test_valid_token_accepted PASSED                [ 17%]
+tests/test_cf_access.py::test_identity_reads_email PASSED                [ 17%]
+tests/test_cf_access.py::test_service_token_identity_uses_common_name PASSED [ 17%]
+tests/test_cf_access.py::test_missing_token_is_not_identity PASSED       [ 18%]
+tests/test_cf_access.py::test_garbage_token_rejected PASSED              [ 18%]
+tests/test_cf_access.py::test_token_for_another_app_rejected PASSED      [ 18%]
+tests/test_cf_access.py::test_wrong_issuer_rejected PASSED               [ 18%]
+tests/test_cf_access.py::test_expired_token_rejected PASSED              [ 18%]
+tests/test_cf_access.py::test_token_signed_by_a_different_key_rejected PASSED [ 19%]
+tests/test_cf_access.py::test_unknown_kid_does_not_crash PASSED          [ 19%]
+tests/test_commit_worklog.py::test_single_commit PASSED                  [ 19%]
+tests/test_commit_worklog.py::test_two_commits_close PASSED              [ 19%]
+tests/test_commit_worklog.py::test_two_commits_far_apart PASSED          [ 19%]
+tests/test_commit_worklog.py::test_multiple_commits_mixed_gaps PASSED    [ 20%]
+tests/test_commit_worklog.py::test_no_commits PASSED                     [ 20%]
+tests/test_commit_worklog.py::test_build_notes PASSED                    [ 20%]
+tests/test_commit_worklog.py::test_process_creates_worklog PASSED        [ 20%]
+tests/test_commit_worklog.py::test_process_idempotent PASSED             [ 20%]
+tests/test_commit_worklog.py::test_process_updates_on_new_commits PASSED [ 21%]
+tests/test_commit_worklog.py::test_no_matching_project PASSED            [ 21%]
+tests/test_commit_worklog.py::test_no_recent_commits PASSED              [ 21%]
+tests/test_commit_worklog.py::test_manual_worklog_untouched PASSED       [ 21%]
+tests/test_commit_worklog.py::test_two_machines_union_by_hash PASSED     [ 22%]
+tests/test_commit_worklog.py::test_behind_machine_does_not_shrink_row PASSED [ 22%]
+tests/test_commit_worklog.py::test_minutes_is_max_across_reporters PASSED [ 22%]
+tests/test_commits.py::test_commits_empty PASSED                         [ 22%]
+tests/test_commits.py::test_commits_single_day PASSED                    [ 22%]
+tests/test_commits.py::test_commits_multiple_per_day PASSED              [ 23%]
+tests/test_commits.py::test_commits_multiple_days PASSED                 [ 23%]
+tests/test_commits.py::test_commits_days_filter PASSED                   [ 23%]
+tests/test_commits.py::test_commits_ignores_non_autogit PASSED           [ 23%]
+tests/test_commits.py::test_commits_404 PASSED                           [ 23%]
+tests/test_commits.py::test_commits_csv PASSED                           [ 24%]
+tests/test_commits.py::test_commits_csv_empty PASSED                     [ 24%]
+tests/test_commits.py::test_global_commits_empty PASSED                  [ 24%]
+tests/test_commits.py::test_global_commits_single_project PASSED         [ 24%]
+tests/test_commits.py::test_global_commits_multiple_projects PASSED      [ 24%]
+tests/test_commits.py::test_global_commits_multiple_days PASSED          [ 25%]
+tests/test_commits.py::test_global_commits_days_filter PASSED            [ 25%]
+tests/test_commits.py::test_global_commits_csv PASSED                    [ 25%]
+tests/test_commits.py::test_global_commits_csv_empty PASSED              [ 25%]
+tests/test_commits.py::test_projects_list_commits_7d_zero PASSED         [ 25%]
+tests/test_commits.py::test_projects_list_commits_7d_counted PASSED      [ 26%]
+tests/test_commits.py::test_projects_list_commits_7d_excludes_old PASSED [ 26%]
+tests/test_constellations.py::test_constellation_field_exists PASSED     [ 26%]
+tests/test_constellations.py::test_set_constellation PASSED              [ 26%]
+tests/test_constellations.py::test_get_project_has_constellation PASSED  [ 27%]
+tests/test_constellations.py::test_list_projects_includes_constellation PASSED [ 27%]
+tests/test_constellations.py::test_constellation_null_by_default PASSED  [ 27%]
+tests/test_constellations.py::test_timeline_empty PASSED                 [ 27%]
+tests/test_constellations.py::test_timeline_with_decisions PASSED        [ 27%]
+tests/test_constellations.py::test_timeline_filter_by_project PASSED     [ 28%]
+tests/test_constellations.py::test_agent_events_list PASSED              [ 28%]
+tests/test_db.py::test_init_db_creates_tables PASSED                     [ 28%]
+tests/test_db.py::test_init_db_idempotent PASSED                         [ 28%]
+tests/test_db.py::test_context_manager_commits PASSED                    [ 28%]
+tests/test_db.py::test_context_manager_rollback_on_error PASSED          [ 29%]
+tests/test_db.py::test_row_to_dict PASSED                                [ 29%]
+tests/test_db.py::test_wal_mode PASSED                                   [ 29%]
+tests/test_db.py::test_foreign_keys_enabled PASSED                       [ 29%]
+tests/test_decisions.py::test_create_decision PASSED                     [ 29%]
+tests/test_decisions.py::test_create_decision_invalid_project PASSED     [ 30%]
+tests/test_decisions.py::test_list_decisions_empty PASSED                [ 30%]
+tests/test_decisions.py::test_list_decisions PASSED                      [ 30%]
+tests/test_decisions.py::test_list_decisions_filter_status PASSED        [ 30%]
+tests/test_decisions.py::test_list_decisions_filter_project PASSED       [ 31%]
+tests/test_decisions.py::test_get_decision PASSED                        [ 31%]
+tests/test_decisions.py::test_get_decision_not_found PASSED              [ 31%]
+tests/test_decisions.py::test_respond_approve PASSED                     [ 31%]
+tests/test_decisions.py::test_respond_reject PASSED                      [ 31%]
+tests/test_decisions.py::test_respond_defer PASSED                       [ 32%]
+tests/test_decisions.py::test_respond_already_resolved PASSED            [ 32%]
+tests/test_decisions.py::test_respond_not_found PASSED                   [ 32%]
+tests/test_decisions.py::test_respond_invalid_action PASSED              [ 32%]
+tests/test_deployments.py::test_deployments_empty PASSED                 [ 32%]
+tests/test_deployments.py::test_deployments_returns_cached_data PASSED   [ 33%]
+tests/test_deployments.py::test_deployment_status_field PASSED           [ 33%]
+tests/test_deployments.py::test_deploy_history_empty PASSED              [ 33%]
+tests/test_deployments.py::test_refresh_endpoint PASSED                  [ 33%]
+tests/test_deployments.py::test_health_endpoint PASSED                   [ 33%]
+tests/test_deployments.py::test_machines_stub PASSED                     [ 34%]
+tests/test_divergence.py::test_stale_active PASSED                       [ 34%]
+tests/test_divergence.py::test_healthy_recent_commits PASSED             [ 34%]
+tests/test_divergence.py::test_manual_worklog_in_window_is_healthy_not_stale PASSED [ 34%]
+tests/test_divergence.py::test_old_commits_outside_window_are_stale PASSED [ 35%]
+tests/test_divergence.py::test_no_trigger_paused_without_marker PASSED   [ 35%]
+tests/test_divergence.py::test_trigger_marker_in_notes_is_dormant_ok PASSED [ 35%]
+tests/test_divergence.py::test_revisit_trigger_column_is_dormant_ok PASSED [ 35%]
+tests/test_divergence.py::test_deployed_without_recent_commits_is_dormant_ok PASSED [ 35%]
+tests/test_divergence.py::test_deployed_with_recent_commit_is_active_class PASSED [ 36%]
+tests/test_divergence.py::test_deployed_commit_in_90d_but_not_window_is_stale PASSED [ 36%]
+tests/test_divergence.py::test_shipped_is_dormant_ok PASSED              [ 36%]
+tests/test_divergence.py::test_commit_count_parses_pipe_delimited PASSED [ 36%]
+tests/test_divergence.py::test_run_persists_health_and_log PASSED        [ 36%]
+tests/test_divergence.py::test_latest_endpoint PASSED                    [ 37%]
+tests/test_divergence.py::test_latest_counts_and_deadline PASSED         [ 37%]
+tests/test_divergence.py::test_idempotency_one_health_two_log_rows PASSED [ 37%]
+tests/test_divergence.py::test_window_days_override PASSED               [ 37%]
+tests/test_divergence.py::test_narrative_written_at_set_on_create_with_prose PASSED [ 37%]
+tests/test_divergence.py::test_narrative_written_at_null_when_created_without_prose PASSED [ 38%]
+tests/test_divergence.py::test_phase_change_redates_narrative PASSED     [ 38%]
+tests/test_divergence.py::test_notes_change_redates_narrative PASSED     [ 38%]
+tests/test_divergence.py::test_identical_phase_does_not_redate_narrative PASSED [ 38%]
+tests/test_divergence.py::test_unrelated_field_does_not_redate_narrative PASSED [ 38%]
+tests/test_divergence.py::test_mcp_update_path_honours_the_same_guard PASSED [ 39%]
+tests/test_divergence.py::test_narrative_stale_above_threshold PASSED    [ 39%]
+tests/test_divergence.py::test_below_threshold_is_not_narrative_stale PASSED [ 39%]
+tests/test_divergence.py::test_narrative_stale_is_orthogonal_to_health PASSED [ 39%]
+tests/test_divergence.py::test_null_narrative_written_at_never_flags PASSED [ 40%]
+tests/test_divergence.py::test_project_without_prose_never_flags PASSED  [ 40%]
+tests/test_divergence.py::test_narrative_counting_parses_pipe_delimited_commits PASSED [ 40%]
+tests/test_divergence.py::test_commits_before_the_narrative_date_do_not_count PASSED [ 40%]
+tests/test_divergence.py::test_narrative_threshold_override PASSED       [ 40%]
+tests/test_divergence.py::test_narrative_log_row_does_not_hijack_health_detail PASSED [ 41%]
+tests/test_divergence.py::test_commits_since_narrative_on_projects_api PASSED [ 41%]
+tests/test_divergence.py::test_mcp_list_projects_carries_commits_since_narrative PASSED [ 41%]
+tests/test_divergence.py::test_health_exposed_on_projects_list PASSED    [ 41%]
+tests/test_export.py::test_export_projects_empty PASSED                  [ 41%]
+tests/test_export.py::test_export_projects_with_data PASSED              [ 42%]
+tests/test_export.py::test_export_worklog_empty PASSED                   [ 42%]
+tests/test_export.py::test_export_worklog_with_data PASSED               [ 42%]
+tests/test_export.py::test_export_budget_empty PASSED                    [ 42%]
+tests/test_export.py::test_export_budget_with_data PASSED                [ 42%]
+tests/test_export.py::test_export_usage_empty PASSED                     [ 43%]
+tests/test_export.py::test_export_usage_with_data PASSED                 [ 43%]
+tests/test_export.py::test_export_usage_excludes_stale_rows_outside_window PASSED [ 43%]
+tests/test_export.py::test_export_sentinel_no_key PASSED                 [ 43%]
+tests/test_export.py::test_csv_content_disposition PASSED                [ 44%]
+tests/test_faire_hub.py::test_list_agents_empty PASSED                   [ 44%]
+tests/test_faire_hub.py::test_agent_event_creates_agent PASSED           [ 44%]
+tests/test_faire_hub.py::test_agent_event_with_project PASSED            [ 44%]
+tests/test_faire_hub.py::test_ws_faire_connect_valid_token PASSED        [ 44%]
+tests/test_faire_hub.py::test_ws_faire_connect_invalid_token PASSED      [ 45%]
+tests/test_faire_hub.py::test_decisions_table_exists PASSED              [ 45%]
+tests/test_faire_hub.py::test_agent_events_table_exists PASSED           [ 45%]
+tests/test_faire_hub.py::test_agents_table_exists PASSED                 [ 45%]
+tests/test_faire_hub.py::test_projects_faire_columns PASSED              [ 45%]
+tests/test_github.py::test_list_repos_empty PASSED                       [ 46%]
+tests/test_github.py::test_list_repos PASSED                             [ 46%]
+tests/test_github.py::test_untracked_all_when_no_projects PASSED         [ 46%]
+tests/test_github.py::test_untracked_excludes_linked PASSED              [ 46%]
+tests/test_github.py::test_untracked_excludes_archived PASSED            [ 46%]
+tests/test_github.py::test_adopt_repo PASSED                             [ 47%]
+tests/test_github.py::test_adopt_repo_not_found PASSED                   [ 47%]
+tests/test_github.py::test_create_repo PASSED                            [ 47%]
+tests/test_github.py::test_create_repo_no_token PASSED                   [ 47%]
+tests/test_lifecycle.py::test_normalise_repo_url_matches_variants[https://github.com/todd427/aigne-https://github.com/todd427/aigne/] PASSED [ 48%]
+tests/test_lifecycle.py::test_normalise_repo_url_matches_variants[https://github.com/todd427/aigne-https://github.com/todd427/aigne.git] PASSED [ 48%]
+tests/test_lifecycle.py::test_normalise_repo_url_matches_variants[https://GitHub.com/todd427/aigne-https://github.com/todd427/aigne] PASSED [ 48%]
+tests/test_lifecycle.py::test_normalise_repo_url_matches_variants[https://github.com/todd427/aigne-https://github.com/todd427/aigne.git/] PASSED [ 48%]
+tests/test_lifecycle.py::test_normalise_repo_url_keeps_distinct_repos_apart PASSED [ 48%]
+tests/test_lifecycle.py::test_first_batch_sets_dates_and_derives_started_at PASSED [ 49%]
+tests/test_lifecycle.py::test_resend_is_a_noop PASSED                    [ 49%]
+tests/test_lifecycle.py::test_earlier_first_seen_moves_it_earlier PASSED [ 49%]
+tests/test_lifecycle.py::test_later_first_seen_does_not_move_it PASSED   [ 49%]
+tests/test_lifecycle.py::test_last_seen_moves_later_only PASSED          [ 49%]
+tests/test_lifecycle.py::test_partial_item_leaves_the_other_date_alone PASSED [ 50%]
+tests/test_lifecycle.py::test_url_variants_still_match_the_project PASSED [ 50%]
+tests/test_lifecycle.py::test_unknown_repo_is_counted_not_rejected PASSED [ 50%]
+tests/test_lifecycle.py::test_empty_batch_is_accepted PASSED             [ 50%]
+tests/test_lifecycle.py::test_run_is_audited_with_payload PASSED         [ 50%]
+tests/test_lifecycle.py::test_github_fills_only_null_started_at PASSED   [ 51%]
+tests/test_lifecycle.py::test_github_fill_is_idempotent PASSED           [ 51%]
+tests/test_lifecycle.py::test_rian_batch_overwrites_a_github_date PASSED [ 51%]
+tests/test_lifecycle.py::test_github_skips_non_github_and_missing_dates PASSED [ 51%]
+tests/test_lifecycle.py::test_github_endpoint_runs PASSED                [ 51%]
+tests/test_lifecycle.py::test_manual_started_at_survives_both_syncs PASSED [ 52%]
+tests/test_lifecycle.py::test_census_answers_the_question_in_one_call PASSED [ 52%]
+tests/test_lifecycle.py::test_census_route_not_shadowed_by_project_id PASSED [ 52%]
+tests/test_lifecycle.py::test_census_counts_all_production_statuses PASSED [ 52%]
+tests/test_lifecycle.py::test_mcp_census_matches_endpoint PASSED         [ 53%]
+tests/test_lifecycle.py::test_list_projects_projection_gains_two_fields_only PASSED [ 53%]
+tests/test_lifecycle.py::test_list_projects_still_returns_every_row PASSED [ 53%]
+tests/test_machines.py::test_remove_machine_clears_card PASSED           [ 53%]
+tests/test_machines.py::test_remove_machine_not_found PASSED             [ 53%]
+tests/test_machines.py::test_remove_connected_machine_refused PASSED     [ 54%]
+tests/test_mcp_oauth.py::test_discovery_metadata PASSED                  [ 54%]
+tests/test_mcp_oauth.py::test_full_oauth_totp_flow_and_mcp_call PASSED   [ 54%]
+tests/test_mcp_oauth.py::test_static_bearer_token_preserved PASSED       [ 54%]
+tests/test_mcp_oauth.py::test_canonical_host_allows_oauth_consent_and_blocks_api PASSED [ 54%]
+tests/test_mcp_projects_crud.py::test_create_project_basic PASSED        [ 55%]
+tests/test_mcp_projects_crud.py::test_create_project_slug_collision PASSED [ 55%]
+tests/test_mcp_projects_crud.py::test_get_project_exists PASSED          [ 55%]
+tests/test_mcp_projects_crud.py::test_get_project_missing PASSED         [ 55%]
+tests/test_mcp_projects_crud.py::test_list_projects_returns_all_rows PASSED [ 55%]
+tests/test_mcp_projects_crud.py::test_list_projects_omits_notes PASSED   [ 56%]
+tests/test_mcp_status.py::test_mcp_status_returns_list PASSED            [ 56%]
+tests/test_mcp_status.py::test_mcp_status_has_expected_fields PASSED     [ 56%]
+tests/test_mcp_status.py::test_mcp_servers_list PASSED                   [ 56%]
+tests/test_mcp_update_project.py::test_update_project_status PASSED      [ 57%]
+tests/test_mcp_update_project.py::test_update_project_multiple_fields PASSED [ 57%]
+tests/test_mcp_update_project.py::test_update_project_no_fields_returns_error PASSED [ 57%]
+tests/test_mcp_update_project.py::test_update_project_not_found_returns_error PASSED [ 57%]
+tests/test_milestone_review.py::test_review_no_github_token PASSED       [ 57%]
+tests/test_milestone_review.py::test_review_no_open_milestones PASSED    [ 58%]
+tests/test_milestone_review.py::test_review_skips_no_repo PASSED         [ 58%]
+tests/test_milestone_review.py::test_review_skips_non_github PASSED      [ 58%]
+tests/test_milestone_review.py::test_review_log_endpoint PASSED          [ 58%]
+tests/test_milestone_review.py::test_review_logs_decisions PASSED        [ 58%]
+tests/test_milestone_review.py::test_keyword_extraction PASSED           [ 59%]
+tests/test_mnemos.py::test_stats_unavailable PASSED                      [ 59%]
+tests/test_mnemos.py::test_stats_proxied PASSED                          [ 59%]
+tests/test_mnemos.py::test_search_no_key PASSED                          [ 59%]
+tests/test_mnemos.py::test_search_proxied PASSED                         [ 59%]
+tests/test_mnemos.py::test_ingest_success PASSED                         [ 60%]
+tests/test_mnemos.py::test_ingest_unavailable PASSED                     [ 60%]
+tests/test_mnemos.py::test_session_triggers_ingest PASSED                [ 60%]
+tests/test_mnemos.py::test_milestone_complete_triggers_ingest PASSED     [ 60%]
+tests/test_mnemos.py::test_milestone_not_done_no_ingest PASSED           [ 61%]
+tests/test_mnemos_proxy.py::test_mnemos_stats_endpoint_exists PASSED     [ 61%]
+tests/test_mnemos_proxy.py::test_mnemos_search_requires_query PASSED     [ 61%]
+tests/test_mnemos_proxy.py::test_mnemos_search_with_query PASSED         [ 61%]
+tests/test_mnemos_proxy.py::test_mnemos_ingest_requires_fields PASSED    [ 61%]
+tests/test_origin_guard.py::test_direct_origin_request_refused PASSED    [ 62%]
+tests/test_origin_guard.py::test_bearer_token_allowed_without_cloudflare PASSED [ 62%]
+tests/test_origin_guard.py::test_wrong_bearer_token_refused PASSED       [ 62%]
+tests/test_origin_guard.py::test_valid_access_token_from_cloudflare_allowed PASSED [ 62%]
+tests/test_origin_guard.py::test_valid_access_token_from_stranger_refused PASSED [ 62%]
+tests/test_origin_guard.py::test_forged_access_token_refused PASSED      [ 63%]
+tests/test_origin_guard.py::test_token_for_another_access_app_refused PASSED [ 63%]
+tests/test_origin_guard.py::test_expired_access_token_refused PASSED     [ 63%]
+tests/test_origin_guard.py::test_garbage_token_refused PASSED            [ 63%]
+tests/test_origin_guard.py::test_exempt_paths_stay_open[/api/health] PASSED [ 63%]
+tests/test_origin_guard.py::test_exempt_paths_stay_open[/version] PASSED [ 64%]
+tests/test_origin_guard.py::test_exempt_paths_stay_open[/ws/agent] PASSED [ 64%]
+tests/test_origin_guard.py::test_exempt_paths_stay_open[/mcp] PASSED     [ 64%]
+tests/test_origin_guard.py::test_exempt_paths_stay_open[/.well-known/oauth-authorization-server] PASSED [ 64%]
+tests/test_origin_guard.py::test_other_hostname_still_refused PASSED     [ 64%]
+tests/test_project_dashboard.py::test_dashboard_empty_project PASSED     [ 65%]
+tests/test_project_dashboard.py::test_dashboard_with_worklog PASSED      [ 65%]
+tests/test_project_dashboard.py::test_dashboard_with_deploy PASSED       [ 65%]
+tests/test_project_dashboard.py::test_dashboard_404 PASSED               [ 65%]
+tests/test_project_dashboard.py::test_dashboard_recent_work_limit PASSED [ 66%]
+tests/test_projects.py::test_list_projects_empty PASSED                  [ 66%]
+tests/test_projects.py::test_create_project PASSED                       [ 66%]
+tests/test_projects.py::test_list_projects_after_create PASSED           [ 66%]
+tests/test_projects.py::test_get_project PASSED                          [ 66%]
+tests/test_projects.py::test_get_project_not_found PASSED                [ 67%]
+tests/test_projects.py::test_update_project PASSED                       [ 67%]
+tests/test_projects.py::test_delete_project PASSED                       [ 67%]
+tests/test_projects.py::test_create_milestone PASSED                     [ 67%]
+tests/test_projects.py::test_list_milestones PASSED                      [ 67%]
+tests/test_projects.py::test_toggle_milestone PASSED                     [ 68%]
+tests/test_projects.py::test_delete_milestone PASSED                     [ 68%]
+tests/test_projects.py::test_milestones_cascade_delete PASSED            [ 68%]
+tests/test_projects.py::test_log_session_creates_worklog PASSED          [ 68%]
+tests/test_projects.py::test_refresh_no_change PASSED                    [ 68%]
+tests/test_projects.py::test_refresh_promotes_from_deploy_cache PASSED   [ 69%]
+tests/test_projects.py::test_refresh_does_not_demote PASSED              [ 69%]
+tests/test_projects.py::test_refresh_404 PASSED                          [ 69%]
+tests/test_projects.py::test_search_by_name PASSED                       [ 69%]
+tests/test_projects.py::test_search_by_notes PASSED                      [ 70%]
+tests/test_projects.py::test_search_by_platform PASSED                   [ 70%]
+tests/test_projects.py::test_search_case_insensitive PASSED              [ 70%]
+tests/test_projects.py::test_search_no_match PASSED                      [ 70%]
+tests/test_projects.py::test_search_by_deployment PASSED                 [ 70%]
+tests/test_projects.py::test_search_empty_q_returns_all PASSED           [ 71%]
+tests/test_projects.py::test_search_by_milestone_title PASSED            [ 71%]
+tests/test_projects.py::test_search_by_deploy_platform PASSED            [ 71%]
+tests/test_projects.py::test_create_project_with_constellation PASSED    [ 71%]
+tests/test_pty_terminal.py::test_session_survives_and_streams PASSED     [ 71%]
+tests/test_pty_terminal.py::test_resize_applies PASSED                   [ 72%]
+tests/test_pty_terminal.py::test_burst_arrives_in_order PASSED           [ 72%]
+tests/test_pty_terminal.py::test_shell_exit_closes_session PASSED        [ 72%]
+tests/test_pty_terminal.py::test_close_terminal_reports_and_cleans_up PASSED [ 72%]
+tests/test_sentinel.py::test_sentinel_overview_no_key PASSED             [ 72%]
+tests/test_sentinel.py::test_sentinel_blocklist_no_key PASSED            [ 73%]
+tests/test_sentinel.py::test_sentinel_stats_no_key PASSED                [ 73%]
+tests/test_spend.py::test_post_spend_inserts_row PASSED                  [ 73%]
+tests/test_spend.py::test_duplicate_rollup_key_upserts_not_doublecounts PASSED [ 73%]
+tests/test_spend.py::test_lost_ack_resend_is_idempotent PASSED           [ 74%]
+tests/test_spend.py::test_unknown_slug_is_accepted_not_rejected PASSED   [ 74%]
+tests/test_spend.py::test_null_project_id_is_accepted PASSED             [ 74%]
+tests/test_spend.py::test_summary_rate_and_over_budget PASSED            [ 74%]
+tests/test_spend.py::test_summary_ignores_windows_outside_lookback PASSED [ 74%]
+tests/test_spend.py::test_recent_lists_newest_first PASSED               [ 75%]
+tests/test_status_sync.py::test_development_to_deployed PASSED           [ 75%]
+tests/test_status_sync.py::test_deployed_stays_deployed_with_stopped_deploy PASSED [ 75%]
+tests/test_status_sync.py::test_paused_to_deployed PASSED                [ 75%]
+tests/test_status_sync.py::test_research_to_development PASSED           [ 75%]
+tests/test_status_sync.py::test_research_stays_without_code PASSED       [ 76%]
+tests/test_status_sync.py::test_all_milestones_done_ships PASSED         [ 76%]
+tests/test_status_sync.py::test_all_milestones_done_but_deployed_stays PASSED [ 76%]
+tests/test_status_sync.py::test_partial_milestones_no_ship PASSED        [ 76%]
+tests/test_status_sync.py::test_no_milestones_no_ship PASSED             [ 76%]
+tests/test_status_sync.py::test_too_few_milestones_no_ship PASSED        [ 77%]
+tests/test_status_sync.py::test_shipped_stays_shipped PASSED             [ 77%]
+tests/test_status_sync.py::test_fuzzy_match_service_name PASSED          [ 77%]
+tests/test_teas_telemetry.py::test_no_gpu_machine_returns_empty_list_not_null PASSED [ 77%]
+tests/test_teas_telemetry.py::test_two_gpus_round_trip_in_index_order PASSED [ 77%]
+tests/test_teas_telemetry.py::test_null_cpu_temp_accepted_and_returned PASSED [ 78%]
+tests/test_teas_telemetry.py::test_gpu_pct_is_max_not_mean PASSED        [ 78%]
+tests/test_teas_telemetry.py::test_gpu_pct_null_with_no_gpus PASSED      [ 78%]
+tests/test_teas_telemetry.py::test_legacy_heartbeat_still_accepted PASSED [ 78%]
+tests/test_teas_telemetry.py::test_response_carries_both_shapes_at_once PASSED [ 79%]
+tests/test_teas_telemetry.py::test_viewer_gets_snapshot_on_connect PASSED [ 79%]
+tests/test_teas_telemetry.py::test_viewer_receives_pushed_heartbeat PASSED [ 79%]
+tests/test_teas_telemetry.py::test_viewer_rejects_bad_auth PASSED        [ 79%]
+tests/test_teas_telemetry.py::test_viewer_ping_is_allowed PASSED         [ 79%]
+tests/test_teas_telemetry.py::test_viewer_cannot_reach_an_agent PASSED   [ 80%]
+tests/test_teas_telemetry.py::test_crossing_warn_selects_fast_interval PASSED [ 80%]
+tests/test_teas_telemetry.py::test_hysteresis_holds_fast_just_below_warn PASSED [ 80%]
+tests/test_teas_telemetry.py::test_cooldown_restores_slow_interval PASSED [ 80%]
+tests/test_teas_telemetry.py::test_no_thermal_data_stays_slow PASSED     [ 80%]
+tests/test_teas_telemetry.py::test_get_gpus_parses_every_card PASSED     [ 81%]
+tests/test_teas_telemetry.py::test_get_gpus_empty_without_nvidia_smi PASSED [ 81%]
+tests/test_teas_telemetry.py::test_hottest_die_spans_cpu_and_gpus PASSED [ 81%]
+tests/test_teas_telemetry.py::test_viewer_socket_names_the_machine_the_way_teas_reads_it PASSED [ 81%]
+tests/test_teas_telemetry.py::test_load_1m_round_trips PASSED            [ 81%]
+tests/test_teas_telemetry.py::test_load_1m_absent_is_null_not_zero PASSED [ 82%]
+tests/test_teas_telemetry.py::test_machine_loads_mcp_tool PASSED         [ 82%]
+tests/test_usage.py::test_import_csv PASSED                              [ 82%]
+tests/test_usage.py::test_import_csv_upserts PASSED                      [ 82%]
+tests/test_usage.py::test_usage_summary PASSED                           [ 83%]
+tests/test_usage.py::test_usage_by_model PASSED                          [ 83%]
+tests/test_usage.py::test_usage_by_key PASSED                            [ 83%]
+tests/test_usage.py::test_usage_daily PASSED                             [ 83%]
+tests/test_usage.py::test_usage_excludes_stale_rows_outside_window PASSED [ 83%]
+tests/test_usage.py::test_usage_exact_window_boundary PASSED             [ 84%]
+tests/test_usage.py::test_window_dates_boundaries PASSED                 [ 84%]
+tests/test_usage.py::test_window_dates_uses_utc_not_local_tz PASSED      [ 84%]
+tests/test_worklog.py::test_worklog_empty PASSED                         [ 84%]
+tests/test_worklog.py::test_create_worklog_entry PASSED                  [ 84%]
+tests/test_worklog.py::test_worklog_appears_in_list PASSED               [ 85%]
+tests/test_worklog.py::test_worklog_stats PASSED                         [ 85%]
+tests/test_worklog.py::test_delete_worklog_entry PASSED                  [ 85%]
+tests/test_worklog.py::test_worklog_limit_param PASSED                   [ 85%]
+tests/test_worklog_loc.py::test_create_worklog_with_loc PASSED           [ 85%]
+tests/test_worklog_loc.py::test_create_worklog_default_loc PASSED        [ 86%]
+tests/test_worklog_loc.py::test_stats_include_loc PASSED                 [ 86%]
+tests/test_worklog_loc.py::test_worklog_list_includes_loc PASSED         [ 86%]
+tests/v2/test_g1_dispatch_and_claims.py::test_g1_valid_dispatch_lineage_and_no_caller_claim_flag_shortcut PASSED [ 86%]
+tests/v2/test_g1_dispatch_and_claims.py::test_g1_caller_forged_private_grant_rejected_without_local_authority_record PASSED [ 87%]
+tests/v2/test_g1_dispatch_and_claims.py::test_g1_worker_identity_mapping_missing_mismatch_ambiguous_unregistered_disconnected PASSED [ 87%]
+tests/v2/test_g1_dispatch_and_claims.py::test_g1_missing_payload_without_authoritative_equivalent_and_material_edits_at_worker PASSED [ 87%]
+tests/v2/test_g1_dispatch_and_claims.py::test_g1_revoked_approval_between_stages_and_expiry_and_claim_mismatch PASSED [ 87%]
+tests/v2/test_g1_dispatch_and_claims.py::test_g1_restart_between_claim_and_start_and_quarantine_invalidation_and_replay_after_restart PASSED [ 87%]
+tests/v2/test_g2_audit_continuity.py::test_g2_recreated_evaluator_preserves_allow_and_later_denial_for_same_request PASSED [ 88%]
+tests/v2/test_g2_audit_continuity.py::test_g2_no_provisional_success_receipt_on_failed_approval PASSED [ 88%]
+tests/v2/test_g2_audit_continuity.py::test_g2_deduplication_conflict_rejection_and_equal_timestamp_ordering PASSED [ 88%]
+tests/v2/test_g2_audit_continuity.py::test_g2_allowlisted_public_evidence_and_redaction_sentinels PASSED [ 88%]
+tests/v2/test_g2_audit_continuity.py::test_g2_concurrent_receipt_writers_preserve_every_decision PASSED [ 88%]
+tests/v2/test_g2_audit_continuity.py::test_g2_interrupted_persistence_blocks_start_preserves_emergency_and_requires_reconciliation PASSED [ 89%]
+tests/v2/test_g3_concurrency.py::test_g3_100_rounds_concurrent_scheduler_consumers PASSED [ 89%]
+tests/v2/test_g3_concurrency.py::test_g3_100_rounds_concurrent_worker_deliveries PASSED [ 89%]
+tests/v2/test_g3_concurrency.py::test_g3_distinct_request_control_and_replay_after_state_reconstruction PASSED [ 89%]
+tests/v2/test_g3_concurrency.py::test_g3_deterministic_restriction_before_launch_and_launch_before_restriction PASSED [ 89%]
+tests/v2/test_g4_emergency_recovery.py::test_g4_outstanding_order_reconciled_after_fleet_lockdown_lifted_and_restarts PASSED [ 90%]
+tests/v2/test_g4_emergency_recovery.py::test_g4_recovery_order_worker_first_then_fleet_and_scope_isolation PASSED [ 90%]
+tests/v2/test_g4_emergency_recovery.py::test_g4_accidental_disconnect_alone_and_preapproved_local_safety_interlock PASSED [ 90%]
+tests/v2/test_g4_emergency_recovery.py::test_g4_privileged_action_types_scope_freshness_and_replay_rechecked PASSED [ 90%]
+tests/v2/test_g5_revised_defaults.py::test_g5_policy_compatibility_rejects_incompatible_and_v2_0_data PASSED [ 90%]
+tests/v2/test_g5_revised_defaults.py::test_g5_time_boundaries_below_at_above_and_clock_rollback PASSED [ 91%]
+tests/v2/test_g5_revised_defaults.py::test_g5_revocation_propagation_target_30s_vs_hard_60s_limit_and_isolation PASSED [ 91%]
+tests/v2/test_g5_revised_defaults.py::test_g5_zero_and_positive_budget_approval_binding PASSED [ 91%]
+tests/v2/test_g5_revised_defaults.py::test_g5_capacity_profiles_invalid_numerics_exhaustion_and_no_double_counting PASSED [ 91%]
+tests/v2/test_g5_revised_defaults.py::test_g5_simulated_47_hour_experiment_not_terminated_by_short_launch_grant PASSED [ 92%]
+tests/v2/test_policy_contract.py::test_policy_contract_matches_json_schema_and_completeness PASSED [ 92%]
+tests/v2/test_policy_contract.py::test_allowed_scoped_read_and_held_proposal_and_approved_dispatch_and_replay_denied PASSED [ 92%]
+tests/v2/test_policy_contract.py::test_competing_consumers_cannot_both_win PASSED [ 92%]
+tests/v2/test_policy_contract.py::test_deny_missing_unknown_and_revoked_principals_and_unspecified_actions PASSED [ 92%]
+tests/v2/test_policy_contract.py::test_deny_expired_grant_and_wrong_project PASSED [ 93%]
+tests/v2/test_policy_contract.py::test_any_material_edit_invalidates_approval[mutation0] PASSED [ 93%]
+tests/v2/test_policy_contract.py::test_any_material_edit_invalidates_approval[mutation1] PASSED [ 93%]
+tests/v2/test_policy_contract.py::test_any_material_edit_invalidates_approval[mutation2] PASSED [ 93%]
+tests/v2/test_policy_contract.py::test_any_material_edit_invalidates_approval[mutation3] PASSED [ 93%]
+tests/v2/test_policy_contract.py::test_any_material_edit_invalidates_approval[mutation4] PASSED [ 94%]
+tests/v2/test_policy_contract.py::test_any_material_edit_invalidates_approval[mutation5] PASSED [ 94%]
+tests/v2/test_policy_contract.py::test_any_material_edit_invalidates_approval[mutation6] PASSED [ 94%]
+tests/v2/test_policy_contract.py::test_any_material_edit_invalidates_approval[mutation7] PASSED [ 94%]
+tests/v2/test_policy_contract.py::test_any_material_edit_invalidates_approval[mutation8] PASSED [ 94%]
+tests/v2/test_policy_contract.py::test_any_material_edit_invalidates_approval[mutation9] PASSED [ 95%]
+tests/v2/test_policy_contract.py::test_tampered_grant_digest_denied PASSED [ 95%]
+tests/v2/test_policy_contract.py::test_non_authority_signals_never_confer_owner_authority[hosted_credential] PASSED [ 95%]
+tests/v2/test_policy_contract.py::test_non_authority_signals_never_confer_owner_authority[hosted_session] PASSED [ 95%]
+tests/v2/test_policy_contract.py::test_non_authority_signals_never_confer_owner_authority[provider_account] PASSED [ 96%]
+tests/v2/test_policy_contract.py::test_non_authority_signals_never_confer_owner_authority[network_membership] PASSED [ 96%]
+tests/v2/test_policy_contract.py::test_non_authority_signals_never_confer_owner_authority[repository_write] PASSED [ 96%]
+tests/v2/test_policy_contract.py::test_non_authority_signals_never_confer_owner_authority[queue_entry] PASSED [ 96%]
+tests/v2/test_policy_contract.py::test_non_authority_signals_never_confer_owner_authority[machine_heartbeat] PASSED [ 96%]
+tests/v2/test_policy_contract.py::test_spoofed_owner_claims_in_hosted_data_ignored PASSED [ 97%]
+tests/v2/test_policy_contract.py::test_revoked_or_lost_device_and_stale_auth_state_fail_closed PASSED [ 97%]
+tests/v2/test_policy_contract.py::test_deny_excessive_resource_requests_and_arbitrary_shell[bad_limits0-RESOURCE_RUNTIME_EXCEEDED-True] PASSED [ 97%]
+tests/v2/test_policy_contract.py::test_deny_excessive_resource_requests_and_arbitrary_shell[bad_limits1-BUDGET_APPROVAL_REQUIRED-False] PASSED [ 97%]
+tests/v2/test_policy_contract.py::test_deny_excessive_resource_requests_and_arbitrary_shell[bad_limits2-RESOURCE_GPU_EXCEEDED-True] PASSED [ 97%]
+tests/v2/test_policy_contract.py::test_deny_excessive_resource_requests_and_arbitrary_shell[bad_limits3-RESOURCE_CPU_EXCEEDED-False] PASSED [ 98%]
+tests/v2/test_policy_contract.py::test_deny_excessive_resource_requests_and_arbitrary_shell[bad_limits4-RESOURCE_MEMORY_EXCEEDED-False] PASSED [ 98%]
+tests/v2/test_policy_contract.py::test_deny_excessive_resource_requests_and_arbitrary_shell[bad_limits5-ARBITRARY_SHELL_DENIED-True] PASSED [ 98%]
+tests/v2/test_policy_contract.py::test_publication_controls_and_independent_freeze_check PASSED [ 98%]
+tests/v2/test_policy_contract.py::test_private_terminal_interaction_separately_authorised_and_never_hosted PASSED [ 98%]
+tests/v2/test_policy_contract.py::test_every_matrix_role_exercised_allowed_and_denied PASSED [ 99%]
+tests/v2/test_policy_contract.py::test_simulated_full_hosted_compromise_cannot_execute_or_administer PASSED [ 99%]
+tests/v2/test_policy_contract.py::test_two_owner_devices_absent_hosted_and_scheduler_disconnected_worker_and_recovery PASSED [ 99%]
+tests/v2/test_policy_contract.py::test_receipts_required_fields_secret_hygiene_and_duplicate_out_of_order_handling PASSED [ 99%]
+tests/v2/test_policy_contract.py::test_device_auth_edge_cases_and_individual_worker_quarantine_and_grant_mismatches PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../tmp/venv-rialu-w4-integration-001/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /tmp/venv-rialu-w4-integration-001/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+../../../tmp/venv-rialu-w4-integration-001/lib/python3.12/site-packages/foxxe_mcp/oauth/provider.py:320
+tests/test_mcp_oauth.py::test_discovery_metadata
+tests/test_mcp_oauth.py::test_full_oauth_totp_flow_and_mcp_call
+tests/test_mcp_oauth.py::test_static_bearer_token_preserved
+tests/test_mcp_oauth.py::test_canonical_host_allows_oauth_consent_and_blocks_api
+  /tmp/venv-rialu-w4-integration-001/lib/python3.12/site-packages/foxxe_mcp/oauth/provider.py:320: DeprecationWarning: `AuthSettings.validate_token_resource` is not set, so bearer tokens are not checked against `resource_server_url`; it will default to True in 3.0 when `resource_server_url` is set. Set it to True to have the server refuse tokens issued for another resource, or to False if your TokenVerifier validates the token's audience itself.
+    return AuthSettings(
+
+../../../tmp/venv-rialu-w4-integration-001/lib/python3.12/site-packages/pydantic_settings/main.py:292
+  /tmp/venv-rialu-w4-integration-001/lib/python3.12/site-packages/pydantic_settings/main.py:292: DeprecationWarning: `AuthSettings.validate_token_resource` is not set, so bearer tokens are not checked against `resource_server_url`; it will default to True in 3.0 when `resource_server_url` is set. Set it to True to have the server refuse tokens issued for another resource, or to False if your TokenVerifier validates the token's audience itself.
+    super().__init__(**__pydantic_self__.__class__._settings_build_values(sources, init_kwargs))
+
+tests/test_pty_terminal.py::test_session_survives_and_streams
+tests/test_pty_terminal.py::test_resize_applies
+tests/test_pty_terminal.py::test_burst_arrives_in_order
+tests/test_pty_terminal.py::test_shell_exit_closes_session
+tests/test_pty_terminal.py::test_close_terminal_reports_and_cleans_up
+  /home/Projects/rialu-wt-006-ux-003/tests/../agent/rialu-agent.py:744: DeprecationWarning: This process (pid=2208946) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    pid = os.fork()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+====================== 477 passed, 12 warnings in 17.13s =======================
+EXIT_CODE=0

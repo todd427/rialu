@@ -16,16 +16,32 @@ RESTRICTED_CANARY_TOKEN = "CANARY-RESTRICTED-OPS-UX002"
 SCOPES = {
     "owner_preview": {
         "scope_id": "owner_preview",
+        "ops_scope": "owner",
         "label": "Owner preview (full synthetic fixture)",
         "description": "Includes all synthetic projects and restricted canary items for preview testing. Still demo-only (authority_conferred = 0).",
         "can_view_restricted": True,
+        "can_accept_bounded": True,
+        "implicit_role_grant": False,
+        "explicit_authorization_semantics": "Preview owner fixture scope; demo-only with authority_conferred = 0.",
     },
     "restricted_contributor": {
         "scope_id": "restricted_contributor",
-        "label": "Scoped contributor (restricted items withheld)",
-        "description": "Server-side preview scope excluding restricted records across lists, counts, deep links, exports, and intents.",
+        "ops_scope": "assistant",
+        "label": "Scoped contributor / assistant (restricted items withheld)",
+        "description": "Server-side preview scope excluding restricted records across lists, counts, deep links, exports, and intents; mapped to assistant vocabulary only by explicit authorization semantics (not an implicit role grant).",
         "can_view_restricted": False,
+        "can_accept_bounded": False,
+        "implicit_role_grant": False,
+        "explicit_authorization_semantics": "Explicitly denies restricted records and bounded acceptance; preview assistant is not an implicit role grant.",
     },
+}
+
+SCOPE_ALIASES = {
+    "owner": "owner_preview",
+    "owner_preview": "owner_preview",
+    "assistant": "restricted_contributor",
+    "restricted_contributor": "restricted_contributor",
+    "viewer": "restricted_contributor",
 }
 
 CODERS: dict[str, dict[str, Any]] = {
