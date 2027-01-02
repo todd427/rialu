@@ -1,4 +1,10 @@
-"""Zero-dependency Python stdlib Chrome DevTools Protocol (CDP) helper for ux/rialu-006-ops/."""
+"""Zero-dependency Python stdlib Chrome DevTools Protocol (CDP) helper for
+the Wave 13 unified Rialú Command console & System application (`v2_w13_integration`).
+
+Launches the REAL unified W13 backend (`OpsIntegrationComposition` single SQLite
+ledger + Iris's read-only `PortfolioReadService`) — ZERO reliance on the legacy
+`ux/rialu-006-ops/serve.py` or `preview_api.py` standalone stub.
+"""
 
 from __future__ import annotations
 
@@ -10,20 +16,17 @@ import shutil
 import socket
 import struct
 import subprocess
-import sys
 import tempfile
 import threading
 import time
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
+
+from v2_w13_integration.app import create_w13_integrated_server
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 OPS_DIR = REPO_ROOT / "ux" / "rialu-006-ops"
-if str(OPS_DIR) not in sys.path:
-    sys.path.insert(0, str(OPS_DIR))
-
-from serve import create_server  # noqa: E402
 
 
 class _MinimalWebSocket:
@@ -135,19 +138,29 @@ def _find_free_port() -> int:
 
 
 class HeadlessChromeOpsSession:
-    """Manages a loopback ops-preview server + headless Google Chrome CDP session."""
+    """Manages a loopback W13 unified server (or external URL) + headless Google Chrome CDP session."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, external_base_url: Optional[str] = None) -> None:
         self.chrome_bin = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
         if not self.chrome_bin:
             raise RuntimeError("No Chrome/Chromium binary found on PATH")
-        self._server, self.store, self._state_dir, self._ephemeral_state = create_server(host="127.0.0.1", port=0)
-        self.http_port = self._server.server_address[1]
-        self.base_url = f"http://127.0.0.1:{self.http_port}/"
-        self._http_thread = threading.Thread(target=self._server.serve_forever, daemon=True)
-        self._http_thread.start()
 
-        self._profile_dir = tempfile.mkdtemp(prefix="rialu-ops-chrome-")
+        self._server = None
+        self.comp = None
+        self.provider = None
+        self._http_thread = None
+
+        if external_base_url is not None:
+            self.base_url = external_base_url.rstrip("/") + "/"
+            self.http_port = 0
+        else:
+            self._server, self.comp, self.provider = create_w13_integrated_server(host="127.0.0.1", port=0)
+            self.http_port = self._server.server_address[1]
+            self.base_url = f"http://127.0.0.1:{self.http_port}/"
+            self._http_thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+            self._http_thread.start()
+
+        self._profile_dir = tempfile.mkdtemp(prefix="rialu-w13-chrome-")
         self._cdp_port = _find_free_port()
         self._proc = subprocess.Popen(
             [
@@ -325,11 +338,10 @@ class HeadlessChromeOpsSession:
                 self._proc.kill()
             except Exception:
                 pass
-        try:
-            self._server.shutdown()
-            self._server.server_close()
-        except Exception:
-            pass
+        if self._server is not None:
+            try:
+                self._server.shutdown()
+                self._server.server_close()
+            except Exception:
+                pass
         shutil.rmtree(self._profile_dir, ignore_errors=True)
-        if self._ephemeral_state:
-            shutil.rmtree(self._state_dir, ignore_errors=True)

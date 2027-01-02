@@ -12,8 +12,10 @@ import time
 import unittest
 from pathlib import Path
 
-from cdp_client import HeadlessChromeSession, PROTOTYPE_DIR
-from serve import create_server
+try:
+    from tests.ux_006.cdp_client import HeadlessChromeSession, PROTOTYPE_DIR, create_server
+except ImportError:  # pragma: no cover - standalone unittest discover from tests/ux_006
+    from cdp_client import HeadlessChromeSession, PROTOTYPE_DIR, create_server
 
 CANARY = "CANARY-RESTRICTED-OWNER-NOTE-UX006"
 

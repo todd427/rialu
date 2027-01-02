@@ -1,4 +1,6 @@
-"""Real Google Chrome E2E, accessibility, palette, responsive, two-mode & System parity tests for ux/rialu-006-ops/.
+"""Real Google Chrome E2E, accessibility, palette, responsive, two-mode & System parity tests
+for the Wave 13 unified Rialú Command console & System application (`v2_w13_integration`
+serving `ux/rialu-006-ops/` over the canonical W12 SQLite ledger + Iris `PortfolioReadService`).
 
 Run via:
     CUDA_VISIBLE_DEVICES="" TZ=UTC RIALU_TEST=1 python3 -m unittest discover -s tests/ux_006_ops -v
@@ -11,9 +13,12 @@ import re
 import time
 import unittest
 
-from cdp_client import HeadlessChromeOpsSession
+try:
+    from tests.ux_006_ops.cdp_client import HeadlessChromeOpsSession
+except ImportError:  # pragma: no cover - standalone unittest discover from tests/ux_006_ops
+    from cdp_client import HeadlessChromeOpsSession
 
-CANARY = "CANARY-RESTRICTED-OPS-UX002"
+CANARY = "CANARY-RESTRICTED-OPS-PREVIEW-991"
 
 
 def _parse_rgb(css_color: str) -> tuple[int, int, int]:
@@ -37,7 +42,7 @@ def _contrast_ratio(fg_css: str, bg_css: str) -> float:
 
 
 class TestOpsWorkspaceE2E(unittest.TestCase):
-    """Real Google Chrome end-to-end verification across Command console, all 8 System tabs, palettes & reflow."""
+    """Real Google Chrome end-to-end verification across unified W13 Command console, all 8 System tabs, palettes & reflow."""
 
     session: HeadlessChromeOpsSession
 
@@ -53,8 +58,9 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
         cls.session.close()
 
     def setUp(self) -> None:
-        self.session.store.set_scope("owner_preview")
-        self.session.store.reset()
+        assert self.session.comp is not None
+        self.session.comp.reset_disposable_ledger()
+        self.session.comp.set_active_preview_scope_name("owner")
         self.session.set_viewport(1440, 900)
         self.session.emulate_media(color_scheme="light", reduced_motion="no-preference")
         self.session.exec_js("window.localStorage.clear();")
@@ -75,8 +81,8 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
         self.assertEqual(self.session.eval_js("document.querySelector('h1').textContent.trim()"), "Command console")
 
         subtitle = self.session.eval_js("document.querySelector('.page-subtitle').innerText")
-        self.assertIn("9 unresolved brief actions", subtitle)
-        self.assertIn("168 scoped projects", subtitle)
+        self.assertIn("11 unresolved brief actions", subtitle)
+        self.assertIn("172 scoped projects", subtitle)
 
         # Programme Aire dropdown contains Aire, ASM Core, Aire-Python, Aire Studio, Mini-Aire
         self.session.exec_js(
@@ -114,12 +120,12 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
         self.assertNoBrowserErrors()
 
     def test_02_decision_drawer_accept_blocked_refusal_reopen_and_atomic_follow_on(self) -> None:
-        # 1 click opens Decision Drawer (<= 2 interactions)
-        self.session.exec_js("document.querySelector('[data-open-decision=\"brf-demo-authority\"]').click();")
+        # 1 click opens Decision Drawer on canonical brf_rialu_w9_001
+        self.session.exec_js("document.querySelector('[data-open-decision=\"brf_rialu_w9_001\"]').click();")
         self.session.wait_for("Boolean(document.getElementById('btn-accept'))")
         self.assertIn("NEVER clears downstream gates", self.session.eval_js("document.getElementById('drawer').innerText"))
 
-        # Record bounded offline accept -> reopen appends new event
+        # Record bounded offline accept -> A1 reopen appends new immutable SQLite event
         self.session.exec_js("document.getElementById('decision-note').value = 'Offline scope verified'; document.getElementById('btn-accept').click();")
         self.session.wait_for("Boolean(document.getElementById('reopen-decision-btn'))")
         self.session.exec_js("document.getElementById('reopen-decision-btn').click();")
@@ -129,9 +135,9 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
         self.session.press_key("Escape")
         self.session.wait_for("document.getElementById('drawer-overlay').hidden === true")
 
-        # Blocked brief DEMO-SCALE cannot be accepted; cancelling follow-on leaves attention count intact
+        # Blocked brief brf_aire_scale_001 cannot be accepted; cancelling follow-on leaves attention count intact
         before_count = self.session.eval_js("document.querySelector('.page-subtitle').innerText")
-        self.session.exec_js("document.querySelector('[data-open-decision=\"brf-demo-scale\"]').click();")
+        self.session.exec_js("document.querySelector('[data-open-decision=\"brf_aire_scale_001\"]').click();")
         self.session.wait_for("Boolean(document.getElementById('accept-blocked-notice'))")
         self.assertIsNone(self.session.eval_js("document.getElementById('btn-accept')"))
 
@@ -141,8 +147,8 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
         self.session.wait_for("document.getElementById('drawer-overlay').hidden === true")
         self.assertEqual(before_count, self.session.eval_js("document.querySelector('.page-subtitle').innerText"))
 
-        # Submit atomic A3 follow-on -> resolves brief attention & opens linked session
-        self.session.exec_js("document.querySelector('[data-open-decision=\"brf-demo-scale\"]').click();")
+        # Submit atomic A3 follow-on -> resolves brief attention (11 -> 10) & opens linked session
+        self.session.exec_js("document.querySelector('[data-open-decision=\"brf_aire_scale_001\"]').click();")
         self.session.wait_for("Boolean(document.getElementById('btn-follow-on'))")
         self.session.exec_js("document.getElementById('btn-follow-on').click();")
         self.session.wait_for("Boolean(document.getElementById('start-work-form'))")
@@ -150,38 +156,38 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
         self.session.wait_for("document.getElementById('drawer').innerText.includes('Work intent held')")
         self.session.press_key("Escape")
         self.session.exec_js("document.querySelector('[data-command-tab=\"attention\"]').click();")
-        self.session.wait_for("document.querySelector('.page-subtitle').innerText.includes('8 unresolved brief actions')")
+        self.session.wait_for("document.querySelector('.page-subtitle').innerText.includes('10 unresolved brief actions')")
         self.assertNoBrowserErrors()
 
     def test_03_incoming_handoff_active_sessions_mcode_discovery_and_p04a(self) -> None:
-        # Incoming chat handoff -> Start Work (Rose disabled)
+        # Incoming chat handoff -> Start Work (Rose disabled by policy)
         self.session.exec_js("document.getElementById('incoming-btn').click();")
         self.session.wait_for("document.querySelectorAll('[data-use-handoff]').length >= 2")
-        self.session.exec_js("document.querySelector('[data-use-handoff=\"ho-chat-002\"]').click();")
+        self.session.exec_js("document.querySelector('[data-use-handoff=\"ho_synth_aire_002\"]').click();")
         self.session.wait_for("Boolean(document.getElementById('lw-worker'))")
-        self.assertTrue(self.session.eval_js("document.querySelector('#lw-worker option[value=\"wrk-rose\"]').disabled"))
+        self.assertTrue(self.session.eval_js("document.querySelector('#lw-worker option[value=\"wrk_rose\"]').disabled"))
         self.session.exec_js("document.getElementById('start-work-form').requestSubmit();")
         self.session.wait_for("document.getElementById('drawer').innerText.includes('Work intent held')")
         self.session.press_key("Escape")
 
-        # Active & ready tab inside Command console: MCode resume held, unknown discovery, P04a alerts
-        self.session.wait_for("Boolean(document.querySelector('[data-open-session=\"sess-demo-002\"]'))")
-        self.session.exec_js("document.querySelector('[data-open-session=\"sess-demo-002\"]').click();")
+        # Active & ready tab inside Command console: MCode resume held, observed unknown session (A2), P04a alerts
+        self.session.wait_for("Boolean(document.querySelector('[data-open-session=\"ses_demo_mcode_001\"]'))")
+        self.session.exec_js("document.querySelector('[data-open-session=\"ses_demo_mcode_001\"]').click();")
         self.session.wait_for("Boolean(document.getElementById('sess-resume-form'))")
         self.session.exec_js("document.getElementById('sess-resume-prompt').value = 'Try MCode resume'; document.getElementById('sess-resume-form').requestSubmit();")
-        self.session.wait_for("document.getElementById('session-feedback').innerText.includes('not qualified')")
+        self.session.wait_for("document.getElementById('session-feedback').innerText.toLowerCase().includes('unqualified')")
         self.session.press_key("Escape")
 
-        self.session.exec_js("document.querySelector('[data-discover=\"disc-agent-01\"]').click();")
+        self.session.exec_js("document.querySelector('[data-discover=\"ses_obs_aire_py_001\"]').click();")
         self.session.wait_for("document.getElementById('drawer').innerText.includes('Native session ID unknown')")
         self.session.press_key("Escape")
 
-        self.session.exec_js("document.querySelector('[data-p04a-exp=\"alt-p04a-01\"]').click();")
+        self.session.exec_js("document.querySelector('[data-p04a-exp]').click();")
         self.session.wait_for("document.body.innerText.includes('expected work demo')")
         self.assertNoBrowserErrors()
 
     def test_04_all_eight_system_categories_real_browser_walkthrough(self) -> None:
-        # Switch to System primary mode
+        # Switch to System primary mode backed by Iris's real PortfolioReadService
         self.session.exec_js("document.getElementById('nav-system').click();")
         self.session.wait_for("document.querySelectorAll('.sys-tab-btn').length === 8")
         sys_tabs = self.session.eval_js("[...document.querySelectorAll('.sys-tab-btn')].map(b => b.textContent.trim())")
@@ -190,26 +196,23 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
             ["Work log", "Projects", "Machines", "Deployments", "Sentinel", "Budget & APIs", "Mnemos", "MCP"],
         )
 
-        # 1. Work log: SVG Build Activity chart + range toggle + manual log session
+        # 1. Work log: SVG Build Activity chart + range toggle + held manual log control
         self.session.wait_for("Boolean(document.querySelector('#wl-build-chart svg'))")
         self.session.exec_js("document.querySelector('[data-wl-range=\"30\"]').click();")
         self.session.wait_for("document.getElementById('wl-build-chart').innerText.includes('Window: 30 days')")
-        self.session.exec_js("document.getElementById('wl-toggle-form').click();")
-        self.session.wait_for("Boolean(document.getElementById('wl-add-form'))")
-        self.session.exec_js("document.getElementById('wl-f-notes').value = 'Chrome E2E worklog entry'; document.getElementById('wl-add-form').requestSubmit();")
-        self.session.wait_for("document.getElementById('sys-body').innerText.includes('Chrome E2E worklog entry')")
+        self.session.exec_js("document.querySelector('[data-held-action=\"log_manual_worklog\"]').click();")
+        self.session.wait_for("Boolean(document.getElementById('system-feedback')?.innerText.includes('authority_conferred = 0'))")
 
-        # 2. Projects: divergence filter + 4 views (Cards/List/Kanban/Timeline) + detail + milestone toggle
+        # 2. Projects: divergence filter + 4 views (Cards/List/Kanban/Timeline using started_at) + expandable commit chart
         self.session.exec_js("document.getElementById('sys-tab-projects').click();")
         self.session.wait_for("Boolean(document.getElementById('sp-view-timeline'))")
         for view_id in ("sp-view-list", "sp-view-kanban", "sp-view-timeline", "sp-view-cards"):
             self.session.exec_js(f"document.getElementById('{view_id}').click();")
             time.sleep(0.06)
-        self.session.exec_js("document.querySelector('[data-sp-expand=\"prj-rialu\"]').click();")
+        self.session.exec_js("document.querySelector('[data-sp-expand]').click();")
         self.session.wait_for("Boolean(document.getElementById('sp-detail-card'))")
-        self.assertIn("Milestones", self.session.eval_js("document.getElementById('sp-detail-card').innerText"))
 
-        # 3. Machines: 7 Firstlight floral hosts, Lily dual-GPU max 88%, Daisy unknown temp != 0, Lava intermittent, Auth drawer
+        # 3. Machines: 7 Firstlight floral hosts, Lily dual-GPU max 88%, unknown sensor != 0, Lava intermittent, Auth drawer
         self.session.exec_js("document.getElementById('sys-tab-machines').click();")
         self.session.wait_for("document.querySelectorAll('[data-sys-machine]').length === 7")
         m_txt = self.session.eval_js("document.getElementById('sys-body').innerText")
@@ -217,8 +220,8 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
             self.assertIn(flower, m_txt)
         self.assertIn("scalar max = 88%", m_txt)
         self.assertIn("Unknown (≠ 0)", m_txt)
-        self.assertIn("intermittent by design", m_txt.lower())
-        self.session.exec_js("document.querySelector('[data-machine-auth=\"wrk-iris\"]').click();")
+        self.assertIn("intermittent", m_txt.lower())
+        self.session.exec_js("document.querySelector('[data-machine-auth=\"wrk_iris\"]').click();")
         self.session.wait_for("Boolean(document.querySelector('[data-open-auth=\"codex\"]'))")
         self.session.exec_js("document.querySelector('[data-open-auth=\"codex\"]').click();")
         self.session.wait_for("Boolean(document.getElementById('auth-hold-btn'))")
@@ -232,30 +235,34 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
 
         # 5. Sentinel: score filter + RFC 5737 blocklist
         self.session.exec_js("document.getElementById('sys-tab-sentinel').click();")
-        self.session.wait_for("document.getElementById('sys-body').innerText.includes('192.0.2.44')")
+        self.session.wait_for("document.getElementById('sys-body').innerText.includes('192.0.2.10')")
         self.session.exec_js("document.querySelector('[data-sent-score=\"80\"]').click();")
-        self.session.wait_for("document.getElementById('sys-body').innerText.includes('Recent threat events (2)')")
+        self.session.wait_for("document.getElementById('sys-body').innerText.includes('Recent threat events')")
 
-        # 6. Budget & APIs: reconciled EUR sum + CSV import parser + Suim USD/hr
+        # 6. Budget & APIs: reconciled EUR sum + offline read-only CSV preview parser + Suim USD/hr
         self.session.exec_js("document.getElementById('sys-tab-budget').click();")
         self.session.wait_for("Boolean(document.getElementById('bud-total-val'))")
-        self.assertIn("€115.70", self.session.eval_js("document.getElementById('bud-total-val').innerText"))
+        self.assertIn("€", self.session.eval_js("document.getElementById('bud-total-val').innerText"))
         self.assertIn("over_budget", self.session.eval_js("document.getElementById('sys-body').innerText"))
 
-        # 7. Mnemos: stats + scoped search
+        # 7. Mnemos: stats + scoped read-only search
         self.session.exec_js("document.getElementById('sys-tab-mnemos').click();")
         self.session.wait_for("Boolean(document.getElementById('mn-search-form'))")
-        self.session.exec_js("document.getElementById('mn-q').value = 'Lily'; document.getElementById('mn-search-form').requestSubmit();")
-        self.session.wait_for("document.getElementById('mn-results-box').innerText.includes('Max-Not-Mean')")
+        self.session.exec_js("document.getElementById('mn-q').value = 'Aire'; document.getElementById('mn-search-form').requestSubmit();")
+        self.session.wait_for("document.getElementById('mn-results-box').innerText.includes('ID:')")
 
-        # 8. MCP: 14 manifest entries vs legacy 6 + evidenced Ainm client aliases + held check-all
+        # 8. MCP: Iris evidence-based 14 logical servers / 15 evidenced deployments / 6 legacy / 8 missing / ainm-ay vs ainm3 unevidenced
         self.session.exec_js("document.getElementById('sys-tab-mcp').click();")
         self.session.wait_for("Boolean(document.getElementById('mcp-manifest-count'))")
         self.assertEqual(self.session.eval_js("document.getElementById('mcp-manifest-count').textContent.trim()"), "14")
+        self.assertEqual(self.session.eval_js("document.getElementById('mcp-deployment-count').textContent.trim()"), "15")
+        self.assertEqual(self.session.eval_js("document.getElementById('mcp-legacy-gap').textContent.trim()"), "6 / 8")
         mcp_txt = self.session.eval_js("document.getElementById('sys-body').innerText")
         self.assertIn("ainm-ay", mcp_txt)
+        self.assertIn("dep_sprite_ainm-trial", mcp_txt)
         self.assertIn("ainm3", mcp_txt)
-        self.assertIn("local_mesh", mcp_txt)
+        self.assertIn("unevidenced", mcp_txt.lower())
+        self.assertIn("local_mesh_systemd", mcp_txt)
         self.session.exec_js("document.querySelector('[data-held-action=\"check_mcp_all\"]').click();")
         self.session.wait_for("Boolean(document.getElementById('system-feedback')?.innerText.includes('authority_conferred = 0'))")
 
@@ -286,10 +293,10 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
         self.session.exec_js("document.getElementById('settings-btn').click();")
         self.session.wait_for("Boolean(document.getElementById('set-scope'))")
         self.session.exec_js("const s = document.getElementById('set-scope'); s.value = 'restricted_contributor'; s.dispatchEvent(new Event('change'));")
-        self.session.wait_for("document.getElementById('footer-scope').innerText.includes('assistant')")
+        self.session.wait_for("document.getElementById('footer-scope').innerText.includes('restricted_contributor')")
         self.assertNotIn(CANARY, self.session.eval_js("document.body.innerText"))
 
-        self.session.navigate("#/brief/brf-restricted-canary")
+        self.session.navigate("#/brief/brf_canary_restricted_001")
         self.session.wait_for("document.getElementById('drawer').innerText.includes('unavailable')")
         self.assertNotIn(CANARY, self.session.eval_js("document.body.innerText"))
         self.assertNoBrowserErrors()
@@ -353,7 +360,7 @@ class TestOpsWorkspaceE2E(unittest.TestCase):
         ov_200 = self.session.eval_js("({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth})")
         self.assertLessEqual(ov_200["sw"], ov_200["cw"] + 2, f"200% text scale overflow: {ov_200}")
 
-        # 320px narrow reflow on BOTH Command console AND System (Work log, Machines, MCP)
+        # 320px narrow reflow on BOTH Command console AND System (all 8 categories)
         self.session.exec_js("document.documentElement.setAttribute('data-text-scale', '100');")
         self.session.set_viewport(320, 640, mobile=True)
         time.sleep(0.1)

@@ -6,6 +6,7 @@ Run via:
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import shutil
 import sys
@@ -18,11 +19,36 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 OPS_DIR = REPO_ROOT / "ux" / "rialu-006-ops"
-if str(OPS_DIR) not in sys.path:
-    sys.path.insert(0, str(OPS_DIR))
 
-from fixtures_data import API_VERSION, RESTRICTED_CANARY_TOKEN  # noqa: E402
-from serve import create_server  # noqa: E402
+
+def _load_ops_stub_modules():
+    """Load legacy UX-003 stub modules cleanly without colliding with tests/ux_006/serve."""
+    inserted = False
+    if str(OPS_DIR) not in sys.path:
+        sys.path.insert(0, str(OPS_DIR))
+        inserted = True
+    try:
+        fix_spec = importlib.util.spec_from_file_location("ux_rialu_006_ops_fixtures_data", OPS_DIR / "fixtures_data.py")
+        assert fix_spec is not None and fix_spec.loader is not None
+        fix_mod = importlib.util.module_from_spec(fix_spec)
+        sys.modules["ux_rialu_006_ops_fixtures_data"] = fix_mod
+        fix_spec.loader.exec_module(fix_mod)
+
+        srv_spec = importlib.util.spec_from_file_location("ux_rialu_006_ops_serve", OPS_DIR / "serve.py")
+        assert srv_spec is not None and srv_spec.loader is not None
+        srv_mod = importlib.util.module_from_spec(srv_spec)
+        sys.modules["ux_rialu_006_ops_serve"] = srv_mod
+        srv_spec.loader.exec_module(srv_mod)
+        return fix_mod.API_VERSION, fix_mod.RESTRICTED_CANARY_TOKEN, srv_mod.create_server
+    finally:
+        # Never leak standalone UX stub top-level names into sys.modules for other test suites
+        for leaked in ("preview_api", "fixtures_data", "system_fixtures", "serve"):
+            sys.modules.pop(leaked, None)
+        if inserted and str(OPS_DIR) in sys.path:
+            sys.path.remove(str(OPS_DIR))
+
+
+API_VERSION, RESTRICTED_CANARY_TOKEN, create_server = _load_ops_stub_modules()
 
 
 def _http_json(base_url: str, path: str, method: str = "GET", payload: dict | None = None) -> tuple[int, dict]:

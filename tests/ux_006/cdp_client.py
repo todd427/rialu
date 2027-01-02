@@ -17,14 +17,28 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+import importlib.util
 import sys
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PROTOTYPE_DIR = REPO_ROOT / "ux" / "rialu-006"
-if str(PROTOTYPE_DIR) not in sys.path:
-    sys.path.insert(0, str(PROTOTYPE_DIR))
 
-from serve import create_server  # noqa: E402
+
+def load_ux001_serve_module():
+    """Load ux/rialu-006/serve.py under an isolated module name to avoid sys.modules collisions."""
+    mod_name = "ux_rialu_006_serve"
+    existing = sys.modules.get(mod_name)
+    if existing is not None:
+        return existing
+    spec = importlib.util.spec_from_file_location(mod_name, PROTOTYPE_DIR / "serve.py")
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+create_server = load_ux001_serve_module().create_server
 
 
 class _MinimalWebSocket:

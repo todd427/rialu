@@ -1,6 +1,22 @@
-/* Rialú Wave 11 Operational Workspace UI Client (ops-preview/0.1)
- * Talks strictly to the local disposable preview JSON seam.
- * Zero production routes, zero browser-side security boundary, zero raw secrets.
+/* Rialú Wave 13 Canonical Command Console & System Client (ops-preview/0.1)
+ * Direct client of the unified W12 canonical /api/ops/ SQLite ledger backend
+ * and Iris's /api/system/ read-only PortfolioReadService seam.
+ *
+ * Closes TULIP-DELTA-D1..D10 directly against canonical /api/ops/:
+ * - D1 (A2): Observed `sessions` strictly separated from `simulated_sessions`
+ * - D2: Structured canonical `scope` object & `X-Preview-Scope` transport
+ * - D3: Canonical `/api/ops/portfolio` (`total_scoped_projects`, `attention_count`,
+ *       `verdict` string, `next_action`, `evidence_refs[].evidence_ref`)
+ * - D4: Strict ISO-8601 UTC `revisit_at`, `403`/`400`/`409` handling, A1 `reopen`
+ * - D5: Atomic A3 follow-on via `POST /api/ops/review-intents` + standalone `/api/ops/work-intents`
+ * - D6: `POST /api/ops/auth-intents` driving real `WorkerAuthStateMachine`
+ * - D7: Canonical `/api/ops/portfolio/{projects,briefs}/`, `/api/ops/workspace-bridge/`,
+ *       `/api/ops/sessions/<uid>/simulate-event`, `/api/ops/incoming`, `/api/ops/export`
+ * - D8: Canonical `/api/ops/workers` (`flower`, `policy_excluded`, `coder_matrix`, `coder_manifests`, `planner_recommendation`)
+ * - D9: Canonical `/api/ops/decisions` (`decisions`, `work_intents`, `corrections`)
+ * - D10: Two primary modes (Command console default + 8-category System via `PortfolioReadService`)
+ *
+ * Zero reliance on `ux/rialu-006-ops/preview_api.py`, zero password inputs, zero CDN assets.
  */
 
 (() => {
@@ -13,19 +29,49 @@
     ideaDraftPrefix: "rialu-ops-idea-draft:",
   };
 
+  const DISPOSITION_LABELS = {
+    accept_bounded: "Accepted bounded scope (demo)",
+    request_revision: "Revision requested (demo)",
+    follow_on: "Follow-on linked (demo)",
+    defer: "Deferred with revisit trigger (demo)",
+    decline: "Declined acceptance (demo)",
+    retain_block: "Block retained & review closed (demo)",
+    reopen: "Reopened for review (demo)",
+  };
+
+  const REVIEW_STATE_LABELS = {
+    accepted_demo: "Accepted bounded scope (demo)",
+    declined_demo: "Declined acceptance (demo)",
+    block_retained: "Block retained & review closed (demo)",
+    revision_requested_demo: "Revision requested (demo)",
+    follow_on_requested: "Follow-on linked (demo)",
+    deferred: "Deferred with revisit trigger (demo)",
+  };
+
   const state = {
     mode: "command", // command | system (ONLY two primary modes)
     commandTab: "attention", // attention | active | all | decisions | research
     systemCategory: "worklog", // worklog | projects | machines | deployments | sentinel | budget | mnemos | mcp
     systemData: {},
-    programme: "all",
+    programme: "all", // programme slug or "all"
     projectFilter: "all",
     search: "",
     allProjectsPageLimit: 25,
-    openedGroups: new Set(["prj-rialu", "prj-aire", "prj-asm-core", "prj-mini-aire", "prj-vespera-restricted"]),
-    activeScope: "owner_preview",
+    openedGroups: new Set([
+      "prj_rialu_001",
+      "prj_aire_001",
+      "prj_asm_core_001",
+      "prj_aire_python_001",
+      "prj_aire_studio_001",
+      "prj_mini_aire_001",
+      "prj_cothu_001",
+      "prj_canary_restricted_001",
+    ]),
+    activeScope: "owner", // owner | restricted_contributor | assistant | viewer
     recProfile: "standard_coding",
     portfolio: null,
+    portfolioFull: null,
+    archivedIndex: null,
     sessionsData: null,
     workersData: null,
     decisionsData: null,
@@ -38,16 +84,6 @@
     reqSeq: 1,
     activeWorkDraft: null,
   };
-
-  function getSimulatedSessions() {
-    if (!state.sessionsData) return [];
-    return state.sessionsData.simulated_sessions || [];
-  }
-
-  function getObservedUnknownSessions() {
-    if (!state.sessionsData) return [];
-    return state.sessionsData.discovered_unknown_work || state.sessionsData.sessions || [];
-  }
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -76,8 +112,25 @@
     }, 20);
   }
 
+  function briefCode(briefUid) {
+    return String(briefUid || "").toUpperCase().replaceAll("_", "-");
+  }
+
+  function normalizeRevisitIsoUtc(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return `${s}T00:00:00Z`;
+    return s;
+  }
+
+  function scopeHeaders() {
+    const h = { Accept: "application/json" };
+    if (state.activeScope) h["X-Preview-Scope"] = state.activeScope;
+    return h;
+  }
+
   async function apiGet(path) {
-    const res = await fetch(path, { headers: { Accept: "application/json" } });
+    const res = await fetch(path, { headers: scopeHeaders() });
     const data = await res.json();
     return { ok: res.ok, status: res.status, data };
   }
@@ -85,14 +138,133 @@
   async function apiPost(path, payload) {
     const res = await fetch(path, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: { ...scopeHeaders(), "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
     const data = await res.json();
     return { ok: res.ok, status: res.status, data };
   }
 
-  // --- Preferences (Palette, Text Scale, Density) ---
+  // --- Canonical A2 session accessors (NEVER mix simulated into observed!) ---
+  function getSimulatedSessions() {
+    return state.sessionsData?.simulated_sessions || [];
+  }
+
+  function getObservedSessions() {
+    return state.sessionsData?.sessions || [];
+  }
+
+  // --- Canonical helpers ---
+  function programmeSlugMap() {
+    const map = {};
+    for (const pr of state.portfolioFull?.programmes || state.portfolio?.programmes || []) {
+      map[pr.programme_uid] = pr.slug;
+    }
+    return map;
+  }
+
+  function projectNameMap() {
+    const map = {};
+    for (const p of state.portfolioFull?.projects || state.portfolio?.projects || []) {
+      map[p.project_uid] = p.name;
+    }
+    return map;
+  }
+
+  function workerByUid(uid) {
+    if (!uid || !state.workersData) return null;
+    return state.workersData.workers.find((w) => w.worker_uid === uid || w.slug === uid) || null;
+  }
+
+  function formatWorker(uid) {
+    const w = workerByUid(uid);
+    if (!w) return "Unknown";
+    return `${w.flower} ${w.name}`;
+  }
+
+  function coderManifest(coderId) {
+    const manifests = state.workersData?.coder_manifests || state.sessionsData?.coder_manifests || {};
+    return manifests[coderId] || null;
+  }
+
+  function formatCoder(coderId) {
+    if (coderId === "auto") return "Auto — recommend";
+    if (!coderId || coderId === "unknown") return "Unknown";
+    const m = coderManifest(coderId);
+    return m?.display_name || coderId;
+  }
+
+  function authLabel(authStatus) {
+    const map = {
+      verified_demo: "Demo verified",
+      unverified: "Not verified",
+      not_verified: "Not verified",
+      expired: "Expired — user action required",
+      revoked: "Revoked — user action required",
+      challenge_pending: "Held — awaiting user sign-in",
+      held_user_action: "Held — awaiting user sign-in",
+    };
+    return map[authStatus] || "Unknown";
+  }
+
+  function verdictClassification(brief) {
+    const rawV = String(brief.verdict || "UNKNOWN").toUpperCase();
+    const admissible = Boolean(brief.next_action?.admissible_for_accept);
+    const failed = (brief.failed_gates || []).length > 0;
+    if (failed || rawV === "FAILED" || rawV === "WITHHELD") return "failed_withheld";
+    if (rawV === "BLOCKED") return "blocked";
+    if (rawV === "UNVERIFIED" || rawV === "CONFLICTING" || rawV === "UNKNOWN" || brief.source_mismatch) return "unverified";
+    if (rawV.includes("OFFLINE") || rawV.includes("BOUNDED") || rawV.includes("ENGINEERING")) return "pass_offline_scope";
+    if (admissible) return "pass_bounded";
+    return "unverified";
+  }
+
+  function isBriefResolvedDemo(brief) {
+    if (brief.is_archived || brief.needs_attention) return false;
+    const rs = String(brief.review_state || "");
+    return Boolean(brief.last_decision_receipt_uid) && !["reopened", "reopened_revisit_due", "no_action_needed"].includes(rs);
+  }
+
+  function briefDispositionLabel(brief) {
+    return REVIEW_STATE_LABELS[brief.review_state] || brief.review_state || "Reviewed (demo)";
+  }
+
+  function sessionStateBadge(st) {
+    const map = {
+      demo_running: ["●", "Demo running", "tone-ok"],
+      waiting_instruction: ["⏸", "Waiting for instruction", "tone-info"],
+      paused: ["⏸", "Paused at checkpoint", "tone-warn"],
+      ready_demo: ["▸", "Ready to launch (demo)", "tone-info"],
+      auth_required: ["!", "Sign-in required (held)", "tone-warn"],
+      cancelled: ["×", "Cancelled", "tone-muted"],
+      completed: ["✓", "Completed (demo)", "tone-ok"],
+      held: ["◆", "Held", "tone-held"],
+    };
+    const [icon, text, cls] = map[st] || ["?", st || "Unknown", "tone-muted"];
+    return `<span class="status-pill ${cls}"><span aria-hidden="true">${icon}</span> ${esc(text)}</span>`;
+  }
+
+  function briefStatusBadge(b) {
+    const cls = verdictClassification(b);
+    if (isBriefResolvedDemo(b)) {
+      return `<span class="status-pill tone-ok"><span aria-hidden="true">✓</span> ${esc(briefDispositionLabel(b))}</span>`;
+    }
+    if (cls === "failed_withheld" || cls === "blocked") {
+      return `<span class="status-pill tone-err"><span aria-hidden="true">!</span> ${esc(b.verdict)}</span>`;
+    }
+    if (cls === "unverified") {
+      return `<span class="status-pill tone-warn"><span aria-hidden="true">⚠</span> ${esc(b.verdict)}</span>`;
+    }
+    if (b.execution_observation?.state === "reported_running") {
+      return `<span class="status-pill tone-info"><span aria-hidden="true">●</span> Reported running</span>`;
+    }
+    if (b.needs_attention) {
+      return `<span class="status-pill tone-warn"><span aria-hidden="true">●</span> ${esc(b.verdict || "Needs action")}</span>`;
+    }
+    return `<span class="status-pill tone-muted"><span aria-hidden="true">○</span> ${esc(b.verdict || b.review_state)}</span>`;
+  }
+
+  // --- Preferences (5 Palettes, Text Scale, Density) ---
   function initPreferences() {
     const palSelect = $("#palette-select");
     let savedPalette = "system";
@@ -143,88 +315,29 @@
     }
   }
 
-  // --- Worker helpers ---
-  function workerByUid(uid) {
-    if (!uid || !state.workersData) return null;
-    return state.workersData.workers.find((w) => w.worker_uid === uid || w.slug === uid) || null;
-  }
-
-  function formatWorker(uid) {
-    const w = workerByUid(uid);
-    if (!w) return "Unknown";
-    return `${w.icon} ${w.name}`;
-  }
-
-  function formatCoder(coderId) {
-    const coders = state.workersData?.coders || state.sessionsData?.coders || {};
-    if (coderId === "auto") return "Auto — recommend";
-    if (coderId === "unknown") return "Unknown";
-    return coders[coderId]?.label || coderId || "Unknown";
-  }
-
-  function authLabel(authStatus) {
-    const map = {
-      verified_demo: "Demo verified",
-      unverified: "Not verified",
-      expired: "Expired — user action required",
-      held_user_action: "Held — awaiting user sign-in",
-    };
-    return map[authStatus] || "Unknown";
-  }
-
-  function sessionStateBadge(st) {
-    const map = {
-      demo_running: ["●", "Demo running", "tone-ok"],
-      waiting_instruction: ["⏸", "Waiting for instruction", "tone-info"],
-      paused: ["⏸", "Paused at checkpoint", "tone-warn"],
-      ready_demo: ["▸", "Ready to launch (demo)", "tone-info"],
-      auth_required: ["!", "Sign-in required (held)", "tone-warn"],
-      cancelled: ["×", "Cancelled", "tone-muted"],
-      completed: ["✓", "Completed (demo)", "tone-ok"],
-      held: ["◆", "Held", "tone-held"],
-    };
-    const [icon, text, cls] = map[st] || ["?", st || "Unknown", "tone-muted"];
-    return `<span class="status-pill ${cls}"><span aria-hidden="true">${icon}</span> ${esc(text)}</span>`;
-  }
-
-  function briefStatusBadge(b) {
-    const cls = b.verdict?.classification;
-    if (b.review_state === "resolved_demo") {
-      return `<span class="status-pill tone-ok"><span aria-hidden="true">✓</span> ${esc(b.owner_disposition || "Reviewed (demo)")}</span>`;
-    }
-    if (cls === "failed_withheld" || cls === "blocked") {
-      return `<span class="status-pill tone-err"><span aria-hidden="true">!</span> ${esc(b.verdict.label)}</span>`;
-    }
-    if (cls === "unverified") {
-      return `<span class="status-pill tone-warn"><span aria-hidden="true">⚠</span> ${esc(b.verdict.label)}</span>`;
-    }
-    if (b.source_state === "reported_running") {
-      return `<span class="status-pill tone-info"><span aria-hidden="true">●</span> Reported running</span>`;
-    }
-    if (b.review_state === "needs_action") {
-      return `<span class="status-pill tone-warn"><span aria-hidden="true">●</span> ${esc(b.verdict?.label || "Needs action")}</span>`;
-    }
-    return `<span class="status-pill tone-muted"><span aria-hidden="true">○</span> ${esc(b.verdict?.label || b.source_state)}</span>`;
-  }
-
-  // --- Data loading ---
+  // --- Data loading directly from canonical `/api/ops/*` ---
   async function loadAllData() {
-    const qs = new URLSearchParams({
-      programme: state.programme,
-      project: state.projectFilter,
-      q: state.search,
-    });
-    const [port, sess, wrk, dec, ideas, res, p04a, inc] = await Promise.all([
-      apiGet(`/portfolio?${qs.toString()}`),
-      apiGet("/sessions"),
-      apiGet(`/workers?profile=${encodeURIComponent(state.recProfile)}`),
-      apiGet("/decisions"),
-      apiGet("/workspace-bridge/ideas"),
-      apiGet("/workspace-bridge/research"),
-      apiGet("/workspace-bridge/p04a"),
-      apiGet("/incoming"),
+    const qs = new URLSearchParams({ view: "all" });
+    if (state.programme && state.programme !== "all") qs.set("programme_uid", state.programme);
+    if (state.projectFilter && state.projectFilter !== "all") qs.set("project_uid", state.projectFilter);
+    if (state.search.trim()) qs.set("q", state.search.trim());
+
+    const [port, portFull, archIdx, sess, wrk, dec, ideas, res, p04a, inc] = await Promise.all([
+      apiGet(`/api/ops/portfolio?${qs.toString()}`),
+      apiGet("/api/ops/portfolio?view=all"),
+      apiGet("/api/ops/portfolio?view=index"),
+      apiGet("/api/ops/sessions"),
+      apiGet(`/api/ops/workers?profile=${encodeURIComponent(state.recProfile)}`),
+      apiGet("/api/ops/decisions"),
+      apiGet("/api/ops/workspace-bridge/ideas"),
+      apiGet("/api/ops/workspace-bridge/research"),
+      apiGet("/api/ops/workspace-bridge/p04a"),
+      apiGet("/api/ops/incoming"),
     ]);
+
     state.portfolio = port.data;
+    state.portfolioFull = portFull.data;
+    state.archivedIndex = archIdx.data;
     state.sessionsData = sess.data;
     state.workersData = wrk.data;
     state.decisionsData = dec.data;
@@ -232,10 +345,13 @@
     state.researchData = res.data;
     state.p04aData = p04a.data;
     state.incomingData = inc.data;
-    state.activeScope = port.data.scope;
 
-    $("#incoming-count").textContent = String(inc.data.handoffs.length);
-    $("#footer-scope").textContent = `Scope: ${port.data.scope_meta.label} (${port.data.ops_scope || port.data.scope}) · ${port.data.contract_version || port.data.version}`;
+    const scopeObj = portFull.data?.scope || {};
+    const scopeRole = scopeObj.actor_role || "owner";
+    const scopeLabel = scopeRole === "owner" ? "Owner preview" : `Scoped contributor (${scopeRole})`;
+
+    $("#incoming-count").textContent = String((inc.data?.handoffs || []).length);
+    $("#footer-scope").textContent = `Scope: ${scopeLabel} (${scopeObj.selected || state.activeScope}) · ${portFull.data?.contract_version || "ops-preview/0.1"}`;
   }
 
   async function refreshAndRender() {
@@ -266,6 +382,7 @@
   function closeDrawer() {
     if (!state.drawerOpen) return;
     $("#drawer-overlay").hidden = true;
+    $("#drawer").innerHTML = "";
     state.drawerOpen = false;
     const target = state.lastFocus;
     state.lastFocus = null;
@@ -303,13 +420,16 @@
   // --- Active & Ready Sub-Tab inside Command Console ---
   function renderActiveAndReadyHtml(runningProjects) {
     const simSessions = getSimulatedSessions();
-    const observedUnknown = getObservedUnknownSessions();
-    const heldIntents = state.sessionsData?.held_work_intents || [];
-    const p04a = state.p04aData;
-    const cov = p04a.coverage_summary;
+    const observedSessions = getObservedSessions();
+    const heldIntents = state.sessionsData?.work_intents || [];
+    const projNames = projectNameMap();
+    const p04a = state.p04aData || { alerts: [], unresolved_count: 0, coverage_summary: { fresh_hosts: [] } };
+    const cov = p04a.coverage_summary || { fresh_hosts: [] };
 
     const runningGroupsHtml = runningProjects.map((p) => {
-      const visibleBriefs = p.briefs.filter((b) => !b.archive && (b.source_state === "reported_running" || b.source_state === "ready"));
+      const visibleBriefs = (p.briefs || []).filter(
+        (b) => !b.is_archived && (b.execution_observation?.state === "reported_running" || b.review_state === "ready")
+      );
       return renderProjectGroupHtml(p, visibleBriefs);
     }).join("");
 
@@ -327,7 +447,7 @@
 
       <div class="section-label">
         <span>Simulated preview sessions (${simSessions.length}) · exact coder, native ID, worker &amp; worktree</span>
-        <span>simulated_mixed_into_real = false · MCode headless resume held</span>
+        <span>simulated_mixed_into_real = ${String(Boolean(state.sessionsData?.simulated_mixed_into_real))} · MCode headless resume held</span>
       </div>
       <div class="data-hdr" aria-hidden="true">
         <div>Project / brief</div><div>Coder &amp; machine</div><div>Session state &amp; auth</div><div>Action</div>
@@ -335,12 +455,12 @@
       ${simSessions.map((s) => `
         <div class="data-row" data-session-uid="${esc(s.session_uid)}">
           <div>
-            <button type="button" class="link-btn" data-open-session="${esc(s.session_uid)}">${esc(s.brief_code)}</button>
-            <div class="cell-sub">${esc(s.project_name)} · ${esc(s.display_id)} · Native: ${esc(s.native_session_ref || "Not created")}</div>
+            <button type="button" class="link-btn" data-open-session="${esc(s.session_uid)}">${esc(briefCode(s.brief_uid))}</button>
+            <div class="cell-sub">${esc(projNames[s.project_uid] || s.project_uid)} · ${esc(s.display_id || s.session_uid)} · Native: ${esc(s.native_session_ref || "Not created")}</div>
           </div>
           <div>
             <div>${esc(formatCoder(s.coder))} · ${esc(formatWorker(s.worker_uid))}</div>
-            <div class="cell-sub">Profile: ${esc(s.permission_profile)} · Rev ${s.revision}</div>
+            <div class="cell-sub">Profile: ${esc(s.permission_profile || "standard_coding")} · Rev ${s.revision}</div>
           </div>
           <div>
             ${sessionStateBadge(s.state)}
@@ -355,57 +475,59 @@
       `).join("")}
 
       <div class="section-label">
-        <span>Observed existing work (${observedUnknown.length}) · real native session identity unknown</span>
-        <span>Never mixed with simulated IDs (A2)</span>
+        <span>Observed real-equivalent sessions (${observedSessions.length}) · separated from simulated list (A2)</span>
+        <span>Unknown native ID stays null — never inferred or resumed as latest</span>
       </div>
-      ${observedUnknown.map((d) => `
-        <div class="data-row">
+      ${observedSessions.map((obs) => `
+        <div class="data-row" data-observed-session="${esc(obs.session_uid)}">
           <div>
-            <strong>${esc(d.brief_code)}</strong>
-            <div class="cell-sub">${esc(d.project_name)} · Observed ${esc(d.observed_at)}</div>
+            <strong>${esc(briefCode(obs.brief_uid))}</strong>
+            <div class="cell-sub">${esc(projNames[obs.project_uid] || obs.project_uid)} · Observed ${esc(obs.observed_at || "unknown")}</div>
           </div>
           <div>
-            <div>Coder: Unknown · ${esc(formatWorker(d.worker_uid))}</div>
-            <div class="cell-sub">Native session ID: null (unknown)</div>
+            <div>${esc(formatCoder(obs.coder))} · ${esc(formatWorker(obs.worker_uid))}</div>
+            <div class="cell-sub">Native session ID: <code>${esc(obs.native_session_ref || "null (unknown)")}</code></div>
           </div>
           <div>
-            <span class="status-pill tone-muted"><span aria-hidden="true">?</span> Real identity unavailable</span>
+            <span class="status-pill ${obs.native_session_ref ? "tone-info" : "tone-muted"}">
+              ${obs.native_session_ref ? "Observed (attested ID)" : "? Real identity unavailable"}
+            </span>
           </div>
           <div>
-            <button type="button" class="btn btn-secondary" data-discover="${esc(d.discovery_uid || d.session_uid)}">Discover session</button>
+            <button type="button" class="btn btn-secondary" data-discover="${esc(obs.session_uid)}">Inspect observed</button>
           </div>
         </div>
       `).join("")}
 
       <div class="section-label">
-        <span>Held work intents &amp; audit receipts (${heldIntents.length})</span>
+        <span>Held work intents &amp; SQLite receipts (${heldIntents.length})</span>
         <span>authority_conferred = 0 · dispatch_performed = false</span>
       </div>
       ${heldIntents.length ? heldIntents.map((wi) => `
         <div class="data-row">
           <div>
-            <strong>${esc(wi.brief_code)}</strong>
-            <div class="cell-sub">${esc(wi.receipt_uid)} · ${esc(wi.project_name)}</div>
+            <strong>${esc(briefCode(wi.brief_uid || "unassigned"))}</strong>
+            <div class="cell-sub">${esc(wi.receipt_uid)} · ${esc(projNames[wi.project_uid] || wi.project_uid || "Unassigned draft")}</div>
           </div>
           <div>
-            <div>${esc(formatCoder(wi.proposed_coder))} · ${esc(formatWorker(wi.proposed_worker_uid))}</div>
+            <div>${esc(formatCoder(wi.coder))} · ${esc(formatWorker(wi.worker))}</div>
             <div class="cell-sub">${esc(wi.permission_profile)}</div>
           </div>
           <div>
             <span class="status-pill tone-held"><span aria-hidden="true">◆</span> Held</span>
-            <div class="cell-sub">${esc(wi.hold_reasons[0] || "")}</div>
+            <div class="cell-sub">${esc(wi.hold_reason || "Held pending independent authority.")}</div>
           </div>
           <div>
-            <button type="button" class="btn btn-secondary" data-open-session="${esc(wi.linked_session_uid)}">Inspect session</button>
+            <span class="cell-sub"><code>${esc(wi.intent_uid)}</code></span>
           </div>
         </div>
       `).join("") : '<div class="empty-box">No new work intents submitted yet. Use + Start work or a brief follow-on to preview a held work intent.</div>'}
 
       <div class="section-label">
         <span>P04a potentially abandoned workloads (${p04a.unresolved_count} unresolved · observation-only)</span>
-        <span>Coverage: ${cov.fresh_hosts.length} fresh · Lava stale · Rose excluded · zero cleanup exposed</span>
+        <span>Coverage: ${(cov.fresh_hosts || []).length} fresh · Lava stale · Rose excluded · zero cleanup exposed</span>
       </div>
-      ${p04a.alerts.map((a) => `
+      ${(p04a.alerts || []).map((a) => `
         <div class="data-row">
           <div>
             <strong>${esc(a.title)}</strong>
@@ -413,11 +535,11 @@
           </div>
           <div>
             <div>${esc(formatWorker(a.worker_uid))}</div>
-            <div class="cell-sub">RAM: ${a.resources.ram_gb} GB · Children: ${a.resources.child_processes} (1 finding)</div>
+            <div class="cell-sub">RAM: ${a.resources?.ram_gb ?? "?"} GB · Children: ${a.resources?.child_processes ?? "?"}</div>
           </div>
           <div>
             <span class="status-pill ${a.review_state === "unresolved" ? "tone-warn" : "tone-ok"}">
-              ${esc(a.review_state.replaceAll("_", " "))}
+              ${esc(String(a.review_state || "unresolved").replaceAll("_", " "))}
             </span>
             <div class="cell-sub">${a.expected_until ? `Expected until ${esc(a.expected_until)}` : `Observed ${esc(a.observed_at)}`}</div>
           </div>
@@ -437,43 +559,51 @@
   // --- Command Console View (Default Primary Mode) ---
   function renderCommandConsoleView() {
     const port = state.portfolio;
+    const portFull = state.portfolioFull;
     const dec = state.decisionsData;
     const ideas = state.ideasData;
     const research = state.researchData;
     const simSessions = getSimulatedSessions();
+    const prgSlugs = programmeSlugMap();
     const root = $("#view-root");
 
     const projects = port.projects || [];
-    const allOptions = (port.all_project_options || []).filter(
-      (p) => state.programme === "all" || p.programme_slug === state.programme
-    );
+    const allOptions = (portFull.projects || [])
+      .map((p) => ({
+        project_uid: p.project_uid,
+        name: p.name,
+        programme_slug: prgSlugs[p.programme_uid] || p.programme_uid,
+      }))
+      .filter((p) => state.programme === "all" || p.programme_slug === state.programme);
 
     const attentionProjects = projects.filter((p) =>
-      p.briefs.some((b) => !b.archive && b.review_state === "needs_action")
+      (p.briefs || []).some((b) => !b.is_archived && b.needs_attention)
     );
     const runningProjects = projects.filter((p) =>
-      p.briefs.some((b) => !b.archive && (b.source_state === "reported_running" || b.source_state === "ready"))
+      (p.briefs || []).some((b) => !b.is_archived && b.execution_observation?.state === "reported_running")
     );
-    const archivedBriefs = projects.flatMap((p) =>
-      p.briefs.filter((b) => b.archive).map((b) => ({ project: p, brief: b }))
+    const archivedBriefs = (state.archivedIndex?.projects || []).flatMap((p) =>
+      (p.briefs || []).map((b) => ({ project: p, brief: b }))
     );
 
     const runningCount = runningProjects.reduce(
-      (acc, p) => acc + p.briefs.filter((b) => !b.archive && (b.source_state === "reported_running" || b.source_state === "ready")).length,
+      (acc, p) => acc + (p.briefs || []).filter((b) => !b.is_archived && b.execution_observation?.state === "reported_running").length,
       0
     );
 
     const tabItems = [
-      ["attention", "Action queue", port.filtered_attention_count],
+      ["attention", "Action queue", port.attention_count],
       ["active", "Active & ready", runningCount + simSessions.length],
-      ["all", "All work", port.filtered_project_count],
-      ["decisions", "Decisions", dec.total_events],
-      ["research", "Ideas & Research", ideas.ideas.length + research.notebooks.length],
+      ["all", "All work", projects.length],
+      ["decisions", "Decisions", (dec.decisions || []).length],
+      ["research", "Ideas & Research", (ideas.ideas || []).length + (research.investigations || []).length],
     ];
 
-    const cov = port.coverage;
-    let bodyHtml = "";
+    const cov = portFull.coverage || {};
+    const verifiedCount = (portFull.projects || []).filter((p) => p.scan_status === "scanned").length;
+    const unscannedCount = (portFull.projects || []).length - verifiedCount;
 
+    let bodyHtml = "";
     if (state.commandTab === "decisions") {
       bodyHtml = renderDecisionsTabHtml();
     } else if (state.commandTab === "research") {
@@ -484,11 +614,11 @@
       let chosen = state.commandTab === "attention"
         ? attentionProjects
         : [...projects].sort((a, b) => {
-            const aAtt = a.briefs.some((x) => !x.archive && x.review_state === "needs_action") ? 1 : 0;
-            const bAtt = b.briefs.some((x) => !x.archive && x.review_state === "needs_action") ? 1 : 0;
+            const aAtt = (a.briefs || []).some((x) => !x.is_archived && x.needs_attention) ? 1 : 0;
+            const bAtt = (b.briefs || []).some((x) => !x.is_archived && x.needs_attention) ? 1 : 0;
             if (bAtt !== aAtt) return bAtt - aAtt;
-            const aHas = a.briefs.length ? 1 : 0;
-            const bHas = b.briefs.length ? 1 : 0;
+            const aHas = (a.briefs || []).length ? 1 : 0;
+            const bHas = (b.briefs || []).length ? 1 : 0;
             if (bHas !== aHas) return bHas - aHas;
             return a.name.localeCompare(b.name);
           });
@@ -500,9 +630,9 @@
       }
 
       const groupsHtml = chosen.map((p) => {
-        const visibleBriefs = p.briefs.filter((b) => {
-          if (b.archive) return false;
-          if (state.commandTab === "attention") return b.review_state === "needs_action";
+        const visibleBriefs = (p.briefs || []).filter((b) => {
+          if (b.is_archived) return false;
+          if (state.commandTab === "attention") return Boolean(b.needs_attention);
           return true;
         });
         return renderProjectGroupHtml(p, visibleBriefs);
@@ -526,7 +656,7 @@
         ${groupsHtml || '<div class="empty-box">No matching items in this view. Try switching to All work or clearing filters.</div>'}
         ${truncated ? `
           <div class="panel-footer">
-            <span>Showing ${chosen.length} of ${totalChosen} scoped projects (unscanned projects marked unknown, never fake inactive).</span>
+            <span>Showing ${chosen.length} of ${totalChosen} scoped OPS-ledger fixture projects (unscanned marked unknown, never fake inactive).</span>
             <div class="action-row-inline" style="margin:0;">
               <button type="button" class="btn btn-secondary" id="load-more-projects">Show 50 more</button>
               <button type="button" class="btn btn-secondary" id="load-all-projects">Show all ${totalChosen}</button>
@@ -542,8 +672,8 @@
         <div>
           <h1>Command console</h1>
           <p class="page-subtitle">
-            <strong>${port.attention_count}</strong> unresolved brief action${port.attention_count === 1 ? "" : "s"}
-            · ${port.project_count} scoped projects
+            <strong>${portFull.attention_count}</strong> unresolved brief action${portFull.attention_count === 1 ? "" : "s"}
+            · ${portFull.total_scoped_projects} scoped projects
             · <span title="Primary deployment target is tracked separately from per-run execution host">Deployment &amp; execution separate</span>
           </p>
         </div>
@@ -551,7 +681,7 @@
           <label class="sr-only" for="programme-filter">Programme</label>
           <select id="programme-filter" class="scope-select" aria-label="Programme">
             <option value="all"${state.programme === "all" ? " selected" : ""}>All programmes</option>
-            ${port.programmes.map((pr) => `<option value="${esc(pr.slug)}"${state.programme === pr.slug ? " selected" : ""}>${esc(pr.name)}</option>`).join("")}
+            ${(portFull.programmes || []).map((pr) => `<option value="${esc(pr.slug)}"${state.programme === pr.slug ? " selected" : ""}>${esc(pr.name)}</option>`).join("")}
           </select>
 
           <label class="sr-only" for="project-filter">Project</label>
@@ -564,10 +694,10 @@
 
       <div class="coverage-bar" role="region" aria-label="Data coverage and freshness">
         <span>
-          <strong>Data coverage:</strong> ${cov.verified_projects} verified · ${cov.stale_projects} stale · ${cov.unscanned_projects} unscanned in window
-          (incomplete scan — unknown status is not assumed inactive).
+          <strong>Data coverage:</strong> ${verifiedCount} scanned · ${unscannedCount} unscanned in window
+          (${esc(cov.completeness || "complete")} · synthetic OPS SQLite ledger).
         </span>
-        <span><strong>Contract:</strong> ${esc(port.contract_version || port.version)} · synthetic fixtures · <button type="button" class="link-btn" id="jump-system-link">Open System registers →</button></span>
+        <span><strong>Contract:</strong> ${esc(portFull.contract_version)} · canonical <code>/api/ops/*</code> · <button type="button" class="link-btn" id="jump-system-link">Open System registers →</button></span>
       </div>
 
       <section class="panel" aria-label="Command console workspace">
@@ -586,8 +716,8 @@
         </div>
         ${bodyHtml}
         <div class="panel-footer">
-          <span>Counts reflect scoped brief actions (${port.attention_count}), not project totals (${port.project_count}).</span>
-          <span>Simulated decisions only · original scientific verdicts immutable</span>
+          <span>Counts reflect scoped brief actions (${portFull.attention_count}), not project totals (${portFull.total_scoped_projects}).</span>
+          <span>Single W12 SQLite ledger · simulated decisions only · original scientific verdicts immutable</span>
         </div>
       </section>
     `;
@@ -649,14 +779,14 @@
     });
     $$("[data-p04a-ack]", root).forEach((btn) => {
       btn.addEventListener("click", async () => {
-        await apiPost(`/operations/alerts/${encodeURIComponent(btn.dataset.p04aAck)}/review`, { disposition: "acknowledge" });
+        await apiPost(`/api/ops/workspace-bridge/p04a/${encodeURIComponent(btn.dataset.p04aAck)}/review`, { disposition: "acknowledge" });
         await refreshAndRender();
         announce("P04a finding acknowledged in demo preview");
       });
     });
     $$("[data-p04a-exp]", root).forEach((btn) => {
       btn.addEventListener("click", async () => {
-        await apiPost(`/operations/alerts/${encodeURIComponent(btn.dataset.p04aExp)}/review`, {
+        await apiPost(`/api/ops/workspace-bridge/p04a/${encodeURIComponent(btn.dataset.p04aExp)}/review`, {
           disposition: "expected_work",
           expected_until: "2027-01-02T12:00:00Z",
         });
@@ -666,7 +796,7 @@
     });
     $$("[data-p04a-reopen]", root).forEach((btn) => {
       btn.addEventListener("click", async () => {
-        await apiPost(`/operations/alerts/${encodeURIComponent(btn.dataset.p04aReopen)}/review`, { disposition: "reopen" });
+        await apiPost(`/api/ops/workspace-bridge/p04a/${encodeURIComponent(btn.dataset.p04aReopen)}/review`, { disposition: "reopen" });
         await refreshAndRender();
         announce("P04a finding reopened");
       });
@@ -691,25 +821,24 @@
   }
 
   function renderProjectGroupHtml(project, visibleBriefs) {
+    const prgSlugs = programmeSlugMap();
     const isOpen =
       state.openedGroups.has(project.project_uid) ||
       state.projectFilter !== "all" ||
       Boolean(state.search.trim());
-    const actionCount = visibleBriefs.filter((b) => b.review_state === "needs_action").length;
+    const actionCount = visibleBriefs.filter((b) => b.needs_attention).length;
     const hosts = [...new Set(visibleBriefs.map((b) => b.execution_observation?.worker_uid).filter(Boolean))]
       .map(formatWorker)
       .join(" · ");
     const briefSummary = visibleBriefs.length
-      ? visibleBriefs.slice(0, 2).map((b) => b.code).join(", ") + (visibleBriefs.length > 2 ? ` +${visibleBriefs.length - 2}` : "")
-      : project.coverage_status === "unscanned_in_window"
+      ? visibleBriefs.slice(0, 2).map((b) => briefCode(b.brief_uid)).join(", ") + (visibleBriefs.length > 2 ? ` +${visibleBriefs.length - 2}` : "")
+      : project.scan_status !== "scanned"
       ? "Not scanned in current window (status unknown)"
       : "No active briefs in this view";
 
     const statusLine = actionCount
       ? `<span class="status-pill tone-warn"><span aria-hidden="true">●</span> ${actionCount} action${actionCount === 1 ? "" : "s"} needed</span>`
-      : project.coverage_status === "stale_partial"
-      ? `<span class="status-pill tone-warn"><span aria-hidden="true">⚠</span> Stale coverage</span>`
-      : project.coverage_status === "unscanned_in_window"
+      : project.scan_status !== "scanned"
       ? `<span class="status-pill tone-muted"><span aria-hidden="true">?</span> Coverage unknown</span>`
       : `<span class="status-pill tone-muted"><span aria-hidden="true">○</span> ${visibleBriefs.length} tracked</span>`;
 
@@ -721,7 +850,7 @@
               <span class="group-arrow" aria-hidden="true">›</span>
               <span>${esc(project.name)}</span>
             </div>
-            <div class="cell-sub">${esc(project.programme_slug)} · ${esc(project.lifecycle_state.replaceAll("_", " "))}</div>
+            <div class="cell-sub">${esc(prgSlugs[project.programme_uid] || project.programme_uid)} · ${esc(String(project.phase || "development").replaceAll("_", " "))}</div>
           </div>
           <div class="cell-sub">${esc(briefSummary)}</div>
           <div>${hosts ? esc(hosts) : '<span class="cell-sub">Host: Unknown</span>'}</div>
@@ -732,39 +861,40 @@
           <div>
             <button type="button" class="link-btn" data-open-project="${esc(project.project_uid)}">Project details</button>
           </div>
-          <div class="cell-sub">Deployment: ${esc(project.deployment?.target || "unknown")} (${esc(project.deployment?.status || "unknown")})</div>
+          <div class="cell-sub">Deployment: ${esc(project.deployment?.target || "none")} (${esc(project.deployment?.state || "none")})</div>
           <div class="cell-sub">Primary host: ${project.primary_worker_uid ? esc(formatWorker(project.primary_worker_uid)) : "None assigned"}</div>
-          <div class="cell-sub">${project.updated_at ? `Updated ${esc(project.updated_at.slice(0, 10))}` : "Last scan: Unknown"}</div>
+          <div class="cell-sub">Scan: ${esc(project.scan_status || "unknown")}</div>
         </div>
       </details>
     `;
   }
 
   function renderBriefRowHtml(project, brief) {
-    const needsAction = !brief.archive && brief.review_state === "needs_action";
-    const resolvedDemo = brief.review_state === "resolved_demo";
+    const needsAction = !brief.is_archived && Boolean(brief.needs_attention);
+    const resolvedDemo = isBriefResolvedDemo(brief);
     const ev = brief.evidence_refs?.[0];
     const execHost = brief.execution_observation?.worker_uid
       ? formatWorker(brief.execution_observation.worker_uid)
       : "Unknown";
-    const actionText = brief.action_label || "Review & decide";
+    const actionText = brief.next_action?.label || "Review & decide";
+    const code = briefCode(brief.brief_uid);
 
     return `
       <div class="brief-row" data-brief-uid="${esc(brief.brief_uid)}">
         <div>
-          <button type="button" class="link-btn" data-open-brief="${esc(brief.brief_uid)}">${esc(brief.code)}</button>
+          <button type="button" class="link-btn" data-open-brief="${esc(brief.brief_uid)}">${esc(code)}</button>
           <div class="cell-sub">${esc(brief.execution_observation?.state || "Observed state unknown")}</div>
         </div>
         <div>
           <div><strong>${esc(brief.title)}</strong></div>
           <div class="cell-sub">
             Evidence (${esc(ev?.classification || "unverified")}): ${esc(ev?.source || "Unknown")}
-            ${brief.next_action ? ` · Next: ${esc(brief.next_action)}` : ""}
+            ${brief.next_action?.reason ? ` · ${esc(brief.next_action.reason)}` : ""}
           </div>
         </div>
         <div>
           <div>${esc(execHost)}</div>
-          <div class="cell-sub">${brief.execution_observation?.observed_at ? esc(brief.execution_observation.observed_at.slice(11, 16) + " UTC") : "Time unknown"}</div>
+          <div class="cell-sub">${brief.execution_observation?.observed_at ? esc(String(brief.execution_observation.observed_at).slice(11, 16) + " UTC") : "Time unknown"}</div>
         </div>
         <div class="action-cell">
           ${briefStatusBadge(brief)}
@@ -792,59 +922,69 @@
   }
 
   function renderDecisionsTabHtml() {
-    const events = state.decisionsData?.decisions || [];
+    const events = (state.decisionsData?.decisions || []).slice().reverse();
+    const projNames = projectNameMap();
+    const intentReceipts = {};
+    for (const wi of state.decisionsData?.work_intents || []) {
+      intentReceipts[wi.intent_uid] = wi.receipt_uid;
+    }
+
     if (!events.length) {
       return `
         <div class="section-label">
-          <span>Immutable decision history · demonstration only</span>
+          <span>Immutable decision history · single W12 SQLite ledger</span>
           <span>Original scientific verdicts are never modified</span>
         </div>
         <div class="empty-box">
-          No simulated decisions recorded yet. Click any contextual action button in Needs action to record a bounded demo disposition.
+          No simulated decisions recorded yet. Click any contextual action button in Action queue to record a bounded demo disposition.
         </div>
       `;
     }
     return `
       <div class="section-label">
-        <span>Immutable decision history (${events.length} event${events.length === 1 ? "" : "s"}) · demonstration only</span>
+        <span>Immutable decision history (${events.length} event${events.length === 1 ? "" : "s"}) · W12 SQLite ledger</span>
         <span>Reopen appends a new event · authority_conferred = 0</span>
       </div>
       <div class="data-hdr" aria-hidden="true">
-        <div>Brief / receipt</div><div>Disposition &amp; verdict</div><div>Note / follow-on</div><div>Action</div>
+        <div>Brief / receipt</div><div>Disposition &amp; ledger state</div><div>Note / follow-on</div><div>Action</div>
       </div>
-      ${events.map((d) => `
-        <div class="data-row">
-          <div>
-            <strong>${esc(d.brief_code)}</strong>
-            <div class="cell-sub">${esc(d.project_name)} · ${esc(d.receipt_uid)}</div>
-          </div>
-          <div>
-            <span class="status-pill ${d.event_type === "reopened" ? "tone-info" : "tone-ok"}">
-              ${esc(d.disposition_label)}
-            </span>
-            <div class="cell-sub">Verdict retained: ${esc(d.original_verdict_unchanged)}</div>
-          </div>
-          <div>
-            <div>${esc(d.note || "No note supplied")}</div>
-            <div class="cell-sub">
-              ${d.revisit_at ? `Revisit: ${esc(d.revisit_at)} · ` : ""}
-              ${d.linked_work_receipt_uid ? `Linked intent: ${esc(d.linked_work_receipt_uid)} · ` : ""}
-              ${esc(d.recorded_at)}
+      ${events.map((d) => {
+        const linkedReceipt = d.linked_intent_uid ? intentReceipts[d.linked_intent_uid] : null;
+        return `
+          <div class="data-row">
+            <div>
+              <strong>${esc(briefCode(d.brief_uid))}</strong>
+              <div class="cell-sub">${esc(projNames[d.project_uid] || d.project_uid)} · <code>${esc(d.receipt_uid)}</code></div>
+            </div>
+            <div>
+              <span class="status-pill ${d.disposition === "reopen" ? "tone-info" : "tone-ok"}">
+                ${esc(DISPOSITION_LABELS[d.disposition] || d.disposition)}
+              </span>
+              <div class="cell-sub">DEC-001 state: ${esc(d.dec001_state || "proposal")} · authority_conferred: 0</div>
+            </div>
+            <div>
+              <div>${esc(d.note || "No note supplied")}</div>
+              <div class="cell-sub">
+                ${d.revisit_at ? `Revisit: ${esc(d.revisit_at)} · ` : ""}
+                ${linkedReceipt ? `Linked intent: ${esc(linkedReceipt)} · ` : ""}
+                ${esc(d.recorded_at_utc)}
+              </div>
+            </div>
+            <div>
+              <button type="button" class="btn btn-secondary" data-open-decision="${esc(d.brief_uid)}">
+                View / reopen
+              </button>
             </div>
           </div>
-          <div>
-            <button type="button" class="btn btn-secondary" data-open-decision="${esc(d.brief_uid)}">
-              View / reopen
-            </button>
-          </div>
-        </div>
-      `).join("")}
+        `;
+      }).join("")}
     `;
   }
 
   function renderIdeasResearchTabHtml() {
     const ideas = state.ideasData?.ideas || [];
-    const notebooks = state.researchData?.notebooks || [];
+    const investigations = state.researchData?.investigations || [];
+    const scopeParam = encodeURIComponent(state.activeScope || "owner");
     let savedDraft = "";
     try {
       savedDraft = localStorage.getItem(STORAGE_KEYS.ideaDraftPrefix + state.activeScope) || "";
@@ -854,14 +994,14 @@
       <div class="section-label">
         <span>Preserved UX-001 workflows: Ideas capture &amp; Research notebooks</span>
         <div class="action-row-inline" style="margin:0;">
-          <a class="btn btn-secondary" href="/export?format=json" download="rialu-scoped-export.json">Export scoped JSON</a>
-          <a class="btn btn-secondary" href="/export?format=md" download="rialu-scoped-export.md">Export scoped Markdown</a>
+          <a class="btn btn-secondary" href="/api/ops/export?format=json&amp;scope=${scopeParam}" download="rialu-scoped-export.json">Export scoped JSON</a>
+          <a class="btn btn-secondary" href="/api/ops/export?format=md&amp;scope=${scopeParam}" download="rialu-scoped-export.md">Export scoped Markdown</a>
         </div>
       </div>
       <div class="two-col">
         <div class="sub-card">
           <h2>Ideas (one-sentence capture)</h2>
-          <p class="cell-sub">Capture an idea without forced title, project, repository, or launch. Draft is retained per scope.</p>
+          <p class="cell-sub">Capture an idea without forced title, project, repository, or launch. Persisted to the W12 SQLite ledger.</p>
           <form id="idea-capture-form">
             <label class="field">
               <span>One-sentence idea</span>
@@ -875,7 +1015,6 @@
                 <div><strong>${esc(idea.sentence)}</strong></div>
                 <div class="cell-sub">
                   Status: ${esc(idea.status)}
-                  ${idea.project_name ? ` · ${esc(idea.project_name)}` : " · No project required"}
                   ${idea.defer_reason ? ` · ${esc(idea.defer_reason)}` : ""}
                 </div>
                 <div class="action-row-inline" style="margin:0.45rem 0 0;">
@@ -889,17 +1028,19 @@
         </div>
 
         <div class="sub-card">
-          <h2>Research notebooks</h2>
-          <p class="cell-sub">Hypotheses, cross-assistant contributions, contradictions, missing evidence, and non-merged related records.</p>
-          ${notebooks.map((nb) => `
+          <h2>Research notebooks (W9 bridge)</h2>
+          <p class="cell-sub">Hypotheses, cross-assistant contributions, contradictions, and scientific status from the canonical W9 bridge.</p>
+          ${investigations.map((inv) => `
             <article class="kv-item">
-              <h3>${esc(nb.title)}</h3>
-              <div class="cell-sub">${esc(nb.project_name)} · Updated ${esc(nb.updated_at)}</div>
-              <p><strong>Hypotheses:</strong></p>
-              <ul>${nb.hypotheses.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>
-              ${nb.contradictions.length ? `<div class="warning-box"><strong>Contradictions preserved:</strong> ${nb.contradictions.map(esc).join(" ")}</div>` : ""}
-              ${nb.missing_evidence.length ? `<p><strong>Missing evidence:</strong> ${nb.missing_evidence.map(esc).join("; ")}</p>` : ""}
-              ${nb.related_unmerged.length ? `<div class="cell-sub"><strong>Related (never auto-merged):</strong> ${nb.related_unmerged.map((r) => `${esc(r.title)} (${esc(r.reason)})`).join("; ")}</div>` : ""}
+              <h3>${esc(inv.working_title || inv.investigation_uid)}</h3>
+              <div class="cell-sub">${esc(inv.programme_uid || "research")} · Scientific status: ${esc(inv.scientific_status || "unknown")}</div>
+              <p><strong>Question:</strong> ${esc(inv.question || "")}</p>
+              ${(inv.contributions || []).length ? `
+                <div class="warning-box">
+                  <strong>Contributions:</strong>
+                  ${(inv.contributions || []).map((c) => esc(c.claim_summary || "")).join(" · ")}
+                </div>
+              ` : ""}
             </article>
           `).join("")}
         </div>
@@ -918,32 +1059,32 @@
       e.preventDefault();
       const sentence = input.value.trim();
       if (!sentence) return;
-      const res = await apiPost("/ideas", { action: "create", sentence });
+      const res = await apiPost("/api/ops/workspace-bridge/ideas", { action: "create", sentence });
       if (res.ok) {
         try { localStorage.removeItem(STORAGE_KEYS.ideaDraftPrefix + state.activeScope); } catch {}
         await refreshAndRender();
-        announce("Idea saved in demo preview");
+        announce("Idea saved to W12 SQLite ledger");
       }
     });
     $$("[data-idea-defer]", root).forEach((btn) => {
       btn.addEventListener("click", async () => {
-        await apiPost("/ideas", { action: "defer", idea_uid: btn.dataset.ideaDefer, reason: "Deferred in preview" });
+        await apiPost("/api/ops/workspace-bridge/ideas", { action: "defer", idea_uid: btn.dataset.ideaDefer, reason: "Deferred in preview" });
         await refreshAndRender();
         announce("Idea deferred");
       });
     });
     $$("[data-idea-reopen]", root).forEach((btn) => {
       btn.addEventListener("click", async () => {
-        await apiPost("/ideas", { action: "reopen", idea_uid: btn.dataset.ideaReopen });
+        await apiPost("/api/ops/workspace-bridge/ideas", { action: "reopen", idea_uid: btn.dataset.ideaReopen });
         await refreshAndRender();
         announce("Idea reopened");
       });
     });
   }
 
-  // --- Decision Drawer ---
+  // --- Decision Drawer (Direct Canonical `/api/ops/portfolio/briefs/<uid>` & `/api/ops/review-intents`) ---
   async function openDecisionDrawer(briefUid) {
-    const res = await apiGet(`/portfolio/briefs/${encodeURIComponent(briefUid)}`);
+    const res = await apiGet(`/api/ops/portfolio/briefs/${encodeURIComponent(briefUid)}`);
     if (!res.ok) {
       openDrawer(`
         <div class="drawer-top">
@@ -955,20 +1096,32 @@
       return;
     }
 
-    const { project, brief, decision_history: history } = res.data;
+    const { project, brief, decision_history: history = [], linked_work_intents: linkedIntents = [] } = res.data;
     const ev = brief.evidence_refs?.[0];
-    const isResolved = brief.review_state === "resolved_demo";
-    const canAccept = Boolean(brief.verdict?.accept_allowed);
-    const isBlockedOrFailed = ["failed_withheld", "blocked", "unverified"].includes(brief.verdict?.classification);
+    const code = briefCode(brief.brief_uid);
+    const cls = verdictClassification(brief);
+    const isResolved = isBriefResolvedDemo(brief);
+    const canAccept = Boolean(brief.next_action?.admissible_for_accept);
+    const isBlockedOrFailed = ["failed_withheld", "blocked", "unverified"].includes(cls);
+    const boundaryWarning = canAccept
+      ? "Offline/synthetic engineering pass only; accepting bounded demo scope NEVER clears downstream gates (live authority, Timire dispatch, RIALU-008, migration, or production release)."
+      : ((brief.next_action?.blocking_reasons || []).join(" ") || "Failed, blocked, conflicting, or unverified evidence cannot be scientifically accepted.");
+
+    const intentReceiptByUid = {};
+    for (const wi of linkedIntents) intentReceiptByUid[wi.intent_uid] = wi.receipt_uid;
 
     const historyHtml = history.length ? `
       <h3>Immutable decision history (${history.length})</h3>
       <div class="kv-list">
         ${history.slice().reverse().map((h) => `
           <div class="kv-item">
-            <div><strong>${esc(h.disposition_label)}</strong> · <code>${esc(h.receipt_uid)}</code></div>
-            <div class="cell-sub">${esc(h.note || "No note")} ${h.revisit_at ? `· Revisit: ${esc(h.revisit_at)}` : ""}</div>
-            <div class="cell-sub">Original verdict unchanged: ${esc(h.original_verdict_unchanged)} · authority_conferred: 0</div>
+            <div><strong>${esc(DISPOSITION_LABELS[h.disposition] || h.disposition)}</strong> · <code>${esc(h.receipt_uid)}</code></div>
+            <div class="cell-sub">
+              ${esc(h.note || "No note")}
+              ${h.revisit_at ? ` · Revisit: ${esc(h.revisit_at)}` : ""}
+              ${h.linked_intent_uid && intentReceiptByUid[h.linked_intent_uid] ? ` · Linked intent: <code>${esc(intentReceiptByUid[h.linked_intent_uid])}</code>` : ""}
+            </div>
+            <div class="cell-sub">Original verdict unchanged: ${esc(brief.verdict)} · authority_conferred: 0 · ${esc(h.recorded_at_utc)}</div>
           </div>
         `).join("")}
       </div>
@@ -977,29 +1130,29 @@
     openDrawer(`
       <div class="drawer-top">
         <div>
-          <div class="cell-sub">Decision review · simulated preview (authority_conferred = 0)</div>
-          <h2 id="drawer-title">${esc(brief.code)} — ${esc(brief.title)}</h2>
+          <div class="cell-sub">Decision review · canonical W12 SQLite ledger (authority_conferred = 0)</div>
+          <h2 id="drawer-title">${esc(code)} — ${esc(brief.title)}</h2>
           <div class="cell-sub">${esc(project.name)} · Execution host: ${esc(formatWorker(brief.execution_observation?.worker_uid))} · Rev ${brief.revision}</div>
         </div>
         <button type="button" class="btn btn-secondary" id="drawer-close">Close</button>
       </div>
 
       <div class="callout">
-        <strong>Scientific / engineering verdict (immutable): ${esc(brief.verdict.label)}</strong>
+        <strong>Scientific / engineering verdict (immutable): ${esc(brief.verdict)}</strong>
         <p>Observed execution: ${esc(brief.execution_observation?.state || "Unknown")}</p>
-        ${ev ? `<p>Evidence (${esc(ev.classification)}): ${esc(ev.summary)}<br>Ref: <code>${esc(ev.ref)}</code> · Commit: <code>${esc(ev.commit.slice(0, 10))}</code> · Checked: ${esc(ev.last_checked)}</p>` : ""}
+        ${ev ? `<p>Evidence (${esc(ev.classification)}): ${esc(ev.summary)}<br>Ref: <code>${esc(ev.ref || ev.evidence_ref)}</code> · Commit: <code>${esc(String(ev.commit || "unrecorded").slice(0, 10))}</code> · Checked: ${esc(ev.last_checked || "unknown")}</p>` : ""}
       </div>
 
       <div class="warning-box">
-        <strong>Scope boundary:</strong> ${esc(brief.verdict.boundary_warning)}
+        <strong>Scope boundary:</strong> ${esc(boundaryWarning)}
       </div>
 
       <div id="decision-feedback"></div>
 
       ${isResolved ? `
         <div class="callout">
-          <strong>Current demo disposition: ${esc(brief.owner_disposition)}</strong>
-          <p>The original scientific verdict remains unchanged. Reopening appends a new immutable event.</p>
+          <strong>Current demo disposition: ${esc(briefDispositionLabel(brief))}</strong>
+          <p>The original scientific verdict remains unchanged. Reopening appends a new immutable A1 event.</p>
         </div>
         <div class="action-row-inline">
           <button type="button" class="btn btn-primary" id="reopen-decision-btn">Reopen for review (new event)</button>
@@ -1011,13 +1164,13 @@
             <textarea id="decision-note" rows="3" placeholder="Conditions, rationale, or follow-on instructions…"></textarea>
           </label>
           <label class="field">
-            <span>Revisit trigger / date (required for Defer)</span>
-            <input id="decision-revisit" type="text" placeholder="e.g. 2027-01-08 or after cold-cache rerun" value="2027-01-08">
+            <span>Revisit trigger date (ISO UTC normalized for Defer)</span>
+            <input id="decision-revisit" type="text" placeholder="2027-01-08" value="2027-01-08">
           </label>
           <div class="action-stack">
             ${canAccept ? `
               <button type="button" class="btn btn-primary" id="btn-accept">
-                ${brief.verdict.classification === "pass_offline_scope" ? "Accept offline scope only (demo)" : `Accept bounded scope: ${esc(brief.next_action)} (demo)`}
+                ${cls === "pass_offline_scope" ? "Accept offline scope only (demo)" : `Accept bounded scope (demo)`}
               </button>
             ` : `
               <div class="error-box" id="accept-blocked-notice">
@@ -1025,7 +1178,7 @@
               </div>
             `}
             <button type="button" class="btn ${isBlockedOrFailed ? "btn-primary" : "btn-secondary"}" id="btn-follow-on">
-              ${isBlockedOrFailed ? "Start corrective follow-on (opens launch form)" : "Request revision / follow-on (opens launch form)"}
+              ${isBlockedOrFailed ? "Start corrective follow-on (atomic A3)" : "Request revision / follow-on (atomic A3)"}
             </button>
             <button type="button" class="btn btn-secondary" id="btn-defer">Defer with revisit trigger (demo)</button>
             <button type="button" class="btn btn-secondary" id="btn-decline-or-block">
@@ -1036,22 +1189,24 @@
       `}
 
       ${historyHtml}
-      <p class="cell-sub">Simulated preview only. Recording a demo disposition never grants real authority, never edits Git, and never dispatches work.</p>
-    `, `Decision drawer for ${brief.code}`);
+      <p class="cell-sub">Canonical offline OPS ledger only. Recording a demo disposition never grants real authority, never edits Git, and never dispatches work.</p>
+    `, `Decision drawer for ${code}`);
 
     const submitDisposition = async (disposition) => {
       const note = $("#decision-note")?.value.trim() || "";
-      const revisit = $("#decision-revisit")?.value.trim() || "";
+      const revisitRaw = $("#decision-revisit")?.value.trim() || "";
       const payload = {
         request_uid: nextReqUid("rev"),
         brief_uid: brief.brief_uid,
         expected_revision: brief.revision,
-        evidence_ref: ev?.evidence_uid || "",
+        evidence_ref: ev?.evidence_ref || "",
         disposition,
         note,
-        revisit_at: disposition === "defer" ? revisit : undefined,
       };
-      const r = await apiPost("/review-intents", payload);
+      if (disposition === "defer") {
+        payload.revisit_at = normalizeRevisitIsoUtc(revisitRaw);
+      }
+      const r = await apiPost("/api/ops/review-intents", payload);
       const fb = $("#decision-feedback");
       if (!r.ok) {
         if (fb) fb.innerHTML = `<div class="error-box">${esc(r.data.reason || r.data.error || "Request refused")}</div>`;
@@ -1059,7 +1214,7 @@
         return;
       }
       await refreshAndRender();
-      announce(`${r.data.decision_event.disposition_label} recorded (${r.data.receipt_uid})`);
+      announce(`${DISPOSITION_LABELS[disposition] || disposition} recorded (${r.data.receipt_uid})`);
       await openDecisionDrawer(brief.brief_uid);
     };
 
@@ -1072,12 +1227,12 @@
       openStartWorkDrawer({
         project_uid: project.project_uid,
         brief_uid: brief.brief_uid,
-        brief_title: `${brief.code} · follow-on`,
-        instruction: note || `Prepare a bounded corrective or follow-on brief addressing ${brief.next_action || brief.title}. Preserve existing evidence and gates; stop for owner approval.`,
+        brief_title: `${code} · follow-on`,
+        instruction: note || `Prepare a bounded corrective or follow-on brief addressing ${brief.title}. Preserve existing evidence and gates; stop for owner approval.`,
         coder: "auto",
         worker: "auto",
         permission_profile: "standard_coding",
-        source_evidence_refs: ev ? [ev.evidence_uid] : [],
+        source_evidence_refs: ev ? [ev.evidence_ref] : [],
         expected_revision: brief.revision,
         resolve_brief_follow_on: true,
       });
@@ -1086,7 +1241,7 @@
 
   // --- Brief Details Drawer ---
   async function openBriefDrawer(briefUid) {
-    const res = await apiGet(`/portfolio/briefs/${encodeURIComponent(briefUid)}`);
+    const res = await apiGet(`/api/ops/portfolio/briefs/${encodeURIComponent(briefUid)}`);
     if (!res.ok) {
       openDrawer(`
         <div class="drawer-top">
@@ -1099,12 +1254,13 @@
     }
     const { project, brief } = res.data;
     const ev = brief.evidence_refs?.[0];
+    const code = briefCode(brief.brief_uid);
 
     openDrawer(`
       <div class="drawer-top">
         <div>
           <div class="cell-sub">${esc(project.name)} · Brief details</div>
-          <h2 id="drawer-title">${esc(brief.code)} — ${esc(brief.title)}</h2>
+          <h2 id="drawer-title">${esc(code)} — ${esc(brief.title)}</h2>
         </div>
         <button type="button" class="btn btn-secondary" id="drawer-close">Close</button>
       </div>
@@ -1112,36 +1268,36 @@
       <div class="kv-list">
         <div class="kv-item"><strong>Observed execution state:</strong> ${esc(brief.execution_observation?.state || "Unknown")}</div>
         <div class="kv-item"><strong>Execution host:</strong> ${esc(formatWorker(brief.execution_observation?.worker_uid))}</div>
-        <div class="kv-item"><strong>Scientific verdict (immutable):</strong> ${esc(brief.verdict.label)}</div>
-        <div class="kv-item"><strong>Owner disposition:</strong> ${esc(brief.owner_disposition || "None recorded")}</div>
+        <div class="kv-item"><strong>Scientific verdict (immutable):</strong> ${esc(brief.verdict)}</div>
+        <div class="kv-item"><strong>Owner disposition:</strong> ${esc(isBriefResolvedDemo(brief) ? briefDispositionLabel(brief) : "None recorded")}</div>
         ${ev ? `
           <div class="kv-item">
             <strong>Evidence (${esc(ev.classification)}):</strong> ${esc(ev.summary)}
-            <div class="cell-sub">Source: ${esc(ev.source)} · Ref: <code>${esc(ev.ref)}</code> · Commit: <code>${esc(ev.commit.slice(0, 12))}</code></div>
-            <div class="cell-sub">Observed: ${esc(ev.observed_at)} · Last checked: ${esc(ev.last_checked)}</div>
+            <div class="cell-sub">Source: ${esc(ev.source)} · Ref: <code>${esc(ev.ref || ev.evidence_ref)}</code> · Commit: <code>${esc(String(ev.commit || "unrecorded").slice(0, 12))}</code></div>
+            <div class="cell-sub">Observed: ${esc(ev.observed_at || "unknown")} · Last checked: ${esc(ev.last_checked || "unknown")}</div>
           </div>
         ` : ""}
       </div>
 
       <div class="action-row-inline">
-        ${brief.review_state === "needs_action" || brief.review_state === "resolved_demo"
+        ${brief.needs_attention || isBriefResolvedDemo(brief)
           ? `<button type="button" class="btn btn-primary" id="brief-open-decision">Open decision review</button>`
           : ""}
-        ${!brief.archive ? `<button type="button" class="btn btn-secondary" id="brief-continue-work">Continue from brief</button>` : ""}
+        ${!brief.is_archived ? `<button type="button" class="btn btn-secondary" id="brief-continue-work">Continue from brief</button>` : ""}
       </div>
-    `, `Brief ${brief.code}`);
+    `, `Brief ${code}`);
 
     $("#brief-open-decision")?.addEventListener("click", () => openDecisionDrawer(brief.brief_uid));
     $("#brief-continue-work")?.addEventListener("click", () => {
       openStartWorkDrawer({
         project_uid: project.project_uid,
         brief_uid: brief.brief_uid,
-        brief_title: `${brief.code} · follow-on`,
-        instruction: `Continue from pinned evidence for ${brief.code} (${brief.title}).`,
+        brief_title: `${code} · follow-on`,
+        instruction: `Continue from pinned evidence for ${code} (${brief.title}).`,
         coder: "auto",
         worker: "auto",
         permission_profile: "standard_coding",
-        source_evidence_refs: ev ? [ev.evidence_uid] : [],
+        source_evidence_refs: ev ? [ev.evidence_ref] : [],
         expected_revision: brief.revision,
         resolve_brief_follow_on: false,
       });
@@ -1150,7 +1306,7 @@
 
   // --- Project Details Drawer ---
   async function openProjectDrawer(projectUid) {
-    const res = await apiGet(`/portfolio/projects/${encodeURIComponent(projectUid)}`);
+    const res = await apiGet(`/api/ops/portfolio/projects/${encodeURIComponent(projectUid)}`);
     if (!res.ok) {
       openDrawer(`
         <div class="drawer-top">
@@ -1162,20 +1318,20 @@
       return;
     }
     const p = res.data.project;
+    const prgSlugs = programmeSlugMap();
     openDrawer(`
       <div class="drawer-top">
         <div>
-          <div class="cell-sub">Project details · ${esc(p.programme_slug)}</div>
+          <div class="cell-sub">Project details · ${esc(prgSlugs[p.programme_uid] || p.programme_uid)}</div>
           <h2 id="drawer-title">${esc(p.name)}</h2>
         </div>
         <button type="button" class="btn btn-secondary" id="drawer-close">Close</button>
       </div>
       <p>${esc(p.phase)}</p>
       <div class="kv-list">
-        <div class="kv-item"><strong>Lifecycle state:</strong> ${esc(p.lifecycle_state)}</div>
-        <div class="kv-item"><strong>Deployment target (separate from execution):</strong> ${esc(p.deployment?.target || "Unknown")} (${esc(p.deployment?.status || "Unknown")})</div>
+        <div class="kv-item"><strong>Deployment target (separate from execution):</strong> ${esc(p.deployment?.target || "none")} (${esc(p.deployment?.state || "none")})</div>
         <div class="kv-item"><strong>Primary machine:</strong> ${p.primary_worker_uid ? esc(formatWorker(p.primary_worker_uid)) : "Not assigned"}</div>
-        <div class="kv-item"><strong>Coverage status:</strong> ${esc(p.coverage_status)}</div>
+        <div class="kv-item"><strong>Scan status:</strong> ${esc(p.scan_status || "unknown")}</div>
       </div>
       <p class="cell-sub">Primary/deployment machine is distinct from per-run execution host. Unknown brief status is never evidence of inactivity.</p>
       <div class="action-row-inline">
@@ -1198,7 +1354,7 @@
     });
   }
 
-  // --- Incoming Chat Handoff Drawer ("Send it to Rialú") ---
+  // --- Incoming Chat Handoff Drawer ---
   function openIncomingDrawer() {
     const handoffs = state.incomingData?.handoffs || [];
     openDrawer(`
@@ -1245,7 +1401,7 @@
     });
   }
 
-  // --- Start Work / Follow-on Launch Drawer ---
+  // --- Start Work / Atomic A3 Follow-on Launch Drawer ---
   function openStartWorkDrawer(draftInit = null) {
     const d = {
       project_uid: null,
@@ -1263,22 +1419,22 @@
     };
     state.activeWorkDraft = d;
 
-    const projOpts = state.portfolio?.all_project_options || [];
+    const projOpts = (state.portfolioFull?.projects || []).slice(0, 30);
     const workers = state.workersData?.workers || [];
-    const coders = state.workersData?.coders || {};
+    const manifests = state.workersData?.coder_manifests || {};
 
     openDrawer(`
       <div class="drawer-top">
         <div>
-          <div class="cell-sub">Work intent preview · held for independent authority</div>
-          <h2 id="drawer-title">${d.resolve_brief_follow_on ? "Start follow-on work" : "Start work"}</h2>
+          <div class="cell-sub">Work intent preview · canonical W12 SQLite ledger</div>
+          <h2 id="drawer-title">${d.resolve_brief_follow_on ? "Start follow-on work (atomic A3)" : "Start work"}</h2>
         </div>
         <button type="button" class="btn btn-secondary" id="drawer-close">Close</button>
       </div>
 
       ${d.resolve_brief_follow_on ? `
         <div class="warning-box">
-          <strong>Queue protection:</strong> Cancelling this drawer leaves the original brief in <strong>Needs action</strong>. The attention item is resolved ONLY after a durable linked work-intent receipt is acknowledged.
+          <strong>Queue protection (A3):</strong> Cancelling this drawer leaves the original brief in <strong>Action queue</strong>. The attention item is resolved ONLY after an atomic decision + linked held work-intent SQLite transaction commits.
         </div>
       ` : ""}
 
@@ -1289,13 +1445,13 @@
           <span>Project (optional — no forced repository)</span>
           <select id="lw-project">
             <option value="">(Unassigned draft — no repo created)</option>
-            ${projOpts.slice(0, 30).map((p) => `<option value="${esc(p.project_uid)}"${p.project_uid === d.project_uid ? " selected" : ""}>${esc(p.name)}</option>`).join("")}
+            ${projOpts.map((p) => `<option value="${esc(p.project_uid)}"${p.project_uid === d.project_uid ? " selected" : ""}>${esc(p.name)}</option>`).join("")}
           </select>
         </label>
 
         <label class="field">
           <span>Operation / brief title</span>
-          <input id="lw-title" type="text" value="${esc(d.brief_title)}" placeholder="e.g. DEMO-SCALE · follow-on or exploratory review" required>
+          <input id="lw-title" type="text" value="${esc(d.brief_title)}" placeholder="e.g. BRF-AIRE-SCALE-001 · follow-on" required>
         </label>
 
         <label class="field">
@@ -1308,7 +1464,7 @@
             <span>Coder</span>
             <select id="lw-coder">
               <option value="auto"${d.coder === "auto" ? " selected" : ""}>Auto — recommend</option>
-              ${Object.entries(coders).map(([cid, c]) => `<option value="${esc(cid)}"${d.coder === cid ? " selected" : ""}>${esc(c.label)}</option>`).join("")}
+              ${Object.entries(manifests).map(([cid, m]) => `<option value="${esc(cid)}"${d.coder === cid ? " selected" : ""}>${esc(m.display_name || cid)}</option>`).join("")}
             </select>
           </label>
 
@@ -1317,8 +1473,8 @@
             <select id="lw-worker">
               <option value="auto"${d.worker === "auto" ? " selected" : ""}>Auto — eligible worker</option>
               ${workers.map((w) => `
-                <option value="${esc(w.worker_uid)}"${d.worker === w.worker_uid ? " selected" : ""}${!w.policy_eligible ? " disabled" : ""}>
-                  ${esc(w.icon)} ${esc(w.name)}${!w.policy_eligible ? " — excluded by policy" : w.freshness === "stale_unknown" ? " — stale heartbeat (unknown)" : ""}
+                <option value="${esc(w.worker_uid)}"${d.worker === w.worker_uid ? " selected" : ""}${w.policy_excluded ? " disabled" : ""}>
+                  ${esc(w.flower)} ${esc(w.name)}${w.policy_excluded ? " — excluded by policy" : w.freshness !== "fresh" ? " — stale heartbeat (unknown)" : ""}
                 </option>
               `).join("")}
             </select>
@@ -1333,7 +1489,7 @@
           </select>
         </label>
 
-        <div class="preflight-box" id="lw-preflight">Checking recommendation &amp; auth status…</div>
+        <div class="preflight-box" id="lw-preflight">Checking CoderAdapterPlanner recommendation &amp; auth status…</div>
 
         <div class="callout">
           <strong>Held preview boundary:</strong> Submitting creates a held work-intent receipt (<code>status: held</code>, <code>authority_conferred: 0</code>, <code>dispatch_performed: false</code>). No repository, worktree, billing, or provider launch occurs.
@@ -1347,21 +1503,25 @@
     `, "Start work drawer");
 
     const updatePreflight = async () => {
-      const coderVal = $("#lw-coder").value;
-      const workerVal = $("#lw-worker").value;
-      const profileVal = $("#lw-profile").value;
-      const r = await apiGet(`/workers?profile=${encodeURIComponent(profileVal)}&worker=${encodeURIComponent(workerVal)}`);
-      const rec = r.data.recommendation;
-      const chosenW = workerByUid(rec.recommended.worker_uid) || r.data.workers.find((x) => x.worker_uid === rec.recommended.worker_uid);
-      const chosenCoder = coderVal === "auto" ? "agy" : coderVal;
-      const cMatrix = chosenW?.coders?.[chosenCoder];
-      $("#lw-preflight").innerHTML = `
-        <div><strong>Proposed assignment (headless): ${esc(formatCoder(chosenCoder))} · ${esc(rec.recommended.icon)} ${esc(rec.recommended.name)}</strong></div>
-        <div class="cell-sub" style="margin-top:0.3rem;">${esc(rec.note)}</div>
+      const coderEl = $("#lw-coder");
+      const workerEl = $("#lw-worker");
+      const profileEl = $("#lw-profile");
+      if (!coderEl || !workerEl || !profileEl) return;
+      const coderVal = coderEl.value;
+      const workerVal = workerEl.value;
+      const profileVal = profileEl.value;
+      const r = await apiGet(`/api/ops/workers?profile=${encodeURIComponent(profileVal)}&worker=${encodeURIComponent(workerVal)}&coder=${encodeURIComponent(coderVal)}`);
+      const pf = $("#lw-preflight");
+      if (!pf) return;
+      const rec = r.data.planner_recommendation || {};
+      const chosenW = (r.data.workers || []).find((x) => x.worker_uid === rec.selected_worker_uid) || workerByUid(workerVal);
+      const chosenCoder = rec.selected_coder || (coderVal === "auto" ? "agy" : coderVal);
+      const cMatrix = chosenW?.coder_matrix?.[chosenCoder];
+      pf.innerHTML = `
+        <div><strong>Planner recommendation (headless): ${esc(formatCoder(chosenCoder))} · ${chosenW ? `${esc(chosenW.flower)} ${esc(chosenW.name)}` : esc(rec.selected_worker_uid || "unknown")}</strong></div>
+        <div class="cell-sub" style="margin-top:0.3rem;">Eligible: ${String(Boolean(rec.eligible))} · reservation_implied: false · authority_conferred: 0</div>
         <div class="cell-sub"><strong>CLI version:</strong> ${esc(cMatrix?.installed_version || "unknown")} · <strong>Auth:</strong> ${esc(authLabel(cMatrix?.auth_status))}</div>
-        <div class="cell-sub"><strong>Capacity:</strong> ${chosenW?.freshness === "stale_unknown" ? "Unknown (stale heartbeat)" : "Observed fixture only — quota policy unknown"}</div>
-        ${rec.recommended.reasons.length ? `<div class="cell-sub"><strong>Reasons:</strong> ${rec.recommended.reasons.map(esc).join("; ")}</div>` : ""}
-        ${rec.recommended.constraints.length ? `<div class="cell-sub"><strong>Constraints:</strong> ${rec.recommended.constraints.map(esc).join("; ")}</div>` : ""}
+        ${(rec.hold_reasons || []).length ? `<div class="cell-sub"><strong>Hold notices:</strong> ${rec.hold_reasons.map((h) => esc(typeof h === "string" ? h : h.reason || JSON.stringify(h))).join("; ")}</div>` : ""}
       `;
     };
 
@@ -1380,14 +1540,15 @@
 
       let r;
       if (d.resolve_brief_follow_on && d.brief_uid) {
-        // Amendment A3: atomic follow-on linked intent via POST /review-intents
-        r = await apiPost("/review-intents", {
+        // Amendment A3: atomic follow-on linked intent via canonical POST /api/ops/review-intents
+        r = await apiPost("/api/ops/review-intents", {
           request_uid: nextReqUid("rev-fo"),
           brief_uid: d.brief_uid,
           expected_revision: d.expected_revision,
           evidence_ref: (d.source_evidence_refs || [])[0] || "",
           disposition: "follow_on",
           note: instruction,
+          stage_simulated_session: true,
           follow_on_intent: {
             instruction,
             coder,
@@ -1398,19 +1559,16 @@
       } else {
         const payload = {
           request_uid: nextReqUid("wrk"),
-          project_uid: $("#lw-project").value || null,
-          brief_uid: d.brief_uid || null,
+          project_uid: $("#lw-project").value || "prj_rialu_001",
+          brief_uid: d.brief_uid || undefined,
           brief_title: $("#lw-title").value.trim(),
-          source_conversation_ref: d.source_conversation_ref || null,
           instruction,
           coder,
           worker,
           permission_profile,
-          source_evidence_refs: d.source_evidence_refs || [],
-          expected_revision: d.expected_revision,
-          resolve_brief_follow_on: false,
+          stage_simulated_session: true,
         };
-        r = await apiPost("/work-intents", payload);
+        r = await apiPost("/api/ops/work-intents", payload);
       }
 
       if (!r.ok) {
@@ -1419,7 +1577,7 @@
       }
       await refreshAndRender();
       const receiptId = r.data.linked_intent_receipt_uid || r.data.receipt_uid;
-      announce(`Work intent ${receiptId} held; demo session created`);
+      announce(`Work intent ${receiptId} held; demo session staged`);
       state.mode = "command";
       state.commandTab = "active";
       render();
@@ -1428,28 +1586,33 @@
           receipt_uid: receiptId,
           reason: r.data.reason,
         });
+      } else {
+        closeDrawer();
       }
     });
   }
 
-  // --- Session Detail Drawer ---
+  // --- Session Detail Drawer (Direct Canonical `/api/ops/session-intents` & `/api/ops/sessions/*/simulate-event`) ---
   function openSessionDrawer(sessionUid, receiptContext = null) {
     const s = getSimulatedSessions().find((x) => x.session_uid === sessionUid);
     if (!s) return;
-    const coderMeta = state.sessionsData.coders[s.coder];
-    const argvPreview = s.native_session_ref ? coderMeta.resume_argv_template : coderMeta.start_argv_template;
+    const m = coderManifest(s.coder) || { display_name: s.coder, headless_start_template: [], headless_resume_template: [], parity_notes: "" };
+    const projNames = projectNameMap();
+    const argvPreview = s.native_session_ref && m.headless_resume_template?.length
+      ? m.headless_resume_template
+      : m.headless_start_template || [];
     const closed = s.state === "cancelled" || s.state === "completed";
     const canResume = s.state === "waiting_instruction" || s.state === "paused";
     const isRunning = s.state === "demo_running";
     const workers = state.workersData?.workers || [];
-    const coders = state.workersData?.coders || {};
+    const manifests = state.workersData?.coder_manifests || {};
 
     openDrawer(`
       <div class="drawer-top">
         <div>
-          <div class="cell-sub">Simulated session · ${esc(s.display_id)} · Rev ${s.revision}</div>
-          <h2 id="drawer-title">${esc(s.brief_code)}</h2>
-          <div class="cell-sub">${esc(s.project_name)} · ${esc(coderMeta.label)} · ${esc(formatWorker(s.worker_uid))}</div>
+          <div class="cell-sub">Simulated session · ${esc(s.display_id || s.session_uid)} · Rev ${s.revision}</div>
+          <h2 id="drawer-title">${esc(briefCode(s.brief_uid))}</h2>
+          <div class="cell-sub">${esc(projNames[s.project_uid] || s.project_uid)} · ${esc(m.display_name || s.coder)} · ${esc(formatWorker(s.worker_uid))}</div>
         </div>
         <button type="button" class="btn btn-secondary" id="drawer-close">Close</button>
       </div>
@@ -1465,16 +1628,16 @@
 
       <div class="callout">
         <div>${sessionStateBadge(s.state)}</div>
-        <p>${esc(s.purpose)}</p>
+        <p>${esc(s.purpose || `Simulated session for ${s.brief_uid}`)}</p>
         <p><strong>Exact native session ID:</strong> <code>${esc(s.native_session_ref || "Not created yet")}</code><br>
-        <strong>Worktree:</strong> <code>${esc(s.worktree_ref)}</code> · <strong>Profile:</strong> ${esc(s.permission_profile)}<br>
+        <strong>Worktree:</strong> <code>${esc(s.worktree_ref)}</code> · <strong>Profile:</strong> ${esc(s.permission_profile || "standard_coding")}<br>
         <strong>Auth on ${esc(formatWorker(s.worker_uid))}:</strong> ${esc(authLabel(s.auth_state))}</p>
         ${s.parent_session_uid ? `<p><strong>Handoff lineage:</strong> Created as new session referencing evidence from <code>${esc(s.parent_session_uid)}</code></p>` : ""}
       </div>
 
       ${s.state === "auth_required" ? `
         <div class="action-row-inline">
-          <button type="button" class="btn btn-primary" id="sess-auth-btn">Sign in / verify ${esc(coderMeta.label)} on ${esc(formatWorker(s.worker_uid))}</button>
+          <button type="button" class="btn btn-primary" id="sess-auth-btn">Sign in / verify ${esc(m.display_name || s.coder)} on ${esc(formatWorker(s.worker_uid))}</button>
         </div>
       ` : ""}
 
@@ -1492,7 +1655,7 @@
           </label>
           <button type="submit" class="btn btn-primary">Resume exact session (demo)</button>
         </form>
-        ${!coderMeta.headless_resume_supported ? `<div class="warning-box"><strong>Capability notice:</strong> ${esc(coderMeta.notes)}</div>` : ""}
+        ${!m.headless_resume_qualified_offline ? `<div class="warning-box"><strong>Capability notice:</strong> ${esc(m.parity_notes || "Headless native resume is unqualified and explicitly held.")}</div>` : ""}
       ` : ""}
 
       ${isRunning ? `
@@ -1505,7 +1668,7 @@
         </form>
         <div class="action-row-inline">
           <button type="button" class="btn btn-secondary" id="sess-pause-btn">Pause at safe checkpoint</button>
-          <button type="button" class="btn btn-secondary" id="sess-turn-done-btn">Simulate turn complete</button>
+          <button type="button" class="btn btn-secondary" id="sess-turn-done-btn">Simulate turn complete (FakeBinaryExecutor)</button>
           <button type="button" class="btn btn-secondary" id="sess-expire-btn">Simulate auth expiry</button>
         </div>
       ` : ""}
@@ -1518,19 +1681,19 @@
               <label class="field">
                 <span>Target coder</span>
                 <select id="ho-coder">
-                  ${Object.entries(coders).map(([cid, c]) => `<option value="${esc(cid)}"${cid !== s.coder ? " selected" : ""}>${esc(c.label)}</option>`).join("")}
+                  ${Object.entries(manifests).map(([cid, cm]) => `<option value="${esc(cid)}"${cid !== s.coder ? " selected" : ""}>${esc(cm.display_name || cid)}</option>`).join("")}
                 </select>
               </label>
               <label class="field">
                 <span>Target machine</span>
                 <select id="ho-worker">
-                  ${workers.filter((w) => w.policy_eligible).map((w) => `<option value="${esc(w.worker_uid)}"${w.worker_uid === s.worker_uid ? " selected" : ""}>${esc(w.icon)} ${esc(w.name)}</option>`).join("")}
+                  ${workers.filter((w) => !w.policy_excluded).map((w) => `<option value="${esc(w.worker_uid)}"${w.worker_uid === s.worker_uid ? " selected" : ""}>${esc(w.flower)} ${esc(w.name)}</option>`).join("")}
                 </select>
               </label>
             </div>
             <label class="field">
               <span>Handoff instruction</span>
-              <textarea id="ho-instruction" rows="2">Continue from saved checkpoint and evidence of ${esc(s.display_id)}. Preserve original session intact.</textarea>
+              <textarea id="ho-instruction" rows="2">Continue from saved checkpoint and evidence of ${esc(s.display_id || s.session_uid)}. Preserve original session intact.</textarea>
             </label>
             <button type="submit" class="btn btn-primary">Create handoff session (held)</button>
           </form>
@@ -1540,23 +1703,23 @@
         </div>
       ` : ""}
 
-      <h3>Staged argv preview (no shell concatenation)</h3>
+      <h3>Staged argv template (no shell concatenation)</h3>
       <pre>${esc(JSON.stringify(argvPreview))}</pre>
-      <p class="cell-sub">Actual argv is constructed as a token array by the qualified adapter; no blanket approval bypass.</p>
+      <p class="cell-sub">Actual argv is constructed as a token array by the allowlisted adapter; prompts travel via stdin.</p>
 
-      <h3>Session evidence &amp; event log (${s.events.length})</h3>
+      <h3>Session evidence &amp; fake-executor event log (${(s.events || []).length})</h3>
       <div class="kv-list">
-        ${s.events.slice().reverse().map((ev) => `
+        ${(s.events || []).slice().reverse().map((ev) => `
           <div class="kv-item">
             <div><strong>${esc(ev.kind)}</strong> · <span class="cell-sub">${esc(ev.at)}</span></div>
             <div>${esc(ev.message)}</div>
           </div>
         `).join("")}
       </div>
-    `, `Session ${s.display_id}`);
+    `, `Session ${s.display_id || s.session_uid}`);
 
     const postOp = async (op, extra = {}) => {
-      const r = await apiPost("/session-intents", {
+      const r = await apiPost("/api/ops/session-intents", {
         request_uid: nextReqUid("ses"),
         session_uid: s.session_uid,
         expected_revision: s.revision,
@@ -1578,7 +1741,7 @@
     };
 
     $("#sess-auth-btn")?.addEventListener("click", () => openAuthDrawer(s.worker_uid, s.coder, s.session_uid));
-    $("#sess-start-btn")?.addEventListener("click", () => postOp("resume", { instruction: s.purpose }));
+    $("#sess-start-btn")?.addEventListener("click", () => postOp("resume", { instruction: s.purpose || "Start bounded demo turn." }));
     $("#sess-resume-form")?.addEventListener("submit", (e) => {
       e.preventDefault();
       postOp("resume", { instruction: $("#sess-resume-prompt").value.trim() });
@@ -1589,13 +1752,16 @@
     });
     $("#sess-pause-btn")?.addEventListener("click", () => postOp("pause_at_checkpoint"));
     $("#sess-turn-done-btn")?.addEventListener("click", async () => {
-      await apiPost(`/preview/sessions/${encodeURIComponent(s.session_uid)}/complete-turn`, {});
+      await apiPost(`/api/ops/sessions/${encodeURIComponent(s.session_uid)}/simulate-event`, {
+        instruction: "Complete bounded synthetic turn via FakeBinaryExecutor.",
+        scenario: "turn_completed",
+      });
       await refreshAndRender();
       openSessionDrawer(s.session_uid);
-      announce("Simulated turn completed");
+      announce("Simulated FakeBinaryExecutor turn completed");
     });
     $("#sess-expire-btn")?.addEventListener("click", async () => {
-      await apiPost("/auth-intents", {
+      await apiPost("/api/ops/auth-intents", {
         request_uid: nextReqUid("auth-exp"),
         worker_uid: s.worker_uid,
         coder: s.coder,
@@ -1617,69 +1783,75 @@
     $("#sess-cancel-btn")?.addEventListener("click", () => postOp("cancel"));
   }
 
-  // --- Discovery Drawer (missing/unknown real identity) ---
-  function openDiscoveryDrawer(discoveryUid) {
-    const d = getObservedUnknownSessions().find((x) => (x.discovery_uid || x.session_uid) === discoveryUid);
-    if (!d) return;
+  // --- Observed Session Inspection Drawer (A2) ---
+  function openDiscoveryDrawer(sessionUid) {
+    const obs = getObservedSessions().find((x) => x.session_uid === sessionUid);
+    if (!obs) return;
+    const projNames = projectNameMap();
+    const code = briefCode(obs.brief_uid);
     openDrawer(`
       <div class="drawer-top">
         <div>
-          <div class="cell-sub">Session discovery · real identity unavailable</div>
-          <h2 id="drawer-title">${esc(d.brief_code)}</h2>
+          <div class="cell-sub">Observed real-equivalent session · Amendment A2</div>
+          <h2 id="drawer-title">${esc(code)}</h2>
         </div>
         <button type="button" class="btn btn-secondary" id="drawer-close">Close</button>
       </div>
       <div class="warning-box">
-        <strong>Native session ID unknown:</strong> ${esc(d.reason)}
+        <strong>${obs.native_session_ref ? "Attested observed session (read-only in offline preview):" : "Native session ID unknown:"}</strong>
+        ${obs.native_session_ref
+          ? `Native ref ${obs.native_session_ref} is kept strictly separate from simulated_sessions.`
+          : "Real native session ID is null/unknown; resume is held rather than falling back to latest."}
       </div>
       <div class="kv-list">
-        <div class="kv-item"><strong>Project:</strong> ${esc(d.project_name)}</div>
-        <div class="kv-item"><strong>Worker:</strong> ${esc(formatWorker(d.worker_uid))}</div>
-        <div class="kv-item"><strong>Coder:</strong> Unknown</div>
-        <div class="kv-item"><strong>Last observation:</strong> ${esc(d.observed_at)}</div>
+        <div class="kv-item"><strong>Project:</strong> ${esc(projNames[obs.project_uid] || obs.project_uid)}</div>
+        <div class="kv-item"><strong>Worker:</strong> ${esc(formatWorker(obs.worker_uid))}</div>
+        <div class="kv-item"><strong>Coder:</strong> ${esc(formatCoder(obs.coder))}</div>
+        <div class="kv-item"><strong>Native session ref:</strong> <code>${esc(obs.native_session_ref || "null")}</code></div>
+        <div class="kv-item"><strong>Observed at:</strong> ${esc(obs.observed_at || "unknown")}</div>
       </div>
       <div class="action-row-inline">
         <button type="button" class="btn btn-primary" id="disc-new-from-ev">Continue from evidence instead</button>
       </div>
-    `, `Discover ${d.brief_code}`);
+    `, `Observed session ${code}`);
 
     $("#disc-new-from-ev")?.addEventListener("click", () => {
       openStartWorkDrawer({
-        project_uid: d.project_uid,
-        brief_uid: d.brief_uid,
-        brief_title: `${d.brief_code} · follow-on`,
-        instruction: `Create a new bounded session from verified evidence for ${d.brief_code} (previous native session identity unavailable).`,
+        project_uid: obs.project_uid,
+        brief_uid: obs.brief_uid,
+        brief_title: `${code} · follow-on`,
+        instruction: `Create a new bounded session from verified evidence for ${code} (observed real session untouched).`,
         coder: "auto",
-        worker: d.worker_uid,
+        worker: obs.worker_uid,
         permission_profile: "standard_coding",
         resolve_brief_follow_on: false,
       });
     });
   }
 
-  // --- Machine Capabilities & Auth Drawers ---
+  // --- Machine Capabilities & Auth Drawers (Direct Canonical `/api/ops/auth-intents`) ---
   function openMachineAuthDrawer(workerUid) {
     const w = workerByUid(workerUid);
     if (!w) return;
-    const coders = state.workersData.coders;
+    const manifests = state.workersData?.coder_manifests || {};
 
     openDrawer(`
       <div class="drawer-top">
         <div>
-          <div class="cell-sub">Worker capabilities &amp; authentication · preview</div>
-          <h2 id="drawer-title">${esc(w.icon)} ${esc(w.name)}</h2>
+          <div class="cell-sub">Worker capabilities &amp; authentication · real WorkerAuthStateMachine</div>
+          <h2 id="drawer-title">${esc(w.flower)} ${esc(w.name)}</h2>
         </div>
         <button type="button" class="btn btn-secondary" id="drawer-close">Close</button>
       </div>
       <p class="cell-sub">Installed CLI versions default to unknown until qualified by the worker. Credentials stay on the worker or in Taisce; no passwords or API tokens are entered here.</p>
       <div class="kv-list">
-        ${Object.entries(coders).map(([cid, meta]) => {
-          const st = w.coders[cid];
+        ${Object.entries(manifests).map(([cid, meta]) => {
+          const st = w.coder_matrix?.[cid] || { auth_status: "unverified", installed_version: "unknown" };
           return `
             <div class="kv-item" style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
               <div>
-                <strong>${esc(meta.label)}</strong>
-                <div class="cell-sub">Auth: ${esc(authLabel(st.auth_status))} · Version: ${esc(st.installed_version)}</div>
+                <strong>${esc(meta.display_name || cid)}</strong>
+                <div class="cell-sub">Auth: ${esc(authLabel(st.auth_status))} · Version: ${esc(st.installed_version || "unknown")}</div>
                 ${st.account_ref ? `<div class="cell-sub">Ref: <code>${esc(st.account_ref)}</code> ${st.auth_expires_at ? `· Expires: ${esc(st.auth_expires_at)}` : ""}</div>` : ""}
               </div>
               <button type="button" class="btn btn-secondary" data-open-auth="${esc(cid)}">
@@ -1698,14 +1870,15 @@
 
   function openAuthDrawer(workerUid, coderId, returnSessionUid = null) {
     const w = workerByUid(workerUid);
-    const meta = state.workersData.coders[coderId];
-    const st = w.coders[coderId];
+    const meta = coderManifest(coderId) || { display_name: coderId, auth: {} };
+    const st = w?.coder_matrix?.[coderId] || { auth_status: "unverified" };
+    const authMeta = meta.auth || {};
 
     openDrawer(`
       <div class="drawer-top">
         <div>
-          <div class="cell-sub">Headless authentication · simulation (user-action hold)</div>
-          <h2 id="drawer-title">${esc(meta.label)} on ${esc(w.icon)} ${esc(w.name)}</h2>
+          <div class="cell-sub">Headless authentication · WorkerAuthStateMachine (user-action hold)</div>
+          <h2 id="drawer-title">${esc(meta.display_name || coderId)} on ${esc(w.flower)} ${esc(w.name)}</h2>
         </div>
         <button type="button" class="btn btn-secondary" id="drawer-close">Close</button>
       </div>
@@ -1722,24 +1895,23 @@
         <span>Authentication method</span>
         <select id="auth-method-select">
           <option value="provider_account">Provider account sign-in (worker-owned challenge)</option>
-          <option value="vault_reference">Approved Taisce credential reference (no raw key)</option>
+          <option value="vault_reference">Approved Taisce credential reference (taisce://ref/...)</option>
         </select>
       </label>
 
       <label class="field">
         <span>Non-secret account or Taisce reference label (optional)</span>
-        <input id="auth-account-ref" type="text" value="${esc(st.account_ref || "")}" placeholder="e.g. taisce-ref:${esc(w.slug)}-${esc(coderId)}">
+        <input id="auth-account-ref" type="text" value="${esc(st.account_ref || "")}" placeholder="e.g. taisce://ref/${esc(w.slug)}-${esc(coderId)}-01">
       </label>
 
       <div id="auth-guidance-box">
         <h3>Provider sign-in guidance</h3>
-        <p>${esc(meta.auth_guidance)}</p>
-        <pre>${esc(JSON.stringify(meta.login_argv))}</pre>
-        <p><a href="${esc(meta.docs_url)}" target="_blank" rel="noopener noreferrer">Official provider documentation ↗</a></p>
+        <p>${esc(authMeta.provider_policy_notes || "Worker-owned headless authentication only.")}</p>
+        <pre>${esc(JSON.stringify(authMeta.provider_account_login_template || []))}</pre>
       </div>
 
       <h3>Worker verification command</h3>
-      <pre>${esc(JSON.stringify(meta.check_argv))}</pre>
+      <pre>${esc(JSON.stringify(authMeta.provider_status_template || []))}</pre>
 
       <div class="action-row-inline">
         <button type="button" class="btn btn-secondary" id="auth-hold-btn">Request private challenge (user-action hold)</button>
@@ -1747,27 +1919,10 @@
         ${st.auth_status === "verified_demo" ? `<button type="button" class="btn btn-danger" id="auth-expire-demo-btn">Simulate expiry</button>` : ""}
         <button type="button" class="btn btn-secondary" id="auth-back-btn">Back</button>
       </div>
-    `, `Authentication for ${meta.label} on ${w.name}`);
-
-    $("#auth-method-select").addEventListener("change", (e) => {
-      const box = $("#auth-guidance-box");
-      if (e.target.value === "vault_reference") {
-        box.innerHTML = `
-          <h3>Approved Taisce credential reference</h3>
-          <p>Reference an authorised Taisce credential on ${esc(w.name)}. Raw API keys never leave Taisce or enter Rialú UI, logs, or receipts.</p>
-        `;
-      } else {
-        box.innerHTML = `
-          <h3>Provider sign-in guidance</h3>
-          <p>${esc(meta.auth_guidance)}</p>
-          <pre>${esc(JSON.stringify(meta.login_argv))}</pre>
-          <p><a href="${esc(meta.docs_url)}" target="_blank" rel="noopener noreferrer">Official provider documentation ↗</a></p>
-        `;
-      }
-    });
+    `, `Authentication for ${meta.display_name || coderId} on ${w.name}`);
 
     const submitAuth = async (action) => {
-      const r = await apiPost("/auth-intents", {
+      const r = await apiPost("/api/ops/auth-intents", {
         request_uid: nextReqUid("auth"),
         worker_uid: w.worker_uid,
         coder: coderId,
@@ -1778,7 +1933,7 @@
       delete state.systemData.machines;
       await refreshAndRender();
       if (action === "simulate_verify" && returnSessionUid) {
-        announce(`Demo auth verified for ${meta.label} on ${w.name}`);
+        announce(`Demo auth verified for ${meta.display_name || coderId} on ${w.name}`);
         openSessionDrawer(returnSessionUid);
         return;
       }
@@ -1787,7 +1942,7 @@
       if (fb) {
         fb.innerHTML = `<div class="${r.data.status === "held" ? "warning-box" : "callout"}"><strong>${esc(r.data.status)}</strong> (${esc(r.data.receipt_uid)}): ${esc(r.data.reason)}</div>`;
       }
-      announce(r.data.reason);
+      announce(r.data.reason || action);
     };
 
     $("#auth-hold-btn").addEventListener("click", () => submitAuth("request_challenge"));
@@ -1848,23 +2003,25 @@
       <label class="field">
         <span>Server-enforced preview scope</span>
         <select id="set-scope">
-          <option value="owner_preview"${state.activeScope === "owner_preview" ? " selected" : ""}>Owner preview (includes restricted canary)</option>
+          <option value="owner"${state.activeScope === "owner" ? " selected" : ""}>Owner preview (includes restricted canary)</option>
           <option value="restricted_contributor"${state.activeScope === "restricted_contributor" ? " selected" : ""}>Scoped contributor (restricted records withheld by server)</option>
+          <option value="assistant"${state.activeScope === "assistant" ? " selected" : ""}>Assistant scope (restricted withheld, accept_bounded denied)</option>
+          <option value="viewer"${state.activeScope === "viewer" ? " selected" : ""}>Viewer scope (read-only)</option>
         </select>
       </label>
-      <p class="cell-sub">Scope is enforced on the disposable preview server across counts, lists, deep links, exports, and POST intents — never trusted to browser-side filtering.</p>
+      <p class="cell-sub">Scope is enforced on the canonical W12 backend &amp; PortfolioReadService across counts, lists, deep links, exports, and POST intents — never trusted to browser-side filtering.</p>
 
       <h3>Real production controls (visibly held)</h3>
       <div class="kv-list">
         <div class="kv-item"><span class="status-pill tone-held">◆ HELD</span> <strong>Real owner approval &amp; policy grant</strong> — Requires independent RIALU-000-R5 / RIALU-008 authority.</div>
-        <div class="kv-item"><span class="status-pill tone-held">◆ HELD</span> <strong>Live worker claim, coder dispatch &amp; remote shells</strong> — Fake/demo adapter seam only; PTY shells &amp; send-keys held per REM-03 / RIALU-008.</div>
-        <div class="kv-item"><span class="status-pill tone-held">◆ HELD</span> <strong>Live process/container cleanup (P04a) &amp; blind MCP probes</strong> — Observation-only; no termination or live external probes.</div>
+        <div class="kv-item"><span class="status-pill tone-held">◆ HELD</span> <strong>Live worker claim, coder dispatch &amp; remote shells</strong> — Allowlisted fake executor sandbox only; PTY shells &amp; send-keys held per REM-03 / RIALU-008.</div>
+        <div class="kv-item"><span class="status-pill tone-held">◆ HELD</span> <strong>Live process/container cleanup (P04a) &amp; blind MCP probes</strong> — Observation-only; zero termination or live external probes.</div>
         <div class="kv-item"><span class="status-pill tone-held">◆ HELD</span> <strong>Customer &amp; production release operations</strong> — Exclusively owned by Fónamh (separate repo &amp; authority; zero coupling).</div>
-        <div class="kv-item"><span class="status-pill tone-held">◆ HELD</span> <strong>Production DB migration &amp; release</strong> — Existing v1 service untouched; parent RIALU-006 remains gated.</div>
+        <div class="kv-item"><span class="status-pill tone-held">◆ HELD</span> <strong>Production DB migration &amp; release</strong> — Existing v1 service untouched; G4 final integration held pending Poppy &amp; Iris remediation.</div>
       </div>
 
       <div class="action-row-inline">
-        <button type="button" class="btn btn-danger" id="set-reset-btn">Reset disposable demo state</button>
+        <button type="button" class="btn btn-danger" id="set-reset-btn">Reset disposable SQLite ledger</button>
       </div>
     `, "Settings");
 
@@ -1872,25 +2029,26 @@
     $("#set-text-scale").addEventListener("change", (e) => applyTextScale(e.target.value, true));
     $("#set-density").addEventListener("change", (e) => applyDensity(e.target.value, true));
     $("#set-scope").addEventListener("change", async (e) => {
-      await apiPost("/preview/scope", { scope: e.target.value });
+      state.activeScope = e.target.value;
+      await apiPost("/api/ops/preview-scope", { scope: state.activeScope });
       state.projectFilter = "all";
       state.systemData = {};
       window.RialuSystemViews.resetLocalState();
       await refreshAndRender();
-      announce(`Preview scope switched to ${e.target.value}`);
+      announce(`Preview scope switched to ${state.activeScope}`);
       closeDrawer();
     });
     $("#set-reset-btn").addEventListener("click", async () => {
-      await apiPost("/preview/reset", {});
+      await apiPost("/api/ops/preview-reset", {});
       state.systemData = {};
       window.RialuSystemViews.resetLocalState();
       await refreshAndRender();
-      announce("Disposable demo state reset");
+      announce("Disposable SQLite ledger reset");
       closeDrawer();
     });
   }
 
-  // --- Hash routing (deep links — two primary modes + legacy deep-link compatibility) ---
+  // --- Hash routing ---
   async function handleHashRoute() {
     const raw = window.location.hash || "#/command";
     const parts = raw.replace(/^#\/?/, "").split("/").filter(Boolean);
@@ -2007,6 +2165,12 @@
       }
     });
     window.addEventListener("hashchange", handleHashRoute);
+
+    // Sync initial server active scope if set
+    const scRes = await apiGet("/api/ops/preview-scope");
+    if (scRes.ok && scRes.data?.scope?.selected) {
+      state.activeScope = scRes.data.scope.selected === "owner_preview" ? "owner" : scRes.data.scope.selected;
+    }
 
     await loadAllData();
     await handleHashRoute();

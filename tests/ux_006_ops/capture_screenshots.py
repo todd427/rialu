@@ -6,7 +6,10 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from cdp_client import HeadlessChromeOpsSession, REPO_ROOT
+try:
+    from tests.ux_006_ops.cdp_client import HeadlessChromeOpsSession, REPO_ROOT
+except ImportError:  # pragma: no cover
+    from cdp_client import HeadlessChromeOpsSession, REPO_ROOT
 
 OUT_DIR = REPO_ROOT / "reports" / "v2" / "RIALU-006-UX-003" / "screenshots"
 
