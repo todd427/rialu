@@ -1,0 +1,21 @@
+# RIALU-OPS-002 — Operational security and boundary remediation
+**Status:** ready  
+**Date:** 2027-01-02  
+**Authority:** isolated CPU-only disposable qualification; no real providers, auth, dispatch, spend, production data, migrations, deployment or main merge.
+**Host:** Poppy  
+**Branch:** dev/v2.0-rialu-ops-002  
+**Worktree:** /home/Projects/rialu-wt-ops-002
+
+## G0 — Pin and reproduce
+Merge exact W12 composition report tip from wave13 plan. Inspect independent CODER-002 finding matrix and exact frozen test files in tests/w12_coder_review/. Preserve original tests by hash; reproduce 7 OPS/cross-track reds on pinned OPS-001 as historical baseline and on W12 composition, distinguish resolved vs open. Record all 24 probe mappings (17 coder owned by Iris). No edits to v2_coder_preview or UX. Write a narrow ownership plan.
+
+## G1 — Correct OPS-REV-01..04
+Enforce proposal-only assistant across all dispositions and endpoints (including reopen, decline, retain_block and follow_on); ensure owner-only decision events, denied 403 with zero mutation or attention-count changes. Apply programme scope to decision/work/session intents and related detail/export/receipt reads, including mixed programme fixtures and IDOR. Replace unsafe argv construction with typed allowlist plan and explicit permissions, opaque validated session binding, no prompt content in argv, no implicit latest; coordinate shared adapter contract via Iris (never invoke vendor CLI). Strict bool/type rejection for expected_generation, report cross-actor draft conflicts honestly, no false 201. Maintain atomic linked intent, append-only reopen, session separation, CAS/retry semantics and durable ledger. Verify zero mutation for denied/malformed and stale operations, concurrent/restart/fault cases, no secret leakage; don't create parallel authority engine.
+
+## G2 — Interoperability
+Own OPS side of CODER-REV-06 (worker UID canonicalization, capability shapes, auth/session intents, prompt transport, uncertain state, credential reference capability/holds). Publish owner-neutral request/response conformance vectors covering exact authorized/denied behavior. Adopt only versioned shared contract; record outstanding adapter dependencies rather than weakening checks. Preserve Poppy W12 A1/A2/A3, six checksums and historic intentional reds. Retest original 7 frozen OPS probes against relevant seam; independent rerun on final combined tip required. If cross-track probe depends on Iris, report explicitly blocked pending composition.
+
+## G3 — Qualification
+Run W12 applicable suites, explicit historical frozen suites and new negative/positive/race/restart controls. Record original UX collection collision if still present (Tulip owns resolution), no concealment. Target all OPS-owned frozen probes green unchanged; report per-finding status and each cross-track dependency. Deliver reports/v2/RIALU-OPS-002/{report.md,finding-matrix.md,summary.json,test-manifest.txt,conformance-vectors.json}. No live execution.
+## Mandatory preflight and closeout
+Read docs/v2/wave13-execution.md and your assigned brief. Verify hostname (case-insensitive), exact registration origin ref and full SHA, branch/worktree exclusivity and clean sibling worktrees; record local headroom without disturbing other workloads. Fetch only; never reset, force-push, reuse or modify an existing worktree. Start from the exact registration commit in the assigned new isolated worktree. Pin and verify all input commit/tree identities; stop on drift/conflict outside owned paths. Use isolated temporary state, unset RIALU_DB/RIALU_DEMO_DB/RIALU_WORKSPACE_DB/RIALU_OPS_PREVIEW_DB, CUDA_VISIBLE_DEVICES="" TZ=UTC RIALU_TEST=1. No credential retrieval or real CLI invocations (fake executors only), no Faire. Preserve historical red/green probes, report raw unfiltered collection/results and separate explicit frozen probe results; do not weaken assertions, hide exclusions or assert unexplained totals. Record exact tested commit/tree, commands, actual pass/failure/skip/error counts, limits, and post-test report-only drift; mark brief done only for its actual bounded deliverables and distinguish verdict/owner acceptance. Commit allowed paths only, push assigned branch, verify full remote SHA equals local HEAD, preserve sibling state, stop for owner decision. No final adoption inferred.
