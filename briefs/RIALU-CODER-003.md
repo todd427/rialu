@@ -1,5 +1,5 @@
 # RIALU-CODER-003 — Coder planner, session and authentication remediation
-**Status:** ready  
+**Status:** done (bounded offline G0–G3 deliverables complete; owner review & independent non-author rerun pending)  
 **Date:** 2027-01-02  
 **Authority:** isolated CPU-only disposable qualification; no real providers, auth, dispatch, spend, production data, migrations, deployment or main merge.
 **Host:** Iris  

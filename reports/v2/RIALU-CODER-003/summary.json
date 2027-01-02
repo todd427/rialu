@@ -1,0 +1,199 @@
+{
+  "brief": "RIALU-CODER-003",
+  "date_utc": "2027-01-02",
+  "host": "Iris",
+  "branch": "research/rialu-coder-003",
+  "worktree": "/home/Projects/rialu-wt-coder-003",
+  "verdict": "PASS_ENGINEERING_BOUNDED_CANDIDATE",
+  "owner_acceptance": "PENDING",
+  "independent_non_author_rerun_required": true,
+  "authority_conferred": 0,
+  "dispatch_performed": false,
+  "real_provider_qualification": "NOT_RUN",
+  "real_execution_exposed": false,
+  "mcode_headless_resume_status": "HELD_UNQUALIFIED",
+  "cpu_only": true,
+  "fake_executors_only": true,
+  "faire_dependency": false,
+  "environment_headroom": {
+    "cpu_cores": 24,
+    "load_average_1m": 1.0,
+    "ram_total_gib": 125,
+    "ram_available_gib": 94,
+    "disk_available": "1.4T",
+    "sibling_worktrees_checked": 13,
+    "sibling_worktrees_dirty": 0
+  },
+  "git_references": {
+    "wave13_registration_ref": "origin/dev/v2.0-wave13-spec",
+    "wave13_registration_sha": "74d5801c18d4e26fc3887a842ba79a1f10c47692",
+    "wave13_registration_tree": "d5ff570a01d1a9ef1e58a8684d5c9ef60899bce1",
+    "w12_composition_report_tip_sha": "1be7cec24ee45deec966194b55c534f53c6d5fe5",
+    "w12_composition_report_tip_tree": "961f2b6dee3c6b570594e3ad95a41ec070437ac3",
+    "w12_composition_tested_sha": "c91824a0d9dcbfb7068138a1f86953a855c4daed",
+    "w12_composition_tested_tree": "15ad8e156cfdfe7d68f1a239ba29fb71ce56a911",
+    "w12_merge_commit_sha": "d8177dafe8fd5d3a153d56bb8ee72b255f6735c9",
+    "w12_merge_conflicts": 0,
+    "coder_002_review_tip_sha": "b38269d6db4571f0b457f7196728d1ef5c0fd8d1",
+    "coder_002_tested_sha": "b56424eb5d5a86f4f119b0bfa07e0c641ac164ac",
+    "coder_002_tested_tree": "c0692a1da7f9cf56cfb9348c637341a6c3f4cdad",
+    "coder_002_pinned_blob_import_commit_sha": "60cfa0f6a34b31af5193a59c2d70c91d75bed561",
+    "coder_001_report_tip_sha": "6246caf95f7987c25b7c24ea2aafbc0779e456f7",
+    "ops_001_report_tip_sha": "db732d0c9b36adbe8906fa9f56bde5ce9cf28b64",
+    "production_main_sha": "8ca353fc3fbabf50e3c4757283767caea7bfabb8",
+    "tested_implementation_sha": "50498bba79f424af060cc2d57c26ec2d3b7cf9c5",
+    "tested_implementation_tree": "15f472f22f37e31381be3505461cc4d80f6d2070",
+    "post_test_source_or_test_drift": false,
+    "post_test_report_only_drift": true
+  },
+  "manifest_sha256": "a37671223a969e4ada05fc6de2e108b8333a1d31513386861e161af43191088d",
+  "conformance_vectors_sha256": "5869ef4b5e5e107220930b7f3149a15725df58b5ca183f43bda66aa12a027337",
+  "frozen_probe_hashes_verified": {
+    "tests/w12_coder_review/__init__.py": "10c68ea7aca66adcbdffd7210e1916223f04cbb6501e46a943a90163df68fb44",
+    "tests/w12_coder_review/ops_ledger_green_verification.py": "7b4b5e664471c2641922f2bb71c64e68ea6bb8d0e04c51e4909fd167e8dd594c",
+    "tests/w12_coder_review/red_findings_coder_review.py": "e8c332b94e3add76ba8051eb1058d0e00a4d51ed3cde7b73e3e72fb0bfc9512b",
+    "tests/w12_coder_review/red_findings_ops_review.py": "4f7666732badeb30c630e11b444bb3d00cfe278622aa2459d80bdab942807f70",
+    "tests/w12_coder_review/test_coder_independent_regression.py": "c6ddd3e68eb01b5d9672ea5afa1282d30e5b719282daa66682c3d662587f9270"
+  },
+  "findings": {
+    "coder_remediated": [
+      "CODER-REV-01",
+      "CODER-REV-02",
+      "CODER-REV-03",
+      "CODER-REV-04",
+      "CODER-REV-05",
+      "CODER-REV-06",
+      "CODER-REV-07"
+    ],
+    "ops_owned_open_for_poppy": [
+      "OPS-REV-01",
+      "OPS-REV-02",
+      "OPS-REV-03",
+      "OPS-REV-04"
+    ]
+  },
+  "tests": {
+    "g0_reproduction_coder_001_original": {
+      "commit": "6246caf95f7987c25b7c24ea2aafbc0779e456f7",
+      "frozen_coder_probes_collected": 17,
+      "passed": 0,
+      "failed": 17,
+      "skipped": 0
+    },
+    "g0_reproduction_w12_composed": {
+      "commit": "60cfa0f6a34b31af5193a59c2d70c91d75bed561",
+      "frozen_coder_probes": {"collected": 17, "passed": 0, "failed": 17, "skipped": 0},
+      "frozen_ops_probes": {"collected": 7, "passed": 0, "failed": 7, "skipped": 0},
+      "coder_preview_and_independent_green": {"collected": 43, "passed": 43, "failed": 0, "skipped": 0}
+    },
+    "g3_frozen_coder_probes_unchanged": {
+      "path": "tests/w12_coder_review/red_findings_coder_review.py",
+      "collected": 17,
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0
+    },
+    "g3_frozen_ops_and_interop_probes_separate": {
+      "path": "tests/w12_coder_review/red_findings_ops_review.py",
+      "collected": 7,
+      "passed": 1,
+      "failed": 6,
+      "skipped": 0,
+      "errors": 0,
+      "passed_ids": [
+        "test_red_cross_track_coder_ops_worker_uid_auth_methods_and_state_enum_parity"
+      ],
+      "failed_ids_poppy_owned": [
+        "test_red_ops_rev_01_assistant_cannot_suppress_attention_or_reopen_owner_decision[decline]",
+        "test_red_ops_rev_01_assistant_cannot_suppress_attention_or_reopen_owner_decision[retain_block]",
+        "test_red_ops_rev_01_assistant_cannot_suppress_attention_or_reopen_owner_decision[reopen]",
+        "test_red_ops_rev_02_viewer_decisions_and_work_intents_enforce_allowed_programmes",
+        "test_red_ops_rev_03_stage_safe_argv_separates_prompt_and_blocks_bypass_flags",
+        "test_red_ops_rev_04_expected_generation_rejects_boolean"
+      ]
+    },
+    "g3_frozen_independent_regression_and_ops_green": {
+      "collected": 11,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0
+    },
+    "g3_scoped_coder_suite_with_coverage": {
+      "paths": [
+        "tests/coder_preview/",
+        "tests/w12_coder_review/test_coder_independent_regression.py",
+        "tests/w12_coder_review/red_findings_coder_review.py"
+      ],
+      "collected": 66,
+      "passed": 66,
+      "failed": 0,
+      "skipped": 0,
+      "errors": 0,
+      "breakdown": {
+        "coder_preview_baseline": 32,
+        "coder_003_new_hardening": 10,
+        "frozen_independent_regression": 7,
+        "frozen_coder_probes": 17
+      },
+      "coverage": {
+        "target": "v2_coder_preview",
+        "statements": 2197,
+        "missed_statements": 166,
+        "branches": 694,
+        "partial_branches": 105,
+        "combined_pct": 90
+      }
+    },
+    "g3_stdlib_only_import": {
+      "python": "/usr/bin/python3 -I",
+      "passed": true,
+      "fastapi_imported": false,
+      "v1_db_imported": false
+    },
+    "g3_raw_unfiltered_pytest_tests": {
+      "command": "pytest tests/ -q",
+      "collection_errors": 2,
+      "error_files": [
+        "tests/ux_006_ops/test_ops_e2e.py (preexisting ImportError: cdp_client module name collision with tests/ux_006/cdp_client.py)",
+        "tests/w12_integration/test_browser_e2e.py (preexisting ModuleNotFoundError: playwright not installed in /tmp/rialu-001-r2-venv)"
+      ]
+    },
+    "g3_full_suite_excluding_2_collection_errors_and_ux_e2e": {
+      "command": "pytest tests/ --ignore=tests/ux_006_ops/test_ops_e2e.py --ignore=tests/w12_integration/test_browser_e2e.py --ignore=tests/ux_006/test_ux_e2e.py -q",
+      "passed": 837,
+      "failed": 6,
+      "skipped": 0,
+      "warnings": 12,
+      "failure_notes": "All 6 failures are preexisting tests/ux_006_ops/test_preview_api.py module-name collisions with ux/rialu-006/serve.py (documented in W12)."
+    },
+    "g3_full_suite_excluding_colliding_ux_and_playwright_suites": {
+      "command": "pytest tests/ --ignore=tests/ux_006 --ignore=tests/ux_006_ops --ignore=tests/w12_integration/test_browser_e2e.py -q",
+      "passed": 822,
+      "failed": 0,
+      "skipped": 0,
+      "warnings": 12
+    }
+  },
+  "allowed_write_paths_verified": [
+    "v2_coder_preview/",
+    "tests/coder_preview/",
+    "tests/w12_coder_review/ (exact pinned blob import only, unchanged)",
+    "reports/v2/RIALU-CODER-003/",
+    "briefs/RIALU-CODER-003.md"
+  ],
+  "held_gates": [
+    "independent_non_author_rerun",
+    "owner_acceptance",
+    "live_provider_qualification",
+    "real_provider_login_or_dispatch",
+    "TIMIRE-SEC-001 G1",
+    "GATE-008-PARITY-0",
+    "RIALU-SEC-001",
+    "RIALU-008",
+    "production_migration_deployment",
+    "main_merge",
+    "commercial_release"
+  ]
+}
