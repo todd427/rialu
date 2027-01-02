@@ -1,6 +1,6 @@
 # RIALU-006-UX-003 — Command console and System parity
 
-**Status:** ready  
+**Status:** done  
 **Date:** 2027-01-02  
 **Host:** Tulip  
 **Branch:** research/rialu-006-ux-003  
