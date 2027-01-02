@@ -1,6 +1,6 @@
 # RIALU-CODER-002 — Independent coder and operational boundary qualification
 
-**Status:** ready  
+**Status:** done  
 **Date:** 2027-01-02  
 **Host:** Lily  
 **Branch:** research/rialu-coder-002  

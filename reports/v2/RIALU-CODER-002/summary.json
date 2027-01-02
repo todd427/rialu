@@ -1,0 +1,187 @@
+{
+  "brief": "RIALU-CODER-002",
+  "title": "Independent coder and operational boundary qualification",
+  "date_utc": "2027-01-02",
+  "reviewer": {
+    "role": "Independent non-author security and operational qualification reviewer",
+    "session_type": "fresh_independent_non_author_agy",
+    "authored_coder_001": false,
+    "authored_ops_001": false,
+    "self_certification": false,
+    "host": "lily",
+    "platform": "linux_x86_64",
+    "compute_mode": "cpu_only",
+    "cuda_visible_devices": "",
+    "tz": "UTC",
+    "rialu_test": "1",
+    "worktree": "/home/Projects/rialu-wt-coder-002",
+    "branch": "research/rialu-coder-002"
+  },
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS"
+  },
+  "independent_review_verdict": "REVISION_REQUIRED",
+  "verdict_scope": "offline_synthetic_qualification_only",
+  "owner_acceptance_recommendation": "WITHHOLD_ACCEPTANCE_PENDING_REMEDIATION_OF_CODER_REV_01_TO_07_AND_OPS_REV_01_TO_04",
+  "real_vendor_cli_invoked": false,
+  "local_credential_stores_inspected": false,
+  "live_pilot_executed": false,
+  "implementation_repairs_made": false,
+  "live_security_clearance": false,
+  "downstream_gates_held": [
+    "GATE-008-PARITY-0",
+    "RIALU-008",
+    "TIMIRE-SEC-001 G1",
+    "RIALU-SEC-001",
+    "RIALU-003/004/009 release",
+    "COST-001 G1-G6",
+    "live_privileged_actions",
+    "production_migration_deployment",
+    "main_merge",
+    "commercial_release"
+  ],
+  "git_references": {
+    "wave12_registration_sha": "a16c8267f136d8531f6ec63bb149ac4e01a37402",
+    "wave12_registration_tree": "a8a77a29b344f2c9bd6e8c4764a757f2129a6155",
+    "coder_001_report_tip_sha": "6246caf95f7987c25b7c24ea2aafbc0779e456f7",
+    "coder_001_tested_sha": "67a5174df38af0813c9ac08ddd1f715235b27cde",
+    "coder_001_tested_tree": "ae67a1ec92011fc1746dcc1694d29222e64fb190",
+    "coder_001_merge_sha": "ba060e715d63913094f5914f0ee67ad9e5459958",
+    "coder_001_post_test_source_drift": false,
+    "ops_001_report_tip_sha": "db732d0c9b36adbe8906fa9f56bde5ce9cf28b64",
+    "ops_001_tested_sha": "0c56f1f249a8ca244703229201eb8c8c1a2ab529",
+    "ops_001_tested_tree": "fb78f5517d8342d9f8cb64d3efbb85819e0eaa65",
+    "ops_001_merged_into_branch": false,
+    "r5_review_tip_sha": "f2342258a2629da31f3c737b74b02c583aa952c5",
+    "r5_tested_sha": "b04a10ef2b5ee789cce039df90c7b0e6aa26e0cc",
+    "w9_report_tip_sha": "434be95f833526407f2ec0fe7a8ddd10cf254e94",
+    "w9_tested_sha": "c39bd418765a274297e791a80ddbb9e7cb4a64e1",
+    "production_main_sha": "8ca353fc3fbabf50e3c4757283767caea7bfabb8",
+    "review_tested_commit_sha": "b56424eb5d5a86f4f119b0bfa07e0c641ac164ac",
+    "review_tested_commit_tree": "c0692a1da7f9cf56cfb9348c637341a6c3f4cdad",
+    "post_test_source_or_test_drift": false
+  },
+  "findings": {
+    "coder_001": {
+      "critical": 0,
+      "high": 2,
+      "medium": 5,
+      "low": 0,
+      "ids": [
+        "CODER-REV-01",
+        "CODER-REV-02",
+        "CODER-REV-03",
+        "CODER-REV-04",
+        "CODER-REV-05",
+        "CODER-REV-06",
+        "CODER-REV-07"
+      ],
+      "owner_follow_up": "Iris (v2_coder_preview) / Poppy (CODER-REV-06 integration)"
+    },
+    "ops_001": {
+      "critical": 0,
+      "high": 1,
+      "medium": 2,
+      "low": 1,
+      "ids": [
+        "OPS-REV-01",
+        "OPS-REV-02",
+        "OPS-REV-03",
+        "OPS-REV-04"
+      ],
+      "owner_follow_up": "Poppy (v2_ops_preview / W12 integration)"
+    }
+  },
+  "wave11_amendments_conformance": {
+    "A1_reopen_append_only": "PARTIAL_AUTHZ_DEFECT_OPS_REV_01",
+    "A2_distinct_sessions_and_simulated_sessions": "OPS_CONFORMS_CODER_DIVERGES_CODER_REV_06",
+    "A3_atomic_follow_on_linked_intent": "OPS_VERIFIED_PASS"
+  },
+  "tests": {
+    "g1_coder_001_raw_unfiltered_reproduction": {
+      "collected": 509,
+      "passed": 509,
+      "failed": 0,
+      "skipped": 0,
+      "warnings": 12
+    },
+    "g1_coder_001_scoped_32": {
+      "collected": 32,
+      "passed": 32,
+      "failed": 0,
+      "skipped": 0,
+      "stmt_coverage_pct": 89,
+      "branch_coverage_pct": 87
+    },
+    "g1_ops_001_detached_scoped_30": {
+      "collected": 30,
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0
+    },
+    "g2_auto_collected_green_suite": {
+      "path": "tests/w12_coder_review/test_coder_independent_regression.py",
+      "sha256": "c6ddd3e68eb01b5d9672ea5afa1282d30e5b719282daa66682c3d662587f9270",
+      "collected": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    "g2_full_raw_unfiltered_on_tested_sha": {
+      "collected": 516,
+      "passed": 516,
+      "failed": 0,
+      "skipped": 0,
+      "warnings": 12,
+      "duration_s": 20.41
+    },
+    "g2_combined_scoped_coverage_39": {
+      "passed": 39,
+      "total_stmts": 1757,
+      "missed_stmts": 144,
+      "total_branches": 514,
+      "partial_branches": 82,
+      "combined_pct": 90
+    },
+    "g2_frozen_coder_red_probes": {
+      "path": "tests/w12_coder_review/red_findings_coder_review.py",
+      "sha256": "e8c332b94e3add76ba8051eb1058d0e00a4d51ed3cde7b73e3e72fb0bfc9512b",
+      "collected": 17,
+      "passed": 0,
+      "failed": 17,
+      "skipped": 0
+    },
+    "g2_independent_ops_ledger_green": {
+      "path": "tests/w12_coder_review/ops_ledger_green_verification.py",
+      "sha256": "7b4b5e664471c2641922f2bb71c64e68ea6bb8d0e04c51e4909fd167e8dd594c",
+      "collected": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "g2_frozen_ops_and_interop_red_probes": {
+      "path": "tests/w12_coder_review/red_findings_ops_review.py",
+      "sha256": "4f7666732badeb30c630e11b444bb3d00cfe278622aa2459d80bdab942807f70",
+      "collected": 7,
+      "passed": 0,
+      "failed": 7,
+      "skipped": 0
+    }
+  },
+  "live_qualification_plan": {
+    "path": "reports/v2/RIALU-CODER-002/live-provider-qualification-procedure.md",
+    "providers_covered": ["agy", "codex", "claude", "mcode"],
+    "includes_headless_auth": true,
+    "includes_exact_session_resume": true,
+    "mcode_resume_parity_assumed": false,
+    "executed": false
+  },
+  "allowed_write_paths_verified": [
+    "tests/w12_coder_review/",
+    "reports/v2/RIALU-CODER-002/",
+    "briefs/RIALU-CODER-002.md"
+  ]
+}
